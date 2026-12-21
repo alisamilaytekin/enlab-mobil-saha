@@ -628,6 +628,7 @@
   }
 
   const THEME_LABELS = {
+    ibm_carbon: 'IBM Carbon (Swiss v2.0)',
     rams_navy: 'Rams Lacivert',
     classic: 'TEKKOMER Klasik',
     rams_emerald: 'Rams Zümrüt',
@@ -759,7 +760,8 @@
   }
 
   function isRamsTheme(theme) {
-    return String(theme || '').startsWith('rams_');
+    const t = String(theme || '');
+    return t.startsWith('rams_') || t === 'ibm_carbon' || t === 'ibm';
   }
 
   function showToast(msg) {

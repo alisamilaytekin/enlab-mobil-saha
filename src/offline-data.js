@@ -241,7 +241,7 @@ window.OFFLINE_SEED_DATA = {
             {
               "index": 12,
               "guid": "045b232d-d221-4dc6-b104-6fd9fa994c8d",
-              "question": "İlave topraklama elektrotu detayları(varsa)",
+              "question": "İlave topraklama elektrotu detayları (varsa)",
               "type": "Text",
               "level": "",
               "options": [],
@@ -394,7 +394,7 @@ window.OFFLINE_SEED_DATA = {
             {
               "index": 0,
               "guid": "b5b1fe8c-0b83-4727-8d53-3064990806ce",
-              "question": "Tesisatta kapsamlı değişiklik var mı?(>%20)",
+              "question": "Tesisatta kapsamlı değişiklik var mı? (> %20)",
               "type": "MultipleChoice",
               "level": "",
               "options": [
@@ -568,7 +568,7 @@ window.OFFLINE_SEED_DATA = {
             {
               "index": 8,
               "guid": "4ccb36a2-cb3b-41eb-abff-04c9796f01c9",
-              "question": "Tespit edilen bilgiler(Doğrudan dokunmaya karşı koruma önlemleri) - 30 mA RCD (5xI için 40 ms açma zamanı); devre kesicisi &lt;32 A devreler için (TS HD 60364-4-41)",
+              "question": "Tespit edilen bilgiler(Doğrudan dokunmaya karşı koruma önlemleri) - 30 mA RCD (5×IΔn için ≤ 40 ms açma zamanı); devre kesicisi &lt; 32 A devreler için (TS HD 60364-4-41)",
               "type": "MultipleChoice",
               "level": "",
               "options": [
@@ -778,7 +778,7 @@ window.OFFLINE_SEED_DATA = {
         },
         {
           "index": 2,
-          "name": "TOPRAKLANMIŞ POTANSİYEL DENGELEME VE BESLEMENİN OTOMATİK KESILMESI, ELEKTRİK ÇARPMASINA (DOLAYLI DOKUNMAYA) KARŞI KORUMA",
+          "name": "TOPRAKLANMIŞ POTANSİYEL DENGELEME VE BESLEMENİN OTOMATİK KESİLMESİ, ELEKTRİK ÇARPMASINA (DOLAYLI DOKUNMAYA) KARŞI KORUMA",
           "topicType": "Table",
           "tableType": "FirstColumn",
           "columnCount": "",
@@ -810,7 +810,7 @@ window.OFFLINE_SEED_DATA = {
             {
               "index": 2,
               "guid": "160910e4-2bdc-4f6b-9ce9-b9fb85b0f877",
-              "question": "Ek Potansiyel dengeleme İletkeni (Tamamlayıcı pot.den)",
+              "question": "Ek potansiyel dengeleme iletkeni (tamamlayıcı)",
               "type": "YesNo",
               "level": "Major",
               "options": [],
@@ -822,7 +822,7 @@ window.OFFLINE_SEED_DATA = {
             {
               "index": 3,
               "guid": "44c2419b-ccf2-4111-ba47-bc7bc178c9fa",
-              "question": "Pano kapak bağlantısı kontrolü 6 mm2",
+              "question": "Pano kapak bağlantısı kontrolü (≥ 6 mm²)",
               "type": "YesNo",
               "level": "Major",
               "options": [],
@@ -957,7 +957,7 @@ window.OFFLINE_SEED_DATA = {
             {
               "index": 1,
               "guid": "bc6cd423-7250-4bef-8661-eb3a067e47c7",
-              "question": "Kablo renk kodları Nötr: Mavi Toprak: Sarı/ Yeşil",
+              "question": "Kablo renk kodları (Nötr: Mavi · Toprak: Sarı/Yeşil)",
               "type": "YesNo",
               "level": "Major",
               "options": [],
@@ -1038,7 +1038,7 @@ window.OFFLINE_SEED_DATA = {
             {
               "index": 3,
               "guid": "759cc2dc-29bf-46b2-a769-1fc4ff7238b8",
-              "question": "Aşırı yük ısınması PVC kablolar için >70 derece",
+              "question": "Aşırı yük ısınması (PVC kablolar için > 70 °C)",
               "type": "YesNo",
               "level": "Major",
               "options": [],
@@ -1165,7 +1165,7 @@ window.OFFLINE_SEED_DATA = {
         },
         {
           "index": 2,
-          "name": "AŞIRI AKIM CİHAZI / İLETKEN UYGUNLUĞU - GERİLİM KONTROLÜ - AŞIRI GERİM CİHAZLARI (DKD) KONTROLÜ - RCD TESTLERİ",
+          "name": "AŞIRI AKIM CİHAZI / İLETKEN UYGUNLUĞU - GERİLİM KONTROLÜ - AŞIRI GERİLİM CİHAZLARI (DKD) KONTROLÜ - RCD TESTLERİ",
           "topicType": "Ordered",
           "tableType": "",
           "columnCount": "4",
@@ -1282,7 +1282,7 @@ window.OFFLINE_SEED_DATA = {
         },
         {
           "index": 3,
-          "name": "AŞIRI AKIM CİHAZI / İLETKEN UYGUNLUĞU - GERİLİM KONTROLÜ - AŞIRI GERİM CİHAZLARI (DKD) KONTROLÜ - RCD TESTLERİ",
+          "name": "AŞIRI AKIM CİHAZI / İLETKEN UYGUNLUĞU - GERİLİM KONTROLÜ - AŞIRI GERİLİM CİHAZLARI (DKD) KONTROLÜ - RCD TESTLERİ",
           "topicType": "Table",
           "tableType": "FirstRow",
           "columnCount": "",

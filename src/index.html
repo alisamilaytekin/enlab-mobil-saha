@@ -1154,6 +1154,1003 @@
             background-color: #f0f7ff !important;
             color: #1e3a8a !important;
         }
+
+        /* ==========================================================================
+           TEMA 5: IBM CARBON · SWISS METROLOGY PRINT v2.0 (RESMİ A4 SİSTEMİ)
+           - Çevrimdışı Gömülü IBM Plex Sans (400/500/600/700) + IBM Plex Mono (tnum)
+           - Kesin 5 Kademeli Tipografi (13.5pt / 8.5pt / 7.5pt / 7.25pt / 6.5pt)
+           - Güvenli Lazer Baskı Kenarları (9.5mm 12mm 8.5mm 12mm · 186mm İçerik)
+           - Sıfır Mavi Hap, Sıfır ✓ Hayır Çelişkisi, %100 Vektör SVG & S/B Baskı Dayanıklı
+           ========================================================================== */
+        @font-face {
+            font-family: 'IBM Plex Sans';
+            src: url('vendor/fonts/IBMPlexSans-Regular.woff2') format('woff2');
+            font-weight: 400;
+            font-style: normal;
+            font-display: swap;
+        }
+        @font-face {
+            font-family: 'IBM Plex Sans';
+            src: url('vendor/fonts/IBMPlexSans-Medium.woff2') format('woff2');
+            font-weight: 500;
+            font-style: normal;
+            font-display: swap;
+        }
+        @font-face {
+            font-family: 'IBM Plex Sans';
+            src: url('vendor/fonts/IBMPlexSans-SemiBold.woff2') format('woff2');
+            font-weight: 600;
+            font-style: normal;
+            font-display: swap;
+        }
+        @font-face {
+            font-family: 'IBM Plex Sans';
+            src: url('vendor/fonts/IBMPlexSans-Bold.woff2') format('woff2');
+            font-weight: 700;
+            font-style: normal;
+            font-display: swap;
+        }
+        @font-face {
+            font-family: 'IBM Plex Mono';
+            src: url('vendor/fonts/IBMPlexMono-Regular.woff2') format('woff2');
+            font-weight: 400;
+            font-style: normal;
+            font-display: swap;
+        }
+        @font-face {
+            font-family: 'IBM Plex Mono';
+            src: url('vendor/fonts/IBMPlexMono-SemiBold.woff2') format('woff2');
+            font-weight: 600;
+            font-style: normal;
+            font-display: swap;
+        }
+        @font-face {
+            font-family: 'IBM Plex Mono';
+            src: url('vendor/fonts/IBMPlexMono-Bold.woff2') format('woff2');
+            font-weight: 700;
+            font-style: normal;
+            font-display: swap;
+        }
+
+        [data-pdf-theme="ibm_carbon"].tkm-a4-page,
+        [data-pdf-theme="ibm_carbon"] .tkm-a4-page {
+            --pdf-bg: #ffffff;
+            --pdf-surface: #f8fafc;
+            --pdf-th-bg: #f1f5f9;
+            --pdf-grp-bg: #e2e8f0;
+            --pdf-ink: #0f172a;
+            --pdf-ink-sec: #475569;
+            --pdf-ink-muted: #94a3b8;
+            --pdf-border: #e2e8f0;
+            --pdf-border-strong: #cbd5e1;
+            --pdf-accent: #1e3a5f;
+            --pdf-pass: #047857;
+            --pdf-pass-dark: #065f46;
+            --pdf-pass-bg: #ecfdf5;
+            --pdf-pass-border: #a7f3d0;
+            --pdf-fail: #b91c1c;
+            --pdf-fail-dark: #7f1d1d;
+            --pdf-fail-bg: #fef2f2;
+            --pdf-fail-border: #fecaca;
+            --pdf-warn: #b45309;
+            --pdf-warn-bg: #fffbeb;
+            --pdf-warn-border: #fcd34d;
+
+            background: var(--pdf-bg) !important;
+            color: var(--pdf-ink) !important;
+            font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
+            font-size: 7.5pt !important;
+            line-height: 1.32 !important;
+            letter-spacing: 0 !important;
+            font-variant-numeric: tabular-nums;
+            font-feature-settings: "kern" 1, "tnum" 1;
+            padding: 9.5mm 12mm 8.5mm 12mm !important;
+        }
+
+        [data-pdf-theme="ibm_carbon"] .ibm-mono {
+            font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace !important;
+            font-variant-numeric: tabular-nums !important;
+            font-feature-settings: "tnum" 1 !important;
+            letter-spacing: -0.01em !important;
+        }
+
+        [data-pdf-theme="ibm_carbon"] .tkm-block {
+            margin-bottom: 4px !important;
+        }
+
+        /* Sayfa 1 Kurumsal Üst Antet + Başlık + Resmi Doküman Künyesi */
+        [data-pdf-theme="ibm_carbon"] .ibm-p1-brand-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding-bottom: 4.5px;
+            border-bottom: 0.75pt solid var(--pdf-border-strong);
+        }
+        [data-pdf-theme="ibm_carbon"] .ibm-p1-brand-left {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            min-width: 0;
+        }
+        [data-pdf-theme="ibm_carbon"] .ibm-p1-logo {
+            width: 38px;
+            height: 38px;
+            object-fit: contain;
+            display: block;
+            flex-shrink: 0;
+        }
+        [data-pdf-theme="ibm_carbon"] .ibm-p1-turkak {
+            width: 38px;
+            height: 48px;
+            object-fit: contain;
+            display: block;
+            flex-shrink: 0;
+        }
+        [data-pdf-theme="ibm_carbon"] .ibm-p1-company {
+            font-size: 8.5pt;
+            font-weight: 700;
+            color: var(--pdf-ink);
+            letter-spacing: 0.01em;
+            line-height: 1.18;
+        }
+        [data-pdf-theme="ibm_carbon"] .ibm-p1-contact {
+            font-size: 6.5pt;
+            color: var(--pdf-ink-sec);
+            line-height: 1.28;
+            margin-top: 1.5px;
+        }
+
+        [data-pdf-theme="ibm_carbon"] .ibm-hero-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 14px;
+            padding: 5.5px 0 5px 0;
+            border-bottom: 1.25pt solid var(--pdf-ink);
+        }
+        [data-pdf-theme="ibm_carbon"] .ibm-hero-left {
+            flex: 1;
+            min-width: 0;
+        }
+        [data-pdf-theme="ibm_carbon"] .ibm-hero-title {
+            font-size: 11.2pt;
+            font-weight: 700;
+            color: var(--pdf-ink);
+            letter-spacing: -0.015em;
+            line-height: 1.22;
+            text-transform: uppercase;
+        }
+
+        /* Resmi Bakanlık 5 Satırlık Doküman Künyesi */
+        [data-pdf-theme="ibm_carbon"] .ibm-doc-meta {
+            width: 174px;
+            flex-shrink: 0;
+            border-left: 0.75pt solid var(--pdf-border-strong);
+            padding-left: 9px;
+            font-size: 6.4pt;
+            line-height: 1.28;
+        }
+        [data-pdf-theme="ibm_carbon"] .ibm-doc-meta-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            gap: 6px;
+        }
+        [data-pdf-theme="ibm_carbon"] .ibm-doc-meta-row span:first-child {
+            color: var(--pdf-ink-sec);
+            font-weight: 500;
+        }
+        [data-pdf-theme="ibm_carbon"] .ibm-doc-meta-row span:last-child {
+            color: var(--pdf-ink);
+            font-weight: 600;
+            text-align: right;
+        }
+
+        /* Sayfa 1 Bilgi Tabloları İçin Dengeli Sıkılık */
+        [data-pdf-theme="ibm_carbon"] .ibm-table-p1 td {
+            padding: 3px 6px !important;
+            line-height: 1.28 !important;
+        }
+        [data-pdf-theme="ibm_carbon"] .ibm-table-p1 .ibm-chk-row {
+            margin-bottom: 1.8px !important;
+            line-height: 1.24 !important;
+        }
+        [data-pdf-theme="ibm_carbon"] .ibm-kv-list {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5px;
+            padding-right: 6px;
+        }
+        [data-pdf-theme="ibm_carbon"] .ibm-kv-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            gap: 6px;
+            font-size: 6.9pt;
+            line-height: 1.25;
+            border-bottom: 0.4pt dotted #e2e8f0;
+            padding-bottom: 1.2px;
+        }
+        [data-pdf-theme="ibm_carbon"] .ibm-kv-row:last-child {
+            border-bottom: none;
+            padding-bottom: 0;
+        }
+        [data-pdf-theme="ibm_carbon"] .ibm-kv-k {
+            color: var(--pdf-ink-sec);
+            font-weight: 400;
+        }
+        [data-pdf-theme="ibm_carbon"] .ibm-kv-v {
+            color: var(--pdf-ink);
+            font-weight: 600;
+            white-space: nowrap;
+        }
+        [data-pdf-theme="ibm_carbon"] .ibm-scope-list {
+            margin: 0;
+            padding: 0 0 0 12px;
+            list-style-type: disc !important;
+            list-style-position: outside !important;
+            font-size: 6.4pt;
+            line-height: 1.28;
+            color: #334155;
+        }
+        [data-pdf-theme="ibm_carbon"] .ibm-scope-list li {
+            margin: 0;
+            padding: 0;
+            display: list-item !important;
+        }
+
+        /* Sayfa 2-N Kompakt Çalışan Üstbilgi */
+        [data-pdf-theme="ibm_carbon"] .ibm-running-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding-bottom: 5px;
+            margin-bottom: 5px;
+            border-bottom: 0.75pt solid var(--pdf-border-strong);
+            flex-shrink: 0;
+        }
+        [data-pdf-theme="ibm_carbon"] .ibm-rh-left {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            min-width: 0;
+        }
+        [data-pdf-theme="ibm_carbon"] .ibm-rh-logo {
+            width: 24px;
+            height: 24px;
+            object-fit: contain;
+            display: block;
+            flex-shrink: 0;
+        }
+        [data-pdf-theme="ibm_carbon"] .ibm-rh-company {
+            font-size: 7.3pt;
+            font-weight: 700;
+            color: var(--pdf-ink);
+            line-height: 1.18;
+        }
+        [data-pdf-theme="ibm_carbon"] .ibm-rh-sub {
+            font-size: 6.4pt;
+            color: var(--pdf-ink-sec);
+            line-height: 1.2;
+        }
+        [data-pdf-theme="ibm_carbon"] .ibm-rh-right {
+            text-align: right;
+            flex-shrink: 0;
+        }
+        [data-pdf-theme="ibm_carbon"] .ibm-rh-repno {
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 7.3pt;
+            font-weight: 700;
+            color: var(--pdf-ink);
+            line-height: 1.18;
+        }
+        [data-pdf-theme="ibm_carbon"] .ibm-rh-acc {
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 6.4pt;
+            font-weight: 600;
+            color: var(--pdf-accent);
+            line-height: 1.2;
+        }
+
+        /* Klasik tkm-header fallback (2202/2205/diğer şablonlar IBM temasındayken) */
+        [data-pdf-theme="ibm_carbon"] .tkm-header {
+            border-bottom: 1.5pt solid var(--pdf-ink) !important;
+            padding-bottom: 5px !important;
+            margin-bottom: 5px !important;
+        }
+        [data-pdf-theme="ibm_carbon"] .tkm-header-title,
+        [data-pdf-theme="ibm_carbon"] .tkm-header-acc {
+            color: var(--pdf-ink) !important;
+        }
+
+        /* Üst Grup Şeridi (TEST VE KONTROLLER) */
+        [data-pdf-theme="ibm_carbon"] .ibm-group-banner {
+            text-align: center;
+            font-size: 7.25pt;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            color: var(--pdf-accent);
+            background: var(--pdf-surface);
+            border-top: 0.75pt solid var(--pdf-border-strong);
+            border-bottom: 0.75pt solid var(--pdf-border-strong);
+            padding: 3px 6px;
+            margin: 10px 0 5px 0;
+            text-transform: uppercase;
+            break-after: avoid;
+            page-break-after: avoid;
+        }
+
+        /* Bölüm Başlıkları (1. - 11. Resmi Sıra & Monospace İndeks) */
+        [data-pdf-theme="ibm_carbon"] .tkm-sec-title,
+        [data-pdf-theme="ibm_carbon"] .ibm-sec-head {
+            display: flex !important;
+            align-items: baseline !important;
+            gap: 5px !important;
+            color: var(--pdf-ink) !important;
+            font-size: 8.25pt !important;
+            font-weight: 700 !important;
+            letter-spacing: 0.03em !important;
+            text-transform: uppercase !important;
+            border-left: none !important;
+            padding: 0 0 2.5px 0 !important;
+            margin: 9px 0 4px 0 !important;
+            border-bottom: 1.25pt solid var(--pdf-ink) !important;
+            line-height: 1.2 !important;
+            break-after: avoid;
+            page-break-after: avoid;
+        }
+        [data-pdf-theme="ibm_carbon"] .ibm-sec-num {
+            font-family: 'IBM Plex Mono', monospace !important;
+            font-size: 8.25pt !important;
+            font-weight: 700 !important;
+            color: var(--pdf-accent) !important;
+            letter-spacing: 0 !important;
+        }
+
+        /* Alt Başlık Şeridi (2.1, 2.2, 6.1, 6.2, 6.3) */
+        [data-pdf-theme="ibm_carbon"] .tkm-sub-bar,
+        [data-pdf-theme="ibm_carbon"] .ibm-sub-bar {
+            display: flex !important;
+            align-items: center !important;
+            justify-content: space-between !important;
+            background: var(--pdf-surface) !important;
+            color: var(--pdf-accent) !important;
+            border: none !important;
+            border-left: 2.5px solid var(--pdf-accent) !important;
+            border-radius: 0 !important;
+            font-size: 7pt !important;
+            font-weight: 700 !important;
+            letter-spacing: 0.01em !important;
+            padding: 2.8px 6.5px !important;
+            margin: 6px 0 3px 0 !important;
+            line-height: 1.2 !important;
+            break-after: avoid;
+            page-break-after: avoid;
+        }
+        [data-pdf-theme="ibm_carbon"] .ibm-sub-bar.is-long {
+            font-size: 6.6pt !important;
+            letter-spacing: 0 !important;
+        }
+
+        /* Editoryal Yatay Çizgili Tablolar (1, 2, 3, 4, 5, 6.1 üst) */
+        [data-pdf-theme="ibm_carbon"] .tkm-table,
+        [data-pdf-theme="ibm_carbon"] .ibm-table {
+            width: 100% !important;
+            border-collapse: collapse !important;
+            table-layout: fixed !important;
+            font-size: 7.3pt !important;
+            line-height: 1.3 !important;
+            color: var(--pdf-ink) !important;
+            border: none !important;
+            border-top: 0.75pt solid var(--pdf-border-strong) !important;
+            border-bottom: 0.75pt solid #94a3b8 !important;
+            background: #ffffff !important;
+        }
+        [data-pdf-theme="ibm_carbon"] .tkm-table th,
+        [data-pdf-theme="ibm_carbon"] .ibm-table th {
+            background-color: var(--pdf-th-bg) !important;
+            color: #334155 !important;
+            font-weight: 700 !important;
+            font-size: 7pt !important;
+            text-transform: none !important;
+            letter-spacing: 0.01em !important;
+            padding: 3.5px 6px !important;
+            border: none !important;
+            border-bottom: 0.75pt solid var(--pdf-border-strong) !important;
+            line-height: 1.22 !important;
+        }
+        [data-pdf-theme="ibm_carbon"] .tkm-table td,
+        [data-pdf-theme="ibm_carbon"] .ibm-table td {
+            padding: 3.2px 6px !important;
+            border: none !important;
+            border-bottom: 0.5pt solid var(--pdf-border) !important;
+            color: var(--pdf-ink) !important;
+            background-color: #ffffff !important;
+            vertical-align: middle !important;
+        }
+        [data-pdf-theme="ibm_carbon"] .tkm-table tbody tr:last-child td,
+        [data-pdf-theme="ibm_carbon"] .ibm-table tbody tr:last-child td {
+            border-bottom: none !important;
+        }
+        [data-pdf-theme="ibm_carbon"] .tkm-table tbody tr:nth-child(even) td {
+            background-color: #ffffff !important;
+        }
+        [data-pdf-theme="ibm_carbon"] .tkm-label-cell,
+        [data-pdf-theme="ibm_carbon"] .ibm-lbl {
+            background-color: var(--pdf-surface) !important;
+            color: var(--pdf-ink-sec) !important;
+            font-weight: 500 !important;
+            font-size: 7pt !important;
+        }
+        [data-pdf-theme="ibm_carbon"] .tkm-val-cell,
+        [data-pdf-theme="ibm_carbon"] .ibm-val {
+            background-color: #ffffff !important;
+            color: var(--pdf-ink) !important;
+            font-weight: 600 !important;
+            font-size: 7.3pt !important;
+        }
+        [data-pdf-theme="ibm_carbon"] .ibm-muted {
+            color: var(--pdf-ink-muted) !important;
+            font-weight: 400 !important;
+        }
+        [data-pdf-theme="ibm_carbon"] .ibm-vdiv {
+            border-left: 0.5pt solid var(--pdf-border) !important;
+        }
+        [data-pdf-theme="ibm_carbon"] .ibm-vdiv-strong {
+            border-left: 0.75pt solid var(--pdf-border-strong) !important;
+        }
+        [data-pdf-theme="ibm_carbon"] .ibm-rdiv-strong {
+            border-right: 1pt solid #94a3b8 !important;
+        }
+        [data-pdf-theme="ibm_carbon"] .ibm-empty-ghost {
+            border: none !important;
+            background: transparent !important;
+        }
+
+        /* Bölüm 3 & 4 Cihaz Tabloları (Sola Yaslı Başlık + Dengeli Satır Nefesi) */
+        [data-pdf-theme="ibm_carbon"] .ibm-dev-table th {
+            text-align: left !important;
+            padding: 4px 6px !important;
+        }
+        [data-pdf-theme="ibm_carbon"] .ibm-dev-table td {
+            padding: 4.5px 6px !important;
+            height: 22px;
+        }
+
+        /* Bölüm 5 Pano Tanım Şeridi + Tek Birleşik Tablo + Sola Yaslı Grup Ara Şeritleri */
+        [data-pdf-theme="ibm_carbon"] .ibm-pano-strip {
+            width: 100%;
+            border-collapse: collapse;
+            table-layout: fixed;
+            border-top: 0.75pt solid var(--pdf-border-strong);
+            border-bottom: none;
+            background: #ffffff;
+        }
+        [data-pdf-theme="ibm_carbon"] .ibm-pano-strip td {
+            padding: 4px 6px;
+            font-size: 7.3pt;
+            border-bottom: none;
+        }
+        [data-pdf-theme="ibm_carbon"] .ibm-sec5-table td,
+        [data-pdf-theme="ibm_carbon"] .ibm-sec5-table th {
+            padding: 4.1px 6px !important;
+            line-height: 1.32 !important;
+            font-size: 7.15pt !important;
+        }
+        [data-pdf-theme="ibm_carbon"] .ibm-sec5-table .ibm-sec5-right-crit {
+            padding-left: 9px !important;
+        }
+        [data-pdf-theme="ibm_carbon"] .ibm-sec5-table tr.ibm-sec5-group-row td {
+            background-color: var(--pdf-th-bg) !important;
+            color: var(--pdf-accent) !important;
+            font-weight: 700 !important;
+            font-size: 6.75pt !important;
+            letter-spacing: 0.015em !important;
+            text-align: left !important;
+            padding: 3.2px 8px !important;
+            border-left: 2.5pt solid var(--pdf-accent) !important;
+            border-top: 0.75pt solid var(--pdf-border-strong) !important;
+            border-bottom: 0.75pt solid var(--pdf-border-strong) !important;
+        }
+
+        /* Kutusuz Keskin Metin Değerlendirme (Sadece Uygun Değil Kırmızı Dolgulu!) */
+        [data-pdf-theme="ibm_carbon"] .ibm-eval {
+            display: inline-block;
+            font-size: 6.8pt;
+            font-weight: 700;
+            line-height: 1.15;
+            white-space: nowrap;
+        }
+        [data-pdf-theme="ibm_carbon"] .ibm-eval.is-ok {
+            color: var(--pdf-pass);
+            background: transparent;
+            padding: 0;
+        }
+        [data-pdf-theme="ibm_carbon"] .ibm-eval.is-bad {
+            color: #ffffff;
+            background: var(--pdf-fail);
+            padding: 1.5px 5px;
+            border-radius: 2px;
+        }
+        [data-pdf-theme="ibm_carbon"] .ibm-eval.is-na {
+            color: var(--pdf-ink-sec);
+            background: transparent;
+            font-weight: 500;
+            padding: 0;
+        }
+        [data-pdf-theme="ibm_carbon"] .ibm-eval.is-warn {
+            color: var(--pdf-warn);
+            background: var(--pdf-warn-bg);
+            padding: 1px 4px;
+            border-radius: 2px;
+        }
+
+        /* Yoğun Ölçüm & Linye Izgara Tabloları (6.1, 6.2, 6.3) */
+        [data-pdf-theme="ibm_carbon"] .ibm-grid-table,
+        [data-pdf-theme="ibm_carbon"] .tkm-table.tkm-linye-table {
+            width: 100% !important;
+            border-collapse: collapse !important;
+            table-layout: fixed !important;
+            border: 0.75pt solid var(--pdf-border-strong) !important;
+            font-size: 7pt !important;
+            line-height: 1.24 !important;
+        }
+        [data-pdf-theme="ibm_carbon"] .ibm-grid-table th,
+        [data-pdf-theme="ibm_carbon"] .tkm-table.tkm-linye-table th {
+            background-color: var(--pdf-th-bg) !important;
+            color: var(--pdf-accent) !important;
+            font-weight: 700 !important;
+            font-size: 6.25pt !important;
+            line-height: 1.18 !important;
+            padding: 3.5px 2.5px !important;
+            border: 0.5pt solid var(--pdf-border-strong) !important;
+            text-align: center !important;
+            text-transform: none !important;
+            letter-spacing: 0 !important;
+            vertical-align: middle !important;
+        }
+        [data-pdf-theme="ibm_carbon"] .ibm-grid-table th.tkm-linye-group-th,
+        [data-pdf-theme="ibm_carbon"] .tkm-table.tkm-linye-table th.tkm-linye-group-th {
+            background-color: var(--pdf-grp-bg) !important;
+            color: var(--pdf-ink) !important;
+            font-size: 6.35pt !important;
+            font-weight: 700 !important;
+            padding: 3px 3px !important;
+        }
+        [data-pdf-theme="ibm_carbon"] .ibm-grid-table th.ibm-th-vert {
+            padding: 3px 1px !important;
+            vertical-align: bottom !important;
+        }
+        [data-pdf-theme="ibm_carbon"] .ibm-th-vert-wrap {
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            height: 76px;
+            width: 100%;
+        }
+        [data-pdf-theme="ibm_carbon"] .ibm-th-vert-inner {
+            writing-mode: vertical-rl;
+            transform: rotate(180deg);
+            display: block;
+            text-align: left;
+            font-size: 6pt;
+            line-height: 1.12;
+            max-height: 72px;
+            overflow: hidden;
+        }
+        [data-pdf-theme="ibm_carbon"] .ibm-grid-table td,
+        [data-pdf-theme="ibm_carbon"] .tkm-table.tkm-linye-table td {
+            border: 0.5pt solid var(--pdf-border) !important;
+            padding: 3.5px 3px !important;
+            font-size: 7pt !important;
+            color: var(--pdf-ink) !important;
+        }
+        [data-pdf-theme="ibm_carbon"] .ibm-grid-blank-row td {
+            height: 20px !important;
+            padding: 2px 3px !important;
+            background: #ffffff !important;
+        }
+
+        /* Nötr SVG Radyo & Onay Kutusu Öğeleri (>= %36 Pasif Kontrast Tabanı) */
+        [data-pdf-theme="ibm_carbon"] .ibm-opt-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 2px 7.5px;
+            align-items: center;
+        }
+        [data-pdf-theme="ibm_carbon"] .ibm-opt {
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+            white-space: nowrap;
+            font-size: 7pt;
+            line-height: 1.25;
+        }
+        [data-pdf-theme="ibm_carbon"] .ibm-opt.is-on {
+            color: var(--pdf-ink);
+            font-weight: 600;
+        }
+        [data-pdf-theme="ibm_carbon"] .ibm-opt.is-off {
+            color: #64748b;
+            font-weight: 400;
+        }
+        [data-pdf-theme="ibm_carbon"] .ibm-chk-row {
+            display: flex;
+            align-items: flex-start;
+            gap: 4.5px;
+            font-size: 7pt;
+            line-height: 1.25;
+            margin-bottom: 1.5px;
+        }
+        [data-pdf-theme="ibm_carbon"] .ibm-chk-row:last-child {
+            margin-bottom: 0;
+        }
+        [data-pdf-theme="ibm_carbon"] .ibm-chk-row.is-on {
+            color: var(--pdf-ink);
+            font-weight: 600;
+        }
+        [data-pdf-theme="ibm_carbon"] .ibm-chk-row.is-off {
+            color: #64748b;
+            font-weight: 400;
+        }
+        [data-pdf-theme="ibm_carbon"] .ibm-chk-row.is-bad {
+            color: var(--pdf-fail);
+            font-weight: 700;
+        }
+
+        /* Siyah-Beyaz Baskıya Dayanıklı Semantik SVG Durum Rozetleri (Diğer şablonlar için) */
+        [data-pdf-theme="ibm_carbon"] .ibm-svg-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 15px;
+            height: 15px;
+            border-radius: 3px;
+            vertical-align: middle;
+            box-sizing: border-box;
+            font-size: 6.5pt;
+            font-weight: 700;
+            line-height: 1;
+        }
+        [data-pdf-theme="ibm_carbon"] .ibm-svg-badge.is-ok {
+            background: var(--pdf-pass-bg);
+            border: 0.75pt solid var(--pdf-pass-border);
+            color: var(--pdf-pass);
+        }
+        [data-pdf-theme="ibm_carbon"] .ibm-svg-badge.is-bad {
+            background: var(--pdf-fail);
+            border: 0.75pt solid #991b1b;
+            color: #ffffff;
+        }
+        [data-pdf-theme="ibm_carbon"] .ibm-svg-badge.is-na {
+            background: var(--pdf-th-bg);
+            border: 0.75pt solid var(--pdf-border-strong);
+            color: var(--pdf-ink-sec);
+        }
+        [data-pdf-theme="ibm_carbon"] .ibm-svg-badge.is-unseen {
+            background: var(--pdf-warn-bg);
+            border: 0.75pt solid var(--pdf-warn-border);
+            color: var(--pdf-warn);
+        }
+
+        /* Uygunsuz Satır Vurgusu */
+        [data-pdf-theme="ibm_carbon"] .tkm-table tbody tr.tkm-row-bad td,
+        [data-pdf-theme="ibm_carbon"] .tkm-table tbody td.tkm-cell-bad,
+        [data-pdf-theme="ibm_carbon"] .ibm-table tbody td.tkm-cell-bad,
+        [data-pdf-theme="ibm_carbon"] .ibm-grid-table tbody tr.tkm-row-bad td,
+        [data-pdf-theme="ibm_carbon"] .ibm-grid-table tbody td.tkm-cell-bad {
+            background-color: var(--pdf-fail-bg) !important;
+            color: var(--pdf-fail-dark) !important;
+            font-weight: 700 !important;
+        }
+
+        [data-pdf-theme="ibm_carbon"] .ibm-footnote {
+            font-size: 6.4pt;
+            color: var(--pdf-ink-sec);
+            margin-top: 3.5px;
+            line-height: 1.25;
+        }
+
+        /* Bölüm 7, 8, 9 Kutuları (Tek Nötr Yüzey Dili — Sıfır Renkli Kenar Çizgisi) */
+        [data-pdf-theme="ibm_carbon"] .ibm-defect-pass-bar {
+            padding: 6px 8px;
+            background: #ffffff;
+            border: 0.5pt solid var(--pdf-border-strong);
+            color: var(--pdf-ink);
+            font-weight: 600;
+            font-size: 7.3pt;
+        }
+        [data-pdf-theme="ibm_carbon"] .ibm-defect-fail-card {
+            padding: 6px 8px;
+            background: var(--pdf-fail-bg);
+            border: 0.75pt solid var(--pdf-fail-border);
+            border-left: 2.5pt solid var(--pdf-fail);
+        }
+        [data-pdf-theme="ibm_carbon"] .ibm-note-box {
+            padding: 6px 8px;
+            min-height: 44px;
+            background: #ffffff;
+            border: 0.5pt solid var(--pdf-border-strong);
+            font-size: 7.2pt;
+            line-height: 1.34;
+            color: var(--pdf-ink);
+        }
+        [data-pdf-theme="ibm_carbon"] .ibm-note-box.is-photo-empty {
+            min-height: 66px;
+        }
+        [data-pdf-theme="ibm_carbon"] .ibm-note-box.is-note-empty {
+            min-height: 50px;
+        }
+
+        /* Bölüm 10 Tek Düzlemli Birleşik Çerçeve (Sıfır Kutu-İçinde-Kutu) */
+        [data-pdf-theme="ibm_carbon"] .ibm-sec10-frame {
+            border: 0.75pt solid var(--pdf-border-strong);
+            background: #ffffff;
+        }
+        [data-pdf-theme="ibm_carbon"] .ibm-verdict-lead {
+            padding: 7px 10px 6px 10px;
+            font-size: 7.4pt;
+            color: var(--pdf-ink);
+            line-height: 1.38;
+            border-bottom: 0.5pt solid var(--pdf-border);
+        }
+        [data-pdf-theme="ibm_carbon"] .ibm-verdict-split {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 8px 10px;
+            background: var(--pdf-surface);
+            border-bottom: 0.75pt solid var(--pdf-border-strong);
+        }
+        [data-pdf-theme="ibm_carbon"] .ibm-verdict-choices {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+        [data-pdf-theme="ibm_carbon"] .ibm-verdict-opt {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 7.8pt;
+            font-weight: 500;
+            color: #475569;
+            padding: 2px 7px;
+            border-radius: 2px;
+        }
+        [data-pdf-theme="ibm_carbon"] .ibm-verdict-opt.is-ok-on {
+            color: var(--pdf-pass-dark);
+            background: var(--pdf-pass-bg);
+            font-weight: 700;
+        }
+        [data-pdf-theme="ibm_carbon"] .ibm-verdict-opt.is-fail-on {
+            color: var(--pdf-fail-dark);
+            background: var(--pdf-fail-bg);
+            font-weight: 700;
+        }
+        [data-pdf-theme="ibm_carbon"] .ibm-verdict-grades {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding-left: 14px;
+            border-left: 0.75pt solid var(--pdf-border-strong);
+        }
+        [data-pdf-theme="ibm_carbon"] .ibm-grade-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 7.4pt;
+            font-weight: 600;
+            color: #475569;
+            padding: 2px 5px;
+            border-radius: 2px;
+            background: transparent;
+        }
+        [data-pdf-theme="ibm_carbon"] .ibm-grade-chip.is-c1-on {
+            background: var(--pdf-fail);
+            color: #ffffff;
+            font-weight: 700;
+        }
+        [data-pdf-theme="ibm_carbon"] .ibm-grade-chip.is-c2-on {
+            background: var(--pdf-warn);
+            color: #ffffff;
+            font-weight: 700;
+        }
+        [data-pdf-theme="ibm_carbon"] .ibm-grade-chip.is-c3-on {
+            background: var(--pdf-accent);
+            color: #ffffff;
+            font-weight: 700;
+        }
+        [data-pdf-theme="ibm_carbon"] .ibm-minor-defect-note {
+            padding: 5.5px 10px;
+            background: var(--pdf-warn-bg);
+            border-bottom: 0.5pt solid var(--pdf-warn-border);
+            font-size: 7.2pt;
+            font-weight: 600;
+            color: #78350f;
+            line-height: 1.32;
+        }
+        [data-pdf-theme="ibm_carbon"] .ibm-reg-body {
+            padding: 8px 10px;
+            background: #ffffff;
+        }
+        [data-pdf-theme="ibm_carbon"] .ibm-reg-title {
+            font-size: 7.3pt;
+            font-weight: 700;
+            color: var(--pdf-ink);
+            margin-bottom: 5px;
+        }
+        [data-pdf-theme="ibm_carbon"] .ibm-reg-cols {
+            column-count: 2;
+            column-gap: 16px;
+            font-size: 6.75pt;
+            line-height: 1.34;
+            color: #334155;
+        }
+        [data-pdf-theme="ibm_carbon"] .ibm-reg-cols > div {
+            margin-bottom: 2px;
+            break-inside: avoid;
+            page-break-inside: avoid;
+        }
+        [data-pdf-theme="ibm_carbon"] .ibm-reg-sub {
+            font-weight: 700;
+            color: var(--pdf-ink);
+            margin: 2px 0 2px 0 !important;
+        }
+        [data-pdf-theme="ibm_carbon"] .ibm-c-strip {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin-top: 7px;
+            padding-top: 6px;
+            border-top: 0.5pt solid var(--pdf-border-strong);
+            font-size: 6.7pt;
+            line-height: 1.3;
+        }
+        [data-pdf-theme="ibm_carbon"] .ibm-c-box {
+            padding: 2.5px 6px;
+            border-left: 2pt solid var(--pdf-border-strong);
+            background: transparent;
+            color: #334155;
+        }
+        [data-pdf-theme="ibm_carbon"] .ibm-c-box.c1 { border-left-color: var(--pdf-fail); }
+        [data-pdf-theme="ibm_carbon"] .ibm-c-box.c2 { border-left-color: var(--pdf-warn); }
+        [data-pdf-theme="ibm_carbon"] .ibm-c-box.c3 { border-left-color: var(--pdf-accent); }
+        [data-pdf-theme="ibm_carbon"] .ibm-c-box.is-active {
+            font-weight: 700;
+            background: var(--pdf-fail-bg);
+            color: var(--pdf-fail-dark);
+        }
+        [data-pdf-theme="ibm_carbon"] .ibm-c-box.c2.is-active {
+            background: var(--pdf-warn-bg);
+            color: #78350f;
+        }
+        [data-pdf-theme="ibm_carbon"] .ibm-c-box.c3.is-active {
+            background: var(--pdf-th-bg);
+            color: var(--pdf-ink);
+        }
+        [data-pdf-theme="ibm_carbon"] .ibm-validity-line {
+            padding: 6px 10px;
+            border-top: 0.5pt solid var(--pdf-border-strong);
+            background: var(--pdf-surface);
+            font-size: 7.1pt;
+            font-weight: 600;
+            color: var(--pdf-ink);
+            line-height: 1.3;
+        }
+
+        /* Bölüm 11 Altın Oran 3 Sütunlu Onay Kartı (Bilgiler %48 | İmzası %32 | QR %20) */
+        [data-pdf-theme="ibm_carbon"] .ibm-approval-card {
+            display: grid;
+            grid-template-columns: 48% 32% 20%;
+            border: 0.75pt solid var(--pdf-border-strong);
+            border-top: 1.25pt solid var(--pdf-ink);
+            background: #ffffff;
+        }
+        [data-pdf-theme="ibm_carbon"] .ibm-approval-table {
+            width: 100%;
+            height: 100%;
+            border-collapse: collapse;
+            table-layout: fixed;
+            font-size: 7.3pt;
+        }
+        [data-pdf-theme="ibm_carbon"] .ibm-approval-table td {
+            padding: 6.5px 8px;
+            border-bottom: 0.5pt solid var(--pdf-border);
+            vertical-align: middle;
+        }
+        [data-pdf-theme="ibm_carbon"] .ibm-approval-table tr:last-child td {
+            border-bottom: none;
+        }
+        [data-pdf-theme="ibm_carbon"] .ibm-approval-table td.ibm-lbl {
+            background: var(--pdf-surface);
+            color: var(--pdf-ink-sec);
+            font-weight: 500;
+            font-size: 7pt;
+            width: 44%;
+            border-right: 0.5pt solid var(--pdf-border);
+        }
+        [data-pdf-theme="ibm_carbon"] .ibm-approval-table td.ibm-val {
+            font-weight: 600;
+            color: var(--pdf-ink);
+        }
+        [data-pdf-theme="ibm_carbon"] .ibm-ap-sig-col {
+            border-left: 0.75pt solid var(--pdf-border-strong);
+            display: flex;
+            flex-direction: column;
+            background: #ffffff;
+        }
+        [data-pdf-theme="ibm_carbon"] .ibm-ap-sig-head {
+            background: var(--pdf-surface);
+            border-bottom: 0.5pt solid var(--pdf-border);
+            text-align: center;
+            font-size: 7pt;
+            font-weight: 600;
+            color: var(--pdf-ink-sec);
+            padding: 4.5px 6px;
+        }
+        [data-pdf-theme="ibm_carbon"] .ibm-ap-sig-body {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 8px 10px;
+        }
+        [data-pdf-theme="ibm_carbon"] .ibm-ap-qr-col {
+            border-left: 0.75pt solid var(--pdf-border-strong);
+            background: var(--pdf-surface);
+            padding: 7px 6px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+        }
+        [data-pdf-theme="ibm_carbon"] .ibm-ap-qr-frame {
+            padding: 3px;
+            background: #ffffff;
+            border: 0.5pt solid var(--pdf-border);
+            line-height: 0;
+        }
+        [data-pdf-theme="ibm_carbon"] .ibm-copy-clause {
+            font-size: 6.7pt;
+            color: var(--pdf-ink-sec);
+            margin-top: 4px;
+            line-height: 1.28;
+        }
+
+        /* Gerçek 3 Sütunlu Merkezli Altbilgi */
+        [data-pdf-theme="ibm_carbon"] .tkm-footer {
+            margin-top: auto !important;
+            padding-top: 5px !important;
+            border-top: 0.75pt solid var(--pdf-border-strong) !important;
+        }
+        [data-pdf-theme="ibm_carbon"] .tkm-footer-disclaimer {
+            font-size: 6.2pt !important;
+            line-height: 1.25 !important;
+            color: var(--pdf-ink-sec) !important;
+            border-bottom: none !important;
+            padding-bottom: 3.5px !important;
+            text-align: justify !important;
+        }
+        [data-pdf-theme="ibm_carbon"] .tkm-footer-meta.ibm-footer-meta {
+            display: grid !important;
+            grid-template-columns: 1fr auto 1fr !important;
+            align-items: center !important;
+            width: 100% !important;
+            font-size: 6.2pt !important;
+            line-height: 1.2 !important;
+            color: var(--pdf-ink-sec) !important;
+            padding-top: 3.5px !important;
+            border-top: 0.5pt solid var(--pdf-border) !important;
+        }
+        [data-pdf-theme="ibm_carbon"] .tkm-footer-meta.ibm-footer-meta strong {
+            color: var(--pdf-ink) !important;
+            font-weight: 700 !important;
+        }
         /* TKM_RAMS_CSS_END */
     </style>
 
@@ -1288,6 +2285,7 @@
                 <i class="fa-solid fa-palette text-sky-400 text-xs shrink-0"></i>
                 <select id="pdfThemeSelect" onchange="setPdfTheme(this.value)"
                     class="bg-transparent text-slate-100 font-bold text-xs focus:outline-none cursor-pointer truncate w-full">
+                    <option value="ibm_carbon">📐 IBM Carbon (Swiss v2.0)</option>
                     <option value="classic">🏛️ TEKKOMER (Standart)</option>
                     <option value="rams_navy">🔷 Rams Lacivert</option>
                     <option value="rams_emerald">🌿 Rams İSG Yeşil</option>

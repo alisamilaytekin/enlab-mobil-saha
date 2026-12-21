@@ -89,7 +89,8 @@
     }
 
     function isRamsThemeVal(theme) {
-        return String(theme || 'rams_navy').startsWith('rams_');
+        const t = String(theme || 'ibm_carbon');
+        return t.startsWith('rams_') || t === 'ibm_carbon' || t === 'ibm';
     }
 
     function ensureStyleDefaults(s) {

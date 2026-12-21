@@ -48,3 +48,18 @@
 - High daylight contrast (≥4.5:1 on all body and button text).
 - Clear focus ring (`0 0 0 3px rgba(2, 132, 199, 0.22)`) on inputs.
 - Offline-first indicator and subtle autosave status badge (`Kaydedildi`) without jarring layout shifts.
+
+## 7. Official A4 PDF Print System (`ibm_carbon` — Swiss Metrology Print v2.0)
+- **Visual Direction:** Accredited Swiss Metrology & Editorial Print (IBM Plex Sans + IBM Plex Mono `tnum` embedded 100% offline in `src/vendor/fonts/`, McKinsey sharp `0–2px` geometry, Fluke/Metrel scanability, 100% aligned with mobile `DESIGN.md` Slate `#0F172A` + Steel Navy `#1E3A5F` + Emerald `#047857` + Crimson `#B91C1C` + Amber `#B45309`).
+- **Strict 5-Step Typographic Scale (Zero Arbitrary Sizes):** `13.5pt` Hero Title · `8.5pt` Monospace-Indexed Section Heads (`01`–`11`) · `7.5pt` Body (`1.32–1.34` leading) · `7.25pt` Sub-bars, Labels & Technical Mono (`tnum`) · `6.5pt` Legal Disclaimers, Legends & Footers (`1.28–1.32` leading).
+- **Safe Laser Print Geometry:** `210mm × 297mm` A4 with `9.5mm` top, `12mm` left/right, `8.5mm` bottom padding (`186mm` effective content width) and zero print `box-shadow`.
+- **Semantic Honesty & B&W Laser Durability:**
+  - Neutral choices (`TT`, `İlk Kontrol`, `Var/Yok`, `Evet/Hayır`, `Mevcut Değil`) use pure inline SVG monochrome radio dots (`●` `#0F172A` / `○` `#CBD5E1`) — **never blue pill boxes or `✓ Hayır` checkmarks**.
+  - Direct-contact protection checklists use pure SVG rounded squares (`☑`/`☐`/`☒`).
+  - Pass/Fail matrix badges encode **polarity + shape**: Pass (`✓`) uses light emerald `#ECFDF5` + `#047857` SVG check; Fail (`✕`) uses **solid dark `#B91C1C` fill + crisp white SVG `✕`** so defects jump off even grayscale B&W laser printouts.
+- **Purposeful 4-Page Balance (Zero Orphan Pages):**
+  - Page 1: Institutional Header + Hero + Verdict Passport + 4-Column Live Executive Telemetry Strip + `01` Firma + `02` Ekipman (`2.1`, `2.2`).
+  - Page 2: Compact Running Header (`ZPKR02 · TÜRKAK AB-0227-M`) + `03` Thermal Camera + `04` Deduplicated Measuring Instruments + `05` 29-Item Visual Check Matrix with live `5.1` summary & legend bar.
+  - Page 3: Dedicated `06` Functional Tests & Measurements (`6.1` Panel Entry + `6.1.1` Decluttered 14-Column Linye Table with `Ib ≤ In ≤ Iz` legend + `6.2` Potential Bonding + `6.3` Floor Insulation `> 50 kΩ`).
+  - Page 4: Unified Closing Page (`07` Defects + `08` Photos & `09` Notes + `10` Active Verdict Banner + Separated `#F8FAFC` Regulatory Reference & `C1/C2/C3` Strip + `11` Unified Approval Card with transparent inline SVG `e-imzalıdır` seal and 1200-DPI inline SVG QR).
+

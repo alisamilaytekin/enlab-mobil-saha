@@ -17,8 +17,30 @@ function formatSymbolForPrint(val) {
 
 }
 
+const IBM_SVG_ICONS = {
+    radioOn: `<svg width="10" height="10" viewBox="0 0 12 12" style="flex-shrink:0;display:inline-block;vertical-align:middle;"><circle cx="6" cy="6" r="4.8" fill="none" stroke="#0f172a" stroke-width="1.3"/><circle cx="6" cy="6" r="2.6" fill="#0f172a"/></svg>`,
+    radioOff: `<svg width="10" height="10" viewBox="0 0 12 12" style="flex-shrink:0;display:inline-block;vertical-align:middle;"><circle cx="6" cy="6" r="4.8" fill="none" stroke="#94a3b8" stroke-width="1.25"/></svg>`,
+    checkOn: `<svg width="10" height="10" viewBox="0 0 12 12" style="flex-shrink:0;display:inline-block;margin-top:1px;"><rect x="1" y="1" width="10" height="10" rx="2" fill="#0f172a"/><path d="M3.2 6.2L5.1 8.1L8.9 4" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+    checkOff: `<svg width="10" height="10" viewBox="0 0 12 12" style="flex-shrink:0;display:inline-block;margin-top:1px;"><rect x="1.2" y="1.2" width="9.6" height="9.6" rx="2" fill="#ffffff" stroke="#94a3b8" stroke-width="1.25"/></svg>`,
+    checkBad: `<svg width="10" height="10" viewBox="0 0 12 12" style="flex-shrink:0;display:inline-block;margin-top:1px;"><rect x="1" y="1" width="10" height="10" rx="2" fill="#b91c1c"/><path d="M3.5 3.5L8.5 8.5M8.5 3.5L3.5 8.5" fill="none" stroke="#ffffff" stroke-width="1.7" stroke-linecap="round"/></svg>`,
+    passTick: `<svg width="9.5" height="9.5" viewBox="0 0 12 12" style="display:block;"><path d="M2.4 6.3L4.9 8.7L9.6 3.4" fill="none" stroke="#047857" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+    failCross: `<svg width="8.5" height="8.5" viewBox="0 0 12 12" style="display:block;"><path d="M3 3L9 9M9 3L3 9" fill="none" stroke="#ffffff" stroke-width="2.1" stroke-linecap="round"/></svg>`,
+    verdictOk: `<svg width="14" height="14" viewBox="0 0 16 16" style="display:block;"><path d="M3.2 8.4L6.5 11.6L12.8 4.6" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+    verdictFail: `<svg width="13" height="13" viewBox="0 0 16 16" style="display:block;"><path d="M4 4L12 12M12 4L4 12" fill="none" stroke="#ffffff" stroke-width="2.3" stroke-linecap="round"/></svg>`,
+    eimzaSeal: `<svg width="118" height="36" viewBox="0 0 144 42" style="display:block;flex-shrink:0;"><g transform="translate(2,2)"><path d="M11 25L7 37L13.5 33.5L16 38L17.5 26Z" fill="#b91c1c"/><path d="M12.5 25.5L9.8 34.2L13.2 32.3L14.8 25.8Z" fill="#f59e0b"/><path d="M21 25L25 37L18.5 33.5L16 38L14.5 26Z" fill="#b91c1c"/><path d="M19.5 25.5L22.2 34.2L18.8 32.3L17.2 25.8Z" fill="#f59e0b"/><circle cx="16" cy="14.5" r="12" fill="#b91c1c"/><circle cx="16" cy="14.5" r="9.6" fill="none" stroke="#fbbf24" stroke-width="1.8"/><circle cx="16" cy="14.5" r="7.5" fill="#991b1b"/><path d="M12.6 14.7L15 17.1L19.6 12.1" fill="none" stroke="#ffffff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></g><text x="38" y="19" fill="#b91c1c" font-size="13.5" font-weight="700" font-family="'IBM Plex Sans', sans-serif" letter-spacing="-0.2">e-imzalıdır</text><text x="38" y="31" fill="#475569" font-size="7.2" font-weight="600" font-family="'IBM Plex Mono', monospace" letter-spacing="0.2">5070 SAYILI KANUN</text></svg>`
+};
+window.IBM_SVG_ICONS = IBM_SVG_ICONS;
+
 function formatSymbolBadge(sym) {
     if (!sym) return '';
+    const isIbm = (typeof isIbmTheme === 'function') && isIbmTheme(typeof getPdfTheme === 'function' ? getPdfTheme() : '');
+    if (isIbm) {
+        if (sym === '✓') return `<span class="ibm-svg-badge is-ok" title="Uygun">${IBM_SVG_ICONS.passTick}</span>`;
+        if (sym === 'X' || sym === '✕') return `<span class="ibm-svg-badge is-bad" title="Uygun Değil">${IBM_SVG_ICONS.failCross}</span>`;
+        if (sym === 'N') return `<span class="ibm-svg-badge is-na" title="Uygulaması Yok">N</span>`;
+        if (sym === 'G') return `<span class="ibm-svg-badge is-unseen" title="Görülemedi">G</span>`;
+        return `<span class="ibm-svg-badge is-na">${escapeHtml(sym)}</span>`;
+    }
     let cls = 'tkm-badge-default';
     if (sym === '✓') cls = 'tkm-badge-ok';
     else if (sym === 'X' || sym === '✕') cls = 'tkm-badge-bad';
@@ -26,10 +48,92 @@ function formatSymbolBadge(sym) {
     return `<span class="tkm-sym-badge ${cls}">${sym}</span>`;
 }
 
+function buildIbmPageHeader(reportMainTitle, pageIdx = 0, ibmMeta = null) {
+    const branding = (typeof CompanySettingsManager !== 'undefined') ? CompanySettingsManager.getSettings() : DEFAULT_COMPANY_BRANDING;
+    const logoSrc = (typeof CompanySettingsManager !== 'undefined') ? CompanySettingsManager.getLogoSrc() : 'assets/tekkomer_logo.png';
+    const showTurkak = branding.showTurkakLogo !== false;
+    const turkakLogoSrc = (typeof CompanySettingsManager !== 'undefined') ? CompanySettingsManager.getTurkakLogoSrc() : 'assets/turkak_logo.jpg';
+    const accNo = branding.accreditationNo || 'AB-0227-M';
+    const safeCompanyFullName = String(branding.companyFullName || 'TEKNİK KONTROL MERKEZİ BELGELENDİRME A.Ş.').replace(/KOMTROL/gi, 'KONTROL');
 
+    const cPhone = String(branding.companyPhone || '').trim();
+    const cWeb = String(branding.companyWeb || '').trim();
+    const cEmail = String(branding.companyEmail || '').trim();
+    const hasCustomContact = Boolean(cPhone || cWeb || cEmail);
+    const contactJoined = hasCustomContact
+        ? [cPhone, cEmail, cWeb].filter(Boolean).map(escapeHtml).join(' &middot; ')
+        : '+90 (216) 526 61 41 &middot; info@tkmkontrol.com &middot; www.tkmkontrol.com';
 
+    const meta = ibmMeta || {};
+    const rawTitle = String(meta.cleanTitle || reportMainTitle || 'Periyodik Kontrol Raporu')
+        .replace(/<br\s*\/?>/gi, ' ')
+        .replace(/<[^>]+>/g, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+    const fullOfficialTitle = /periyodik\s+kontrol\s+raporu/i.test(rawTitle)
+        ? rawTitle
+        : `${rawTitle} Periyodik Kontrol Raporu`;
 
-function buildTkmPageHeader(reportMainTitle) {
+    const rawFormCode = String(meta.formCode || 'ZPKR02').split(',')[0].trim() || 'ZPKR02';
+    const docCode = (rawFormCode.includes('318') || rawFormCode.includes('ZPKR02')) ? 'ZPKR02' : rawFormCode;
+    const reportNo = meta.reportNo || '';
+
+    // SAYFA 2-N: Kompakt Çalışan Üstbilgi
+    if (pageIdx > 0) {
+        return `
+            <div class="ibm-running-header">
+                <div class="ibm-rh-left">
+                    <img src="${logoSrc}" alt="Logo" class="ibm-rh-logo">
+                    <div style="min-width:0;">
+                        <div class="ibm-rh-company">${escapeHtml(safeCompanyFullName)}</div>
+                        <div class="ibm-rh-sub">${escapeHtml(fullOfficialTitle)}</div>
+                    </div>
+                </div>
+                <div class="ibm-rh-right">
+                    <div class="ibm-rh-repno">${escapeHtml(reportNo || '—')}</div>
+                    <div class="ibm-rh-acc">${escapeHtml(docCode)} &middot; TÜRKAK ${escapeHtml(accNo)}</div>
+                </div>
+            </div>
+        `;
+    }
+
+    // SAYFA 1: Kurumsal Antet + Resmi Başlık + Bakanlık 5 Satırlık Doküman Künyesi (Sıfır Tekrar / Sıfır Telemetri)
+    return `
+        <div class="ibm-p1-header-wrap">
+            <div class="ibm-p1-brand-bar">
+                <div class="ibm-p1-brand-left">
+                    <img src="${logoSrc}" alt="Logo" class="ibm-p1-logo">
+                    <div style="min-width:0;">
+                        <div class="ibm-p1-company">${escapeHtml(safeCompanyFullName)}</div>
+                        <div class="ibm-p1-contact">${contactJoined}</div>
+                    </div>
+                </div>
+                ${showTurkak ? `<img src="${turkakLogoSrc}" alt="TÜRKAK ${escapeHtml(accNo)}" class="ibm-p1-turkak">` : ''}
+            </div>
+
+            <div class="ibm-hero-row">
+                <div class="ibm-hero-left">
+                    <div class="ibm-hero-title">${escapeHtml(fullOfficialTitle)}</div>
+                </div>
+
+                <div class="ibm-doc-meta">
+                    <div class="ibm-doc-meta-row"><span>Doküman Kodu</span><span class="ibm-mono">${escapeHtml(docCode)}</span></div>
+                    <div class="ibm-doc-meta-row"><span>Yayım Tarihi</span><span class="ibm-mono">18.07.2025</span></div>
+                    <div class="ibm-doc-meta-row"><span>Revizyon No</span><span class="ibm-mono">-</span></div>
+                    <div class="ibm-doc-meta-row"><span>Revizyon Tarihi</span><span class="ibm-mono">-</span></div>
+                    <div class="ibm-doc-meta-row"><span>Yürürlük Tarihi</span><span class="ibm-mono">01.09.2025</span></div>
+                </div>
+            </div>
+        </div>
+    `;
+}
+
+function buildTkmPageHeader(reportMainTitle, pageIdx = 0, ibmMeta = null) {
+    const activeTheme = (typeof getPdfTheme === 'function') ? getPdfTheme() : 'classic';
+    if (typeof isIbmTheme === 'function' && isIbmTheme(activeTheme)) {
+        return buildIbmPageHeader(reportMainTitle, pageIdx, ibmMeta);
+    }
+
     const branding = (typeof CompanySettingsManager !== 'undefined') ? CompanySettingsManager.getSettings() : DEFAULT_COMPANY_BRANDING;
     const logoSrc = (typeof CompanySettingsManager !== 'undefined') ? CompanySettingsManager.getLogoSrc() : 'assets/tekkomer_logo.png';
     const showTurkak = branding.showTurkakLogo !== false;
@@ -85,7 +189,32 @@ function buildTkmPageFooter(formCode, reportNo, pageNum, totalPages) {
         .replace(/\{COMPANY_NAME\}/g, safeCompanyFullName)
         .replace(/KOMTROL/gi, 'KONTROL');
 
-    const isRams = (typeof isRamsTheme === 'function') && isRamsTheme(getPdfTheme());
+    const activeTheme = (typeof getPdfTheme === 'function') ? getPdfTheme() : 'classic';
+    const isIbm = (typeof isIbmTheme === 'function') && isIbmTheme(activeTheme);
+
+    if (isIbm) {
+        const baseFormCode = String(formCode || 'FR.01').split(',')[0].trim() || 'FR.01';
+        const docCode = (baseFormCode.includes('318') || baseFormCode.includes('ZPKR02'))
+            ? 'ZPKR02'
+            : baseFormCode;
+        // Bölüm 11'de tekil olarak yer alan nüsha cümlesini 4 sayfada tekrar etme
+        const ibmDisclaimer = disclaimer
+            .replace(/\s*Bu rapor elektronik ortamda[^.]*\.\s*/gi, ' ')
+            .replace(/\s+/g, ' ')
+            .trim();
+        return `
+            <div class="tkm-footer">
+                <div class="tkm-footer-disclaimer">${escapeHtml(ibmDisclaimer)}</div>
+                <div class="tkm-footer-meta ibm-footer-meta">
+                    <span style="text-align:left;white-space:nowrap;"><strong>${escapeHtml(docCode)}</strong> &middot; Yayım: 18.07.2025 &middot; Rev: - / - &middot; Yürürlük: 01.09.2025</span>
+                    <span class="ibm-mono" style="text-align:center;font-weight:600;color:#0f172a;white-space:nowrap;">${escapeHtml(reportNo || '—')}</span>
+                    <span style="text-align:right;font-weight:700;color:#0f172a;white-space:nowrap;">Sayfa ${pageNum} / ${totalPages}</span>
+                </div>
+            </div>
+        `;
+    }
+
+    const isRams = (typeof isRamsTheme === 'function') && isRamsTheme(activeTheme);
 
     if (isRams) {
         const baseFormCode = String(formCode || 'FR.01').split(',')[0].trim() || 'FR.01';
@@ -168,17 +297,8 @@ function buildTkmPageFooter(formCode, reportNo, pageNum, totalPages) {
 
 function buildTkmOnaySection(insp, sectionNumber = '10', customTitle = null) {
 
-    const hasPortalQr = Boolean(insp && insp.portal_report_url && typeof window.generateQrDataUrl === 'function');
-
-    const qrSrc = hasPortalQr
-        ? window.generateQrDataUrl(insp.portal_report_url)
-        : ((window.TKM_EMBEDDED_ASSETS && window.TKM_EMBEDDED_ASSETS.qrDefault) || 'assets/qr_default.jpg');
-
-    const verifyCodeHtml = (insp && insp.portal_verify_code)
-        ? `<div style="font-size:6pt;font-family:monospace;font-weight:700;color:#111;margin-top:2px;letter-spacing:0.3px;">Doğrulama: ${escapeHtml(insp.portal_verify_code)}</div>`
-        : '';
-
-    const qrImgSize = verifyCodeHtml ? '70px' : '76px';
+    const activeTheme = (typeof getPdfTheme === 'function') ? getPdfTheme() : 'classic';
+    const isIbm = (typeof isIbmTheme === 'function') && isIbmTheme(activeTheme);
 
     const curUser = (typeof AuthManager !== 'undefined' && AuthManager.getCurrentUser()) || {
 
@@ -192,8 +312,6 @@ function buildTkmOnaySection(insp, sectionNumber = '10', customTitle = null) {
 
     };
 
-
-
     const inspectorName = (insp && insp.inspector_name) || curUser.fullName || 'Ali Şamil Aytekin';
 
     const inspectorTitle = (insp && insp.inspector_title) || curUser.title || 'Elektrik Mühendisi';
@@ -202,9 +320,79 @@ function buildTkmOnaySection(insp, sectionNumber = '10', customTitle = null) {
 
     const diplomaNo = (insp && insp.diploma_no) || curUser.diplomaNoDate || '249538 / 28.09.2022';
 
+    const reportNoVal = (insp && insp.report_no) || '';
+
+    if (isIbm) {
+        const secNumText = `${String(sectionNumber || '11').replace(/\.$/, '')}.`;
+        const headingText = customTitle
+            ? String(customTitle).replace(/^\d+\.\s*/, '')
+            : 'PERİYODİK KONTROLLERİ YAPMAYA YETKİLİ KİŞİ BİLGİLERİ VE ONAY';
+
+        const qrPayload = (insp && insp.portal_report_url)
+            ? insp.portal_report_url
+            : `https://tkmkontrol.com/verify/${encodeURIComponent(reportNoVal || 'TKM')}`;
+        const svgQrSrc = (typeof window.generateQrDataUrl === 'function')
+            ? window.generateQrDataUrl(qrPayload)
+            : '';
+        const qrSrc = svgQrSrc || ((window.TKM_EMBEDDED_ASSETS && window.TKM_EMBEDDED_ASSETS.qrDefault) || 'assets/qr_default.jpg');
+        const verifyDisplay = (insp && insp.portal_verify_code) || reportNoVal || '';
+
+        const hasCustomSig = Boolean(curUser && curUser.signatureImage && !String(curUser.signatureImage).includes('eimza.jpg'));
+        const eimzaMarkup = hasCustomSig
+            ? `<img src="${curUser.signatureImage}" alt="e-imzalıdır" style="height:40px;max-width:140px;object-fit:contain;display:block;mix-blend-mode:multiply;">`
+            : IBM_SVG_ICONS.eimzaSeal;
+
+        return `
+            <div class="ibm-sec-head" style="margin-top:14px !important;"><span class="ibm-sec-num">${escapeHtml(secNumText)}</span><span>${escapeHtml(headingText)}</span></div>
+            <div class="ibm-approval-card">
+                <table class="ibm-approval-table">
+                    <tbody>
+                        <tr>
+                            <td class="ibm-lbl">Adı Soyadı</td>
+                            <td class="ibm-val">${escapeHtml(inspectorName)}</td>
+                        </tr>
+                        <tr>
+                            <td class="ibm-lbl">Mesleği</td>
+                            <td class="ibm-val">${escapeHtml(inspectorTitle)}</td>
+                        </tr>
+                        <tr>
+                            <td class="ibm-lbl">Yetkili Kişi Kayıt Numarası</td>
+                            <td class="ibm-val ibm-mono">${escapeHtml(ministryNo || '')}</td>
+                        </tr>
+                        <tr>
+                            <td class="ibm-lbl">Diploma No / Tarih</td>
+                            <td class="ibm-val ibm-mono">${escapeHtml(diplomaNo || '')}</td>
+                        </tr>
+                    </tbody>
+                </table>
+                <div class="ibm-ap-sig-col">
+                    <div class="ibm-ap-sig-head">İmzası</div>
+                    <div class="ibm-ap-sig-body">${eimzaMarkup}</div>
+                </div>
+                <div class="ibm-ap-qr-col">
+                    <div class="ibm-ap-qr-frame">
+                        <img src="${qrSrc}" alt="QR" style="width:78px;height:78px;display:block;image-rendering:pixelated;">
+                    </div>
+                    ${verifyDisplay ? `<div class="ibm-mono" style="font-size:6.2pt;font-weight:700;color:#0f172a;margin-top:4px;line-height:1.15;">${escapeHtml(verifyDisplay)}</div>` : ''}
+                </div>
+            </div>
+            <div class="ibm-copy-clause">Bu rapor elektronik ortamda bir (1) nüsha olarak hazırlanmıştır.</div>
+        `;
+    }
+
+    const hasPortalQr = Boolean(insp && insp.portal_report_url && typeof window.generateQrDataUrl === 'function');
+
+    const qrSrc = hasPortalQr
+        ? window.generateQrDataUrl(insp.portal_report_url)
+        : ((window.TKM_EMBEDDED_ASSETS && window.TKM_EMBEDDED_ASSETS.qrDefault) || 'assets/qr_default.jpg');
+
+    const verifyCodeHtml = (insp && insp.portal_verify_code)
+        ? `<div style="font-size:6pt;font-family:monospace;font-weight:700;color:#111;margin-top:2px;letter-spacing:0.3px;">Doğrulama: ${escapeHtml(insp.portal_verify_code)}</div>`
+        : '';
+
+    const qrImgSize = verifyCodeHtml ? '70px' : '76px';
+
     const eimzaSrc = curUser.signatureImage || (window.TKM_EMBEDDED_ASSETS && window.TKM_EMBEDDED_ASSETS.eimza) || 'assets/eimza.jpg';
-
-
 
     return `
 
@@ -299,7 +487,20 @@ function triggerBrowserPrint() {
 
     const customer = (insp && insp.customer_name) ? insp.customer_name.replace(/[^a-zA-Z0-9ğüşıöçĞÜŞİÖÇ_-]/g, '_').slice(0, 28) : 'Rapor';
 
+    const equipment = (insp && insp.equipment_name) ? String(insp.equipment_name).trim().slice(0, 32) : 'Periyodik Kontrol';
+
     const jobTitle = `${reportNo}_${customer}`;
+
+    // Dinamik PDF /Title metaverisi (Tarayıcı sekmesinde ve PDF özelliklerinde uygulama adı yerine rapor kimliği görünür)
+    const prevDocTitle = document.title;
+    const pdfMetaTitle = `${reportNo} · ${equipment} · ${(insp && insp.customer_name) || 'Rapor'}`;
+    document.title = pdfMetaTitle;
+    const restoreTitle = () => {
+        document.title = prevDocTitle;
+        window.removeEventListener('afterprint', restoreTitle);
+    };
+    window.addEventListener('afterprint', restoreTitle);
+    setTimeout(restoreTitle, 6000);
 
     if (typeof showToast === 'function') {
         showToast('PDF Yazdırma / Kaydetme ekranı açılıyor... Açılan ekranda üstten "PDF Olarak Kaydet"i seçebilirsiniz.', 4500);
@@ -1063,16 +1264,26 @@ function closeA4PreviewModal() {
 
 }
 
+function isIbmTheme(theme) {
+    if (!theme) return false;
+    return theme === 'ibm_carbon' || theme === 'ibm' || theme === 'carbon' || theme === 'ibm_swiss' || theme === 'swiss_metrology';
+}
+window.isIbmTheme = isIbmTheme;
+
 function isRamsTheme(theme) {
     if (!theme) return false;
-    return theme === 'modern' || theme.startsWith('rams_');
+    return theme === 'modern' || theme.startsWith('rams_') || isIbmTheme(theme);
 }
 window.isRamsTheme = isRamsTheme;
 
 function getPdfTheme() {
     try {
-        const saved = localStorage.getItem('tkm_pdf_theme') || 'classic';
+        const saved = localStorage.getItem('tkm_pdf_theme') || 'ibm_carbon';
         const aliasMap = {
+            'ibm': 'ibm_carbon',
+            'carbon': 'ibm_carbon',
+            'ibm_swiss': 'ibm_carbon',
+            'swiss_metrology': 'ibm_carbon',
             'modern': 'rams_navy',
             'bureau_veritas': 'rams_navy',
             'isg_emerald': 'rams_emerald',
@@ -1081,7 +1292,7 @@ function getPdfTheme() {
         };
         return aliasMap[saved] || saved;
     } catch (e) {
-        return 'classic';
+        return 'ibm_carbon';
     }
 }
 
@@ -1095,8 +1306,12 @@ window.updateThemeSelectorUI = updateThemeSelectorUI;
 window.updateThemeToggleUI = updateThemeSelectorUI;
 
 function setPdfTheme(themeName) {
-    const validThemes = ['classic', 'rams_navy', 'rams_emerald', 'rams_nordic', 'rams_tuv'];
+    const validThemes = ['ibm_carbon', 'classic', 'rams_navy', 'rams_emerald', 'rams_nordic', 'rams_tuv'];
     const aliasMap = {
+        'ibm': 'ibm_carbon',
+        'carbon': 'ibm_carbon',
+        'ibm_swiss': 'ibm_carbon',
+        'swiss_metrology': 'ibm_carbon',
         'modern': 'rams_navy',
         'bureau_veritas': 'rams_navy',
         'isg_emerald': 'rams_emerald',
@@ -1104,7 +1319,7 @@ function setPdfTheme(themeName) {
         'tuv_modern': 'rams_tuv'
     };
     const resolvedTheme = aliasMap[themeName] || themeName;
-    const theme = validThemes.includes(resolvedTheme) ? resolvedTheme : 'classic';
+    const theme = validThemes.includes(resolvedTheme) ? resolvedTheme : 'ibm_carbon';
     try {
         localStorage.setItem('tkm_pdf_theme', theme);
     } catch (e) {}
@@ -1134,64 +1349,71 @@ function setPdfTheme(themeName) {
 }
 window.getPdfTheme = getPdfTheme;
 window.setPdfTheme = setPdfTheme;
-function paginateBlocksIntoA4Pages(blocksHtmlArray, reportMainTitle, formCode, reportNo) {
+
+function buildFallbackIbmMeta(reportMainTitle, formCode, reportNo) {
+    const insp = (typeof AppState !== 'undefined' && AppState.currentInspection) || {};
+    const fd = (typeof AppState !== 'undefined' && AppState.currentFormData) || {};
+    const ci = fd.companyInfo || {};
+    const rawFirm = String(ci.firmName || insp.customer_name || '').trim();
+    const firmDisplay = (rawFirm && rawFirm === rawFirm.toLowerCase()) ? rawFirm.toLocaleUpperCase('tr-TR') : rawFirm;
+    return {
+        cleanTitle: String(reportMainTitle || 'Periyodik Kontrol Raporu').replace(/<br\s*\/?>/gi, ' ').replace(/<[^>]+>/g, '').trim(),
+        formCode: formCode || insp.template_code || 'ZPKR02',
+        reportNo: reportNo || insp.report_no || ci.reportNo || '—',
+        standardCode: 'TS HD 60364-6',
+        equipmentName: insp.equipment_name || ci.equipmentName || 'Ekipman',
+        firmDisplay: firmDisplay,
+        inspectionDate: insp.inspection_date || ci.reportDate || '—',
+        nextControlDate: fd.nextInspectionDate || ci.nextControlDate || '—',
+        isSuitable: fd.overallResult !== 'UYGUN DEĞİL',
+        defectGrade: fd.defectGrade || 'C1',
+        telemetryItems: null
+    };
+}
+
+function paginateBlocksIntoA4Pages(blocksHtmlArray, reportMainTitle, formCode, reportNo, ibmMeta = null) {
 
     // Create an off-screen A4 measurement sandbox so browser layout engine measures exact pixel heights
-
     let sandbox = document.getElementById('tkmMeasureSandbox');
-
     if (sandbox) sandbox.remove();
-
     sandbox = document.createElement('div');
-
     sandbox.id = 'tkmMeasureSandbox';
-
     sandbox.style.cssText = 'position:fixed;left:-10000px;top:0;width:210mm;visibility:hidden;pointer-events:none;z-index:-1;';
-
     document.body.appendChild(sandbox);
 
-
-
     const activeTheme = getPdfTheme();
+    const isIbm = isIbmTheme(activeTheme);
+    const resolvedMeta = isIbm ? (ibmMeta || buildFallbackIbmMeta(reportMainTitle, formCode, reportNo)) : null;
+
     const probePage = document.createElement('div');
     probePage.className = 'tkm-a4-page';
     probePage.setAttribute('data-pdf-theme', activeTheme);
-
     probePage.innerHTML = `
-
-        ${buildTkmPageHeader(reportMainTitle)}
-
+        <div id="tkmProbeHdrP1">${buildTkmPageHeader(reportMainTitle, 0, resolvedMeta)}</div>
+        <div id="tkmProbeHdrNext" style="display:none;">${buildTkmPageHeader(reportMainTitle, 1, resolvedMeta)}</div>
         <div id="tkmProbeBody" style="flex:0 0 auto;display:block;width:100%;"></div>
-
         ${buildTkmPageFooter(formCode, reportNo, 1, 1)}
-
     `;
-
     sandbox.appendChild(probePage);
 
-
-
-    const headerEl = probePage.querySelector('.tkm-header');
-
+    const hdrP1El = probePage.querySelector('#tkmProbeHdrP1');
+    const hdrNextEl = probePage.querySelector('#tkmProbeHdrNext');
     const footerEl = probePage.querySelector('.tkm-footer');
-
     const bodyEl = probePage.querySelector('#tkmProbeBody');
 
     const cs = window.getComputedStyle(probePage);
-
     const padTop = parseFloat(cs.paddingTop) || 24;
-
     const padBottom = parseFloat(cs.paddingBottom) || 22;
-
     const pageInnerH = (probePage.clientHeight || 1120) - padTop - padBottom;
 
-    const headerH = (headerEl ? headerEl.offsetHeight : 112) + 4;
+    const headerP1H = (hdrP1El ? hdrP1El.offsetHeight : 112) + 4;
+    hdrNextEl.style.display = 'block';
+    const headerNextH = (hdrNextEl ? hdrNextEl.offsetHeight : headerP1H) + 4;
+    hdrNextEl.style.display = 'none';
 
     const footerH = (footerEl ? footerEl.offsetHeight : 44) + 6;
-
-    const maxBodyHeight = pageInnerH - headerH - footerH - 6;
-
-
+    const maxBodyHeightP1 = pageInnerH - headerP1H - footerH - 6;
+    const maxBodyHeightNext = pageInnerH - headerNextH - footerH - 6;
 
     const packedPages = [];
 
@@ -1204,53 +1426,33 @@ function paginateBlocksIntoA4Pages(blocksHtmlArray, reportMainTitle, formCode, r
         }
 
         const blockEl = document.createElement('div');
-
         blockEl.className = 'tkm-block';
-
         blockEl.innerHTML = blockHtml;
-
         bodyEl.appendChild(blockEl);
 
+        const currentMaxH = (packedPages.length === 0) ? maxBodyHeightP1 : maxBodyHeightNext;
 
-
-        if (bodyEl.children.length > 1 && bodyEl.offsetHeight > maxBodyHeight) {
-
+        if (bodyEl.children.length > 1 && bodyEl.offsetHeight > currentMaxH) {
             // Current block doesn't fit completely on this A4 page — move entire block (title + table) to next page!
-
             bodyEl.removeChild(blockEl);
-
             packedPages.push(bodyEl.innerHTML);
-
             bodyEl.innerHTML = '';
-
             bodyEl.appendChild(blockEl);
-
         }
-
     }
 
     if (bodyEl.children.length > 0) {
-
         packedPages.push(bodyEl.innerHTML);
-
     }
 
-
-
     sandbox.remove();
-
-
 
     const totalPages = packedPages.length || 1;
 
     return packedPages.map((pageContentHtml, idx) => `
-
-        ${buildTkmPageHeader(reportMainTitle)}
-
+        ${buildTkmPageHeader(reportMainTitle, idx, resolvedMeta)}
         <div class="tkm-page-body">${pageContentHtml}</div>
-
         ${buildTkmPageFooter(formCode, reportNo, idx + 1, totalPages)}
-
     `);
 
 }
@@ -1305,16 +1507,16 @@ function renderPdfPhotoBlocks(photosList, secTitle = 'FOTOĞRAFLAR') {
                     const caption = getCaption(ph, photoNum);
 
                     return `
-                        <div style="flex:1;border:1px solid #111;padding:5px 6px;text-align:center;box-sizing:border-box;background:#fff;">
+                        <div style="flex:1;border:1px solid #cbd5e1;padding:5px 6px;text-align:center;box-sizing:border-box;background:#fff;">
                             <!-- Fotoğraf Üstü: Sadece Fotoğraf 1, 2, 3... -->
-                            <div style="font-weight:700;font-size:7.5pt;margin-bottom:4px;color:#111;">Fotoğraf ${photoNum}</div>
+                            <div style="font-weight:700;font-size:7.25pt;margin-bottom:4px;color:#0f172a;">Fotoğraf ${photoNum}</div>
                             <!-- Fotoğraf Görseli -->
-                            <div style="height:155px;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#fff;">
-                                <img src="${src}" alt="Fotoğraf ${photoNum}" style="max-height:150px;max-width:100%;object-fit:contain;display:block;margin:0 auto;">
+                            <div style="height:150px;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#f8fafc;">
+                                <img src="${src}" alt="Fotoğraf ${photoNum}" style="max-height:146px;max-width:100%;object-fit:contain;display:block;margin:0 auto;">
                             </div>
                             <!-- Fotoğraf Altı: Açıklama / Not -->
                             ${caption ? `
-                                <div style="font-size:7pt;color:#222222;border-top:1px solid #eee;padding-top:3px;margin-top:3px;min-height:14px;line-height:1.2;font-style:italic;">
+                                <div style="font-size:6.5pt;color:#475569;border-top:0.5pt solid #e2e8f0;padding-top:3px;margin-top:3px;min-height:13px;line-height:1.25;font-style:italic;">
                                     ${escapeHtml(caption)}
                                 </div>
                             ` : ''}
@@ -1327,6 +1529,32 @@ function renderPdfPhotoBlocks(photosList, secTitle = 'FOTOĞRAFLAR') {
         photoBlocks.push(blockHtml);
     }
     return photoBlocks;
+}
+
+function runPdfPreFlightChecks(insp, fd, ci, is2201) {
+    const hints = [];
+    if (is2201) {
+        const zxVal = (fd.answers?.['q_c1229a3e-6354-4c60-a437-3f1b53e90729'] || fd.answers?.['q_6e02fa60-7627-4361-a8d0-0a68162eb123'] || '').trim();
+        const vFF = (fd.answers?.['q_38645b9b-e756-4d53-8b3a-e32012f2ba24'] || fd.answers?.['q_314d6833-ba97-4209-9d63-112fc4557cf2'] || '').trim();
+        const vLN = (fd.answers?.['q_bfe4eebe-fd77-47fa-a152-df2a70f2c73f'] || fd.answers?.['q_5d61243b-e63f-4fa1-8e9f-cc4853b3a2e6'] || '').trim();
+        if (!zxVal && !vFF && !vLN) {
+            hints.push('6.1 Pano Empedans/Gerilim boş');
+        }
+        const linyeRows = fd.tableRows?.['topic_3_3'] || [];
+        const hasFilledLinye = linyeRows.some(r => {
+            return Object.values(r || {}).some(v => String(v || '').trim().length > 0);
+        });
+        if (!hasFilledLinye) {
+            hints.push('6.1.1 Linye Tablosu boş');
+        }
+    }
+    const curUser = (typeof AuthManager !== 'undefined' && AuthManager.getCurrentUser()) || {};
+    const ministryNo = String((insp && insp.ministry_reg_no) || curUser.ministryRegNo || '').trim();
+    const diplomaNo = String((insp && insp.diploma_no) || curUser.diplomaNoDate || '').trim();
+    if (!ministryNo || ministryNo.length < 5 || /^abc$/i.test(ministryNo) || !diplomaNo || diplomaNo.length < 5 || /^abc$/i.test(diplomaNo)) {
+        hints.push('Yetkili Bakanlık/Diploma no eksik veya test değeri');
+    }
+    return hints;
 }
 
 function printOfficialReport(directPrint = false, customTarget = null, silentRender = false) {
@@ -1449,24 +1677,9 @@ function printOfficialReport(directPrint = false, customTarget = null, silentRen
             window.syncElectrical2201Section22FromTriggers(null, true);
         }
         if (!silentRender && !directPrint) {
-            const missingHints = [];
-            const zxVal = (fd.answers?.['q_6e02fa60-7627-4361-a8d0-0a68162eb123'] || '').trim();
-            const vFF = (fd.answers?.['q_314d6833-ba97-4209-9d63-112fc4557cf2'] || '').trim();
-            const vLN = (fd.answers?.['q_5d61243b-e63f-4fa1-8e9f-cc4853b3a2e6'] || '').trim();
-            if (!zxVal && !vFF && !vLN) {
-                missingHints.push('6.1 Pano Empedans/Gerilim');
-            }
-            const linyeRows = fd.tableRows?.['topic_3_3'] || [];
-            const hasFilledLinye = linyeRows.some(r => {
-                const inVal = (r['1753eb8f-8cf2-4847-8ec2-9f97e12c8225'] || '').trim();
-                const fazVal = (r['1655264f-6533-4a9c-9a04-4e580745015b'] || '').trim();
-                return Boolean(inVal || fazVal);
-            });
-            if (!hasFilledLinye) {
-                missingHints.push('6.1 Linye Tablosu');
-            }
-            if (missingHints.length > 0 && typeof showToast === 'function') {
-                showToast(`Hatırlatma: ${missingHints.join(' ve ')} henüz boş`, 'warning');
+            const preFlightHints = runPdfPreFlightChecks(insp, fd, ci, true);
+            if (preFlightHints.length > 0 && typeof showToast === 'function') {
+                showToast(`Ön Kontrol: ${preFlightHints.join(' · ')}`, 'warning');
             }
         }
         pagesArray = buildPdfPages2201(insp, fd, ci, reportNo, formCode, activePdfTheme);
