@@ -1129,11 +1129,21 @@ const ItemDefectManager = {
 
             } else {
 
-                baseList = [
+                const stdNotes = window.STANDARD_DEFECT_NOTES || {};
+                const stdMatchKey = Object.keys(stdNotes).find(k =>
+                    k.toLowerCase() === title.toLowerCase() ||
+                    title.toLowerCase().includes(k.toLowerCase().slice(0, 14)) ||
+                    k.toLowerCase().includes(title.toLowerCase().slice(0, 14))
+                );
+                if (stdMatchKey && stdNotes[stdMatchKey]) {
+                    baseList = [stdNotes[stdMatchKey]];
+                } else {
+                    baseList = [
 
-                    `"${title}" kriterinde ilgili mevzuat ve TS HD 60364-6 standardına göre uygunsuzluk tespit edilmiştir.`
+                        `"${title}" kriterinde ilgili mevzuat ve TS HD 60364-6 standardına göre uygunsuzluk tespit edilmiştir.`
 
-                ];
+                    ];
+                }
 
             }
 

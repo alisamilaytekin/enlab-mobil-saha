@@ -160,6 +160,29 @@ window.ITEM_DEFECT_CATALOG = {
     "Dış darbelere karşı koruma önlemi": [
         "Pano dış darbelere ve çevresel etkilere (IP koruma sınıfı) karşı korumasız durumdadır."
     ],
+    "Bant I ve Bant II ayrılması, Bant II yalıtımı": [
+        "Zayıf akım (Bant I) ve kuvvetli akım (Bant II) kabloları aynı kanalda fiziksel/yalıtım ayrıştırması yapılmadan çekilmiştir (TS HD 60364-5-52).",
+        "Bant I ve Bant II devreleri pano içi kablo kanallarında bir arada bulunmakta olup ayırıcı bariyer veya uygun yalıtım sağlanmalıdır."
+    ],
+    "Pano içi ve bağlantılarının korozyon kontrolü": [
+        "Pano içi bara, klemens ve bağlantı elemanlarında oksitlenme/korozyon tespit edilmiştir; temizlenip koruyucu bakım yapılmalıdır.",
+        "Pano gövdesinde ve topraklama bağlantı noktalarında nem kaynaklı paslanma/korozyon mevcuttur."
+    ],
+    "Elektriksel olmayan tesislere yaklaşma ve diğer etkilerin kontrolü": [
+        "Elektrik tesisatı ile su, doğalgaz veya mekanik boru hatları arasında yeterli güvenlik mesafesi ve koruma bariyeri bulunmamaktadır."
+    ],
+    "Güvenlik devre ayrılması": [
+        "Acil durum ve güvenlik devreleri (yangın, acil aydınlatma vb.) genel besleme devrelerinden bağımsız ayrılmamıştır."
+    ],
+    "Tesisat yöntemi": [
+        "Kablo döşeme, tespit ve sabitleme yöntemi ilgili elektrik iç tesisat standartlarına uygun değildir."
+    ],
+    "Yangın engeli, uygun kilitleme ve sıcaklık etkisine karşı koruma": [
+        "Kablo geçişlerinde yangın durdurucu harç/bariyer eksikliği veya sıcaklık etkisine karşı koruma yetersizliği mevcuttur."
+    ],
+    "Ekipman içi veya yakınında acil durum aydınlatma tertibatı": [
+        "Pano mahallinde enerji kesintisinde otomatik devreye giren acil durum aydınlatma armatürü bulunmamaktadır."
+    ],
     // --- TOPRAKLAMA TESİSATI (2202) MADDELERİ ---
     "Gözle Muayene": [
         "Topraklama elektrot bağlantı noktalarında korozyon ve iletken kopukluğu tespit edilmiştir.",

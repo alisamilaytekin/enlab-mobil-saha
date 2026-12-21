@@ -527,13 +527,31 @@ function updateReportDateTimeField(field, value) {
         if (ci.controlStartDate) syncReportNextDateFromStart(ci.controlStartDate);
     } else if (field === 'endDate') {
         const iso = toIsoDate(value);
-        if (iso) ci.controlEndDate = iso;
+        if (iso) {
+            ci.controlEndDate = iso;
+            const curRepIso = toIsoDate(ci.reportDate || (insp && insp.inspection_date) || '');
+            if (!curRepIso || curRepIso < iso) {
+                const tr = toTrDate(iso);
+                ci.reportDate = tr;
+                if (insp) insp.inspection_date = tr;
+                const repDateEl = document.getElementById('editorReportDateInput');
+                if (repDateEl) repDateEl.value = iso;
+            }
+        }
     } else if (field === 'endTime') {
         ci.controlEndTime = String(value || '').trim();
         if (ci.controlStartDate && ci.controlStartTime && ci.controlEndTime && ci.controlEndTime < ci.controlStartTime && ci.controlEndDate === ci.controlStartDate) {
             ci.controlEndDate = addDaysIso(ci.controlStartDate, 1);
             const endDateEl = document.getElementById('editorEndDateInput');
             if (endDateEl) endDateEl.value = ci.controlEndDate;
+            const curRepIso = toIsoDate(ci.reportDate || (insp && insp.inspection_date) || '');
+            if (!curRepIso || curRepIso < ci.controlEndDate) {
+                const tr = toTrDate(ci.controlEndDate);
+                ci.reportDate = tr;
+                if (insp) insp.inspection_date = tr;
+                const repDateEl = document.getElementById('editorReportDateInput');
+                if (repDateEl) repDateEl.value = ci.controlEndDate;
+            }
         }
         if (ci.controlStartDate && !AppState.currentFormData.nextInspectionDate) {
             syncReportNextDateFromStart(ci.controlStartDate);

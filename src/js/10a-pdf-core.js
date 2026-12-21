@@ -18,16 +18,20 @@ function formatSymbolForPrint(val) {
 }
 
 const IBM_SVG_ICONS = {
-    radioOn: `<svg width="10" height="10" viewBox="0 0 12 12" style="flex-shrink:0;display:inline-block;vertical-align:middle;"><circle cx="6" cy="6" r="4.8" fill="none" stroke="#0f172a" stroke-width="1.3"/><circle cx="6" cy="6" r="2.6" fill="#0f172a"/></svg>`,
+    radioOn: `<svg width="10" height="10" viewBox="0 0 12 12" style="flex-shrink:0;display:inline-block;vertical-align:middle;"><circle cx="6" cy="6" r="4.8" fill="none" stroke="#1f3a5f" stroke-width="1.3"/><circle cx="6" cy="6" r="2.6" fill="#1f3a5f"/></svg>`,
     radioOff: `<svg width="10" height="10" viewBox="0 0 12 12" style="flex-shrink:0;display:inline-block;vertical-align:middle;"><circle cx="6" cy="6" r="4.8" fill="none" stroke="#94a3b8" stroke-width="1.25"/></svg>`,
-    checkOn: `<svg width="10" height="10" viewBox="0 0 12 12" style="flex-shrink:0;display:inline-block;margin-top:1px;"><rect x="1" y="1" width="10" height="10" rx="2" fill="#0f172a"/><path d="M3.2 6.2L5.1 8.1L8.9 4" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+    checkOn: `<svg width="10" height="10" viewBox="0 0 12 12" style="flex-shrink:0;display:inline-block;margin-top:1px;"><rect x="1" y="1" width="10" height="10" rx="2" fill="#1f3a5f"/><path d="M3.2 6.2L5.1 8.1L8.9 4" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
     checkOff: `<svg width="10" height="10" viewBox="0 0 12 12" style="flex-shrink:0;display:inline-block;margin-top:1px;"><rect x="1.2" y="1.2" width="9.6" height="9.6" rx="2" fill="#ffffff" stroke="#94a3b8" stroke-width="1.25"/></svg>`,
-    checkBad: `<svg width="10" height="10" viewBox="0 0 12 12" style="flex-shrink:0;display:inline-block;margin-top:1px;"><rect x="1" y="1" width="10" height="10" rx="2" fill="#b91c1c"/><path d="M3.5 3.5L8.5 8.5M8.5 3.5L3.5 8.5" fill="none" stroke="#ffffff" stroke-width="1.7" stroke-linecap="round"/></svg>`,
-    passTick: `<svg width="9.5" height="9.5" viewBox="0 0 12 12" style="display:block;"><path d="M2.4 6.3L4.9 8.7L9.6 3.4" fill="none" stroke="#047857" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+    checkBad: `<svg width="10" height="10" viewBox="0 0 12 12" style="flex-shrink:0;display:inline-block;margin-top:1px;"><rect x="1" y="1" width="10" height="10" rx="2" fill="#b42318"/><path d="M3.5 3.5L8.5 8.5M8.5 3.5L3.5 8.5" fill="none" stroke="#ffffff" stroke-width="1.7" stroke-linecap="round"/></svg>`,
+    passTick: `<svg width="9.5" height="9.5" viewBox="0 0 12 12" style="display:block;"><path d="M2.4 6.3L4.9 8.7L9.6 3.4" fill="none" stroke="#1e7b4a" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
     failCross: `<svg width="8.5" height="8.5" viewBox="0 0 12 12" style="display:block;"><path d="M3 3L9 9M9 3L3 9" fill="none" stroke="#ffffff" stroke-width="2.1" stroke-linecap="round"/></svg>`,
-    verdictOk: `<svg width="14" height="14" viewBox="0 0 16 16" style="display:block;"><path d="M3.2 8.4L6.5 11.6L12.8 4.6" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
-    verdictFail: `<svg width="13" height="13" viewBox="0 0 16 16" style="display:block;"><path d="M4 4L12 12M12 4L4 12" fill="none" stroke="#ffffff" stroke-width="2.3" stroke-linecap="round"/></svg>`,
-    eimzaSeal: `<svg width="118" height="36" viewBox="0 0 144 42" style="display:block;flex-shrink:0;"><g transform="translate(2,2)"><path d="M11 25L7 37L13.5 33.5L16 38L17.5 26Z" fill="#b91c1c"/><path d="M12.5 25.5L9.8 34.2L13.2 32.3L14.8 25.8Z" fill="#f59e0b"/><path d="M21 25L25 37L18.5 33.5L16 38L14.5 26Z" fill="#b91c1c"/><path d="M19.5 25.5L22.2 34.2L18.8 32.3L17.2 25.8Z" fill="#f59e0b"/><circle cx="16" cy="14.5" r="12" fill="#b91c1c"/><circle cx="16" cy="14.5" r="9.6" fill="none" stroke="#fbbf24" stroke-width="1.8"/><circle cx="16" cy="14.5" r="7.5" fill="#991b1b"/><path d="M12.6 14.7L15 17.1L19.6 12.1" fill="none" stroke="#ffffff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></g><text x="38" y="19" fill="#b91c1c" font-size="13.5" font-weight="700" font-family="'IBM Plex Sans', sans-serif" letter-spacing="-0.2">e-imzalıdır</text><text x="38" y="31" fill="#475569" font-size="7.2" font-weight="600" font-family="'IBM Plex Mono', monospace" letter-spacing="0.2">5070 SAYILI KANUN</text></svg>`
+    evalOk: `<svg width="8" height="8" viewBox="0 0 12 12" style="flex-shrink:0;display:inline-block;"><path d="M2.2 6.3L4.8 8.8L9.8 3.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+    evalBad: `<svg width="7.5" height="7.5" viewBox="0 0 12 12" style="flex-shrink:0;display:inline-block;"><path d="M3 3L9 9M9 3L3 9" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/></svg>`,
+    evalNa: `<svg width="7.5" height="7.5" viewBox="0 0 12 12" style="flex-shrink:0;display:inline-block;"><path d="M2.5 6H9.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>`,
+    evalWarn: `<svg width="8" height="8" viewBox="0 0 12 12" style="flex-shrink:0;display:inline-block;"><path d="M6 2.5V6.8M6 9.3V9.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`,
+    verdictOk: `<svg width="11" height="11" viewBox="0 0 16 16" style="display:block;flex-shrink:0;"><path d="M3.2 8.4L6.5 11.6L12.8 4.6" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+    verdictFail: `<svg width="10.5" height="10.5" viewBox="0 0 16 16" style="display:block;flex-shrink:0;"><path d="M4 4L12 12M12 4L4 12" fill="none" stroke="#ffffff" stroke-width="2.3" stroke-linecap="round"/></svg>`,
+    eimzaSeal: `<svg width="118" height="36" viewBox="0 0 144 42" style="display:block;flex-shrink:0;"><g transform="translate(2,2)"><path d="M11 25L7 37L13.5 33.5L16 38L17.5 26Z" fill="#b42318"/><path d="M12.5 25.5L9.8 34.2L13.2 32.3L14.8 25.8Z" fill="#f59e0b"/><path d="M21 25L25 37L18.5 33.5L16 38L14.5 26Z" fill="#b42318"/><path d="M19.5 25.5L22.2 34.2L18.8 32.3L17.2 25.8Z" fill="#f59e0b"/><circle cx="16" cy="14.5" r="12" fill="#b42318"/><circle cx="16" cy="14.5" r="9.6" fill="none" stroke="#fbbf24" stroke-width="1.8"/><circle cx="16" cy="14.5" r="7.5" fill="#991b1b"/><path d="M12.6 14.7L15 17.1L19.6 12.1" fill="none" stroke="#ffffff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></g><text x="38" y="19" fill="#b42318" font-size="13.5" font-weight="700" font-family="'IBM Plex Sans', sans-serif" letter-spacing="-0.2">e-imzalıdır</text><text x="38" y="31" fill="#475569" font-size="7.2" font-weight="600" font-family="'IBM Plex Mono', monospace" letter-spacing="0.2">5070 SAYILI KANUN</text></svg>`
 };
 window.IBM_SVG_ICONS = IBM_SVG_ICONS;
 
@@ -78,7 +82,7 @@ function buildIbmPageHeader(reportMainTitle, pageIdx = 0, ibmMeta = null) {
     const docCode = (rawFormCode.includes('318') || rawFormCode.includes('ZPKR02')) ? 'ZPKR02' : rawFormCode;
     const reportNo = meta.reportNo || '';
 
-    // SAYFA 2-N: Kompakt Çalışan Üstbilgi
+    // SAYFA 2-N: Kompakt Çalışan Üstbilgi (Altbilgi ile doküman kodu tekrarı kaldırıldı)
     if (pageIdx > 0) {
         return `
             <div class="ibm-running-header">
@@ -91,7 +95,7 @@ function buildIbmPageHeader(reportMainTitle, pageIdx = 0, ibmMeta = null) {
                 </div>
                 <div class="ibm-rh-right">
                     <div class="ibm-rh-repno">${escapeHtml(reportNo || '—')}</div>
-                    <div class="ibm-rh-acc">${escapeHtml(docCode)} &middot; TÜRKAK ${escapeHtml(accNo)}</div>
+                    <div class="ibm-rh-acc">TÜRKAK ${escapeHtml(accNo)}</div>
                 </div>
             </div>
         `;
@@ -197,18 +201,19 @@ function buildTkmPageFooter(formCode, reportNo, pageNum, totalPages) {
         const docCode = (baseFormCode.includes('318') || baseFormCode.includes('ZPKR02'))
             ? 'ZPKR02'
             : baseFormCode;
-        // Bölüm 11'de tekil olarak yer alan nüsha cümlesini 4 sayfada tekrar etme
+        const isLastPage = Number(pageNum) >= Number(totalPages);
+        // Yasal sorumluluk beyanını yalnızca son sayfada göster; ara sayfalarda tek satır temiz altbilgi bırak
         const ibmDisclaimer = disclaimer
             .replace(/\s*Bu rapor elektronik ortamda[^.]*\.\s*/gi, ' ')
             .replace(/\s+/g, ' ')
             .trim();
         return `
-            <div class="tkm-footer">
-                <div class="tkm-footer-disclaimer">${escapeHtml(ibmDisclaimer)}</div>
+            <div class="tkm-footer${isLastPage ? ' has-disclaimer' : ''}">
+                ${isLastPage ? `<div class="tkm-footer-disclaimer">${escapeHtml(ibmDisclaimer)}</div>` : ''}
                 <div class="tkm-footer-meta ibm-footer-meta">
-                    <span style="text-align:left;white-space:nowrap;"><strong>${escapeHtml(docCode)}</strong> &middot; Yayım: 18.07.2025 &middot; Rev: - / - &middot; Yürürlük: 01.09.2025</span>
+                    <span style="text-align:left;white-space:nowrap;"><strong>${escapeHtml(docCode)}</strong> &middot; Yayım: 18.07.2025 &middot; Yürürlük: 01.09.2025</span>
                     <span class="ibm-mono" style="text-align:center;font-weight:600;color:#0f172a;white-space:nowrap;">${escapeHtml(reportNo || '—')}</span>
-                    <span style="text-align:right;font-weight:700;color:#0f172a;white-space:nowrap;">Sayfa ${pageNum} / ${totalPages}</span>
+                    <span class="ibm-num" style="text-align:right;font-weight:700;color:#0f172a;white-space:nowrap;">Sayfa ${pageNum} / ${totalPages}</span>
                 </div>
             </div>
         `;
@@ -336,6 +341,12 @@ function buildTkmOnaySection(insp, sectionNumber = '10', customTitle = null) {
             : '';
         const qrSrc = svgQrSrc || ((window.TKM_EMBEDDED_ASSETS && window.TKM_EMBEDDED_ASSETS.qrDefault) || 'assets/qr_default.jpg');
         const verifyDisplay = (insp && insp.portal_verify_code) || reportNoVal || '';
+        const verifyShortUrl = String(qrPayload || '')
+            .replace(/^https?:\/\//i, '')
+            .replace(/\/+$/, '');
+        const approvalDateVal = (insp && insp.inspection_date)
+            || (typeof AppState !== 'undefined' && AppState.currentFormData && AppState.currentFormData.companyInfo && AppState.currentFormData.companyInfo.reportDate)
+            || '';
 
         const hasCustomSig = Boolean(curUser && curUser.signatureImage && !String(curUser.signatureImage).includes('eimza.jpg'));
         const eimzaMarkup = hasCustomSig
@@ -343,7 +354,7 @@ function buildTkmOnaySection(insp, sectionNumber = '10', customTitle = null) {
             : IBM_SVG_ICONS.eimzaSeal;
 
         return `
-            <div class="ibm-sec-head" style="margin-top:14px !important;"><span class="ibm-sec-num">${escapeHtml(secNumText)}</span><span>${escapeHtml(headingText)}</span></div>
+            <div class="ibm-sec-head" style="margin-top:11px !important;"><span class="ibm-sec-num">${escapeHtml(secNumText)}</span><span>${escapeHtml(headingText)}</span></div>
             <div class="ibm-approval-card">
                 <table class="ibm-approval-table">
                     <tbody>
@@ -361,19 +372,23 @@ function buildTkmOnaySection(insp, sectionNumber = '10', customTitle = null) {
                         </tr>
                         <tr>
                             <td class="ibm-lbl">Diploma No / Tarih</td>
-                            <td class="ibm-val ibm-mono">${escapeHtml(diplomaNo || '')}</td>
+                            <td class="ibm-val ibm-num">${escapeHtml(diplomaNo || '')}</td>
                         </tr>
                     </tbody>
                 </table>
                 <div class="ibm-ap-sig-col">
-                    <div class="ibm-ap-sig-head">İmzası</div>
-                    <div class="ibm-ap-sig-body">${eimzaMarkup}</div>
+                    <div class="ibm-ap-sig-head">İmza ve Onay</div>
+                    <div class="ibm-ap-sig-body">
+                        ${eimzaMarkup}
+                        ${approvalDateVal ? `<div class="ibm-ap-sig-date ibm-num">Onay Tarihi: <strong>${escapeHtml(approvalDateVal)}</strong></div>` : ''}
+                    </div>
                 </div>
                 <div class="ibm-ap-qr-col">
                     <div class="ibm-ap-qr-frame">
-                        <img src="${qrSrc}" alt="QR" style="width:78px;height:78px;display:block;image-rendering:pixelated;">
+                        <img src="${qrSrc}" alt="QR" style="width:74px;height:74px;display:block;image-rendering:pixelated;">
                     </div>
-                    ${verifyDisplay ? `<div class="ibm-mono" style="font-size:6.2pt;font-weight:700;color:#0f172a;margin-top:4px;line-height:1.15;">${escapeHtml(verifyDisplay)}</div>` : ''}
+                    ${verifyDisplay ? `<div class="ibm-mono" style="font-size:6pt;font-weight:700;color:#0f172a;margin-top:3.5px;line-height:1.15;">${escapeHtml(verifyDisplay)}</div>` : ''}
+                    ${verifyShortUrl ? `<div class="ibm-ap-qr-url">${escapeHtml(verifyShortUrl)}</div>` : ''}
                 </div>
             </div>
             <div class="ibm-copy-clause">Bu rapor elektronik ortamda bir (1) nüsha olarak hazırlanmıştır.</div>
@@ -1392,13 +1407,15 @@ function paginateBlocksIntoA4Pages(blocksHtmlArray, reportMainTitle, formCode, r
         <div id="tkmProbeHdrP1">${buildTkmPageHeader(reportMainTitle, 0, resolvedMeta)}</div>
         <div id="tkmProbeHdrNext" style="display:none;">${buildTkmPageHeader(reportMainTitle, 1, resolvedMeta)}</div>
         <div id="tkmProbeBody" style="flex:0 0 auto;display:block;width:100%;"></div>
-        ${buildTkmPageFooter(formCode, reportNo, 1, 1)}
+        <div id="tkmProbeFtrCompact">${buildTkmPageFooter(formCode, reportNo, 1, 2)}</div>
+        <div id="tkmProbeFtrLast" style="display:none;">${buildTkmPageFooter(formCode, reportNo, 2, 2)}</div>
     `;
     sandbox.appendChild(probePage);
 
     const hdrP1El = probePage.querySelector('#tkmProbeHdrP1');
     const hdrNextEl = probePage.querySelector('#tkmProbeHdrNext');
-    const footerEl = probePage.querySelector('.tkm-footer');
+    const ftrCompactEl = probePage.querySelector('#tkmProbeFtrCompact');
+    const ftrLastEl = probePage.querySelector('#tkmProbeFtrLast');
     const bodyEl = probePage.querySelector('#tkmProbeBody');
 
     const cs = window.getComputedStyle(probePage);
@@ -1411,40 +1428,149 @@ function paginateBlocksIntoA4Pages(blocksHtmlArray, reportMainTitle, formCode, r
     const headerNextH = (hdrNextEl ? hdrNextEl.offsetHeight : headerP1H) + 4;
     hdrNextEl.style.display = 'none';
 
-    const footerH = (footerEl ? footerEl.offsetHeight : 44) + 6;
-    const maxBodyHeightP1 = pageInnerH - headerP1H - footerH - 6;
-    const maxBodyHeightNext = pageInnerH - headerNextH - footerH - 6;
+    const footerCompactH = (ftrCompactEl ? ftrCompactEl.offsetHeight : 24) + 6;
+    ftrLastEl.style.display = 'block';
+    const footerLastH = (ftrLastEl ? ftrLastEl.offsetHeight : 48) + 6;
+    ftrLastEl.style.display = 'none';
+
+    // Use compact footer height for intermediate pages; reserve last-page disclaimer buffer on final blocks
+    const maxBodyHeightP1 = pageInnerH - headerP1H - footerCompactH - 6;
+    const maxBodyHeightNext = pageInnerH - headerNextH - footerCompactH - 6;
+    const lastPageFooterExtra = Math.max(0, footerLastH - footerCompactH);
 
     const packedPages = [];
+    const flushPage = () => {
+        if (bodyEl.children.length > 0) {
+            packedPages.push(bodyEl.innerHTML);
+            bodyEl.innerHTML = '';
+        }
+    };
+    const getCurrentMaxH = (isFinalBlock = false) => {
+        const base = (packedPages.length === 0) ? maxBodyHeightP1 : maxBodyHeightNext;
+        return isFinalBlock ? (base - lastPageFooterExtra) : base;
+    };
+
+    const appendSplittableTableBlock = (blockEl, isFinalBlock) => {
+        const table = blockEl.querySelector('table[data-ibm-splittable="1"]');
+        const tbody = table && table.querySelector('tbody');
+        if (!table || !tbody) {
+            bodyEl.appendChild(blockEl);
+            if (bodyEl.children.length > 1 && bodyEl.offsetHeight > getCurrentMaxH(isFinalBlock)) {
+                bodyEl.removeChild(blockEl);
+                flushPage();
+                bodyEl.appendChild(blockEl);
+            }
+            return;
+        }
+
+        const allRows = Array.from(tbody.querySelectorAll('tr'));
+        if (allRows.length === 0) {
+            bodyEl.appendChild(blockEl);
+            return;
+        }
+
+        const origColgroup = table.querySelector('colgroup') ? table.querySelector('colgroup').outerHTML : '';
+        const origThead = table.querySelector('thead') ? table.querySelector('thead').outerHTML : '';
+        const tableClass = table.className;
+        const contTitle = table.getAttribute('data-ibm-cont-title') || '';
+        const subBarEl = blockEl.querySelector('.ibm-sub-bar, .tkm-sub-bar');
+        const firstSubBarHtml = subBarEl ? subBarEl.outerHTML : '';
+        const tailNodes = Array.from(blockEl.querySelectorAll('[data-ibm-table-tail="1"]'));
+        const tailHtml = tailNodes.map(n => n.outerHTML).join('');
+
+        let rowCursor = 0;
+        let isFirstSlice = true;
+
+        while (rowCursor < allRows.length) {
+            const sliceEl = document.createElement('div');
+            sliceEl.className = 'tkm-block';
+            const headerBarHtml = isFirstSlice
+                ? firstSubBarHtml
+                : (contTitle ? `<div class="ibm-sub-bar" style="margin-top:4px;"><span>${escapeHtml(contTitle)}</span></div>` : '');
+            sliceEl.innerHTML = `${headerBarHtml}<table class="${tableClass}">${origColgroup}${origThead}<tbody></tbody></table>`;
+            const sliceTbody = sliceEl.querySelector('tbody');
+            bodyEl.appendChild(sliceEl);
+
+            const maxH = getCurrentMaxH(false);
+            let addedOnThisPage = 0;
+
+            while (rowCursor < allRows.length) {
+                const rowClone = allRows[rowCursor].cloneNode(true);
+                sliceTbody.appendChild(rowClone);
+                if (bodyEl.offsetHeight > maxH) {
+                    sliceTbody.removeChild(rowClone);
+                    break;
+                }
+                rowCursor++;
+                addedOnThisPage++;
+            }
+
+            // If fewer than 3 rows fit below existing content on this page, move the whole slice to the next page cleanly
+            if (addedOnThisPage < 3 && rowCursor < allRows.length && bodyEl.children.length > 1) {
+                rowCursor -= addedOnThisPage;
+                bodyEl.removeChild(sliceEl);
+                flushPage();
+                continue;
+            }
+
+            // Safeguard against a single row taller than an empty page
+            if (addedOnThisPage === 0 && rowCursor < allRows.length) {
+                sliceTbody.appendChild(allRows[rowCursor].cloneNode(true));
+                rowCursor++;
+            }
+
+            // Attach trailing legend/footnote only on the final slice
+            if (rowCursor >= allRows.length && tailHtml) {
+                const tailWrap = document.createElement('div');
+                tailWrap.innerHTML = tailHtml;
+                while (tailWrap.firstChild) sliceEl.appendChild(tailWrap.firstChild);
+                if (bodyEl.offsetHeight > getCurrentMaxH(isFinalBlock) && sliceTbody.children.length > 2) {
+                    // Pop last row to next page with the tail so tail never overflows bottom margin
+                    const lastTr = sliceTbody.lastElementChild;
+                    sliceTbody.removeChild(lastTr);
+                    Array.from(sliceEl.querySelectorAll('[data-ibm-table-tail="1"]')).forEach(n => n.remove());
+                    rowCursor--;
+                    flushPage();
+                    isFirstSlice = false;
+                    continue;
+                }
+            }
+
+            if (rowCursor < allRows.length) {
+                flushPage();
+            }
+            isFirstSlice = false;
+        }
+    };
 
     for (let i = 0; i < blocksHtmlArray.length; i++) {
         const blockHtml = blocksHtmlArray[i];
+        const isFinalBlock = (i === blocksHtmlArray.length - 1);
         const isForceBreak = typeof blockHtml === 'string' && blockHtml.includes('tkm-force-page-break');
         if (isForceBreak && bodyEl.children.length > 0) {
-            packedPages.push(bodyEl.innerHTML);
-            bodyEl.innerHTML = '';
+            flushPage();
         }
 
         const blockEl = document.createElement('div');
         blockEl.className = 'tkm-block';
         blockEl.innerHTML = blockHtml;
-        bodyEl.appendChild(blockEl);
 
-        const currentMaxH = (packedPages.length === 0) ? maxBodyHeightP1 : maxBodyHeightNext;
+        if (blockEl.querySelector('table[data-ibm-splittable="1"]')) {
+            appendSplittableTableBlock(blockEl, isFinalBlock);
+            continue;
+        }
+
+        bodyEl.appendChild(blockEl);
+        const currentMaxH = getCurrentMaxH(isFinalBlock);
 
         if (bodyEl.children.length > 1 && bodyEl.offsetHeight > currentMaxH) {
-            // Current block doesn't fit completely on this A4 page — move entire block (title + table) to next page!
             bodyEl.removeChild(blockEl);
-            packedPages.push(bodyEl.innerHTML);
-            bodyEl.innerHTML = '';
+            flushPage();
             bodyEl.appendChild(blockEl);
         }
     }
 
-    if (bodyEl.children.length > 0) {
-        packedPages.push(bodyEl.innerHTML);
-    }
-
+    flushPage();
     sandbox.remove();
 
     const totalPages = packedPages.length || 1;

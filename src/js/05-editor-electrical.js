@@ -263,10 +263,44 @@ function syncElectrical2201Section22FromTriggers(triggeredGuid = null, allowDefe
         }
     });
 
-    // DKD/SPD (6.3) -> 2.2 DKD/SPD kullanılmış mı senkronu
-    const dkdVal = String(fd.answers['q_dc17ec9f-90bc-442a-a61b-729215d36fa0'] || '').trim();
+    // DKD/SPD (6.1 <-> 2.2) çift yönlü tutarlılık senkronu
+    const dkdTipKey = `q_${ELEC_61_GUIDS.DKD_TIP}`;
+    const dkdKaKey = `q_${ELEC_61_GUIDS.DKD_KA}`;
     const sec22DkdKey = 'q_ddb49ead-c7b4-42b9-b449-0cc456ce6fbc';
-    if (dkdVal && !manualMap['ddb49ead-c7b4-42b9-b449-0cc456ce6fbc']) {
+    const dkdVal = String(fd.answers[dkdTipKey] || '').trim();
+    const sec22DkdVal = String(fd.answers[sec22DkdKey] || '').trim();
+
+    if (cleanTrigger === ELEC_61_GUIDS.DKD_TIP && dkdVal) {
+        const targetDkd = dkdVal === 'Mevcut Değil' ? 'Hayır' : 'Evet';
+        delete manualMap['ddb49ead-c7b4-42b9-b449-0cc456ce6fbc'];
+        if (fd.answers[sec22DkdKey] !== targetDkd) {
+            fd.answers[sec22DkdKey] = targetDkd;
+            changed = true;
+        }
+        if (dkdVal === 'Mevcut Değil') {
+            fd.answers[dkdKaKey] = 'Yok';
+            updateElectricalQuestionDom(dkdKaKey, 'Yok');
+        }
+    } else if (cleanTrigger === 'ddb49ead-c7b4-42b9-b449-0cc456ce6fbc') {
+        if (sec22DkdVal === 'Hayır') {
+            if (fd.answers[dkdTipKey] !== 'Mevcut Değil') {
+                fd.answers[dkdTipKey] = 'Mevcut Değil';
+                changed = true;
+            }
+            if (fd.answers[dkdKaKey] !== 'Yok') {
+                fd.answers[dkdKaKey] = 'Yok';
+                updateElectricalQuestionDom(dkdKaKey, 'Yok');
+                changed = true;
+            }
+        } else if (sec22DkdVal === 'Evet' && (!dkdVal || dkdVal === 'Mevcut Değil')) {
+            fd.answers[dkdTipKey] = 'Sınıf II';
+            if (!fd.answers[dkdKaKey] || fd.answers[dkdKaKey] === 'Yok') {
+                fd.answers[dkdKaKey] = '';
+                updateElectricalQuestionDom(dkdKaKey, '');
+            }
+            changed = true;
+        }
+    } else if (dkdVal) {
         const targetDkd = dkdVal === 'Mevcut Değil' ? 'Hayır' : 'Evet';
         if (fd.answers[sec22DkdKey] !== targetDkd) {
             fd.answers[sec22DkdKey] = targetDkd;
@@ -537,6 +571,8 @@ function getElectrical61DefectLines(fd) {
 
     const tr = fd.tableRows || {};
 
+    const panelIk3 = parseElectricalNumber(answers[`q_${ELEC_61_GUIDS.IK3}`]);
+
     (tr.topic_3_3 || []).forEach((r, idx) => {
         if (!r || typeof r !== 'object') return;
         const rowLabel = String(r[TOPIC_3_3_NAME_GUID] || '').trim() || `Linye #${idx + 1}`;
@@ -548,9 +584,28 @@ function getElectrical61DefectLines(fd) {
         });
         const resVal = String(r[TOPIC_3_3_RES_GUID] || '').trim();
         if (xCols.length > 0) {
-            lines.push(`• [6.1 Linye - ${rowLabel}]: ${xCols.join(', ')} ölçüm değeri uygun değildir / açma yapmamıştır (X).`);
+            lines.push(`• [6.1 Linye - ${rowLabel}]: ${xCols.join(', ')} ölçüm değeri uygun değildir / açma yapmamıştır (X). **`);
         } else if (resVal === 'Uygun Değil' || resVal === 'X') {
-            lines.push(`• [6.1 Linye - ${rowLabel}]: Linye koruma/ölçüm kontrolü uygun değildir (X).`);
+            lines.push(`• [6.1 Linye - ${rowLabel}]: Linye koruma/ölçüm kontrolü uygun değildir (X). **`);
+        }
+
+        // Otomatik kablo-şalter koordinasyon kontrolü (Ib <= In <= Iz ve Icu >= Ik3)
+        const nIn = parseElectricalNumber(r['bd17d9ca-3087-4406-9f16-867d10642df6']);
+        const nIcu = parseElectricalNumber(r['ee0ef618-52cb-4dd9-9361-15200dcee077']);
+        const nIb = parseElectricalNumber(r['16c7e5ea-b08e-4d33-b9f1-49c4ae6c1437']);
+        const nIz = parseElectricalNumber(r['d3bb692d-56ca-4b1b-b609-81198be785b0']);
+        const coordErrors = [];
+        if (Number.isFinite(nIn) && Number.isFinite(nIz) && nIn > nIz) {
+            coordErrors.push(`In (${nIn} A) > Iz (${nIz} A)`);
+        }
+        if (Number.isFinite(nIb) && Number.isFinite(nIn) && nIb > nIn) {
+            coordErrors.push(`Ib (${nIb} A) > In (${nIn} A)`);
+        }
+        if (Number.isFinite(panelIk3) && Number.isFinite(nIcu) && panelIk3 > nIcu) {
+            coordErrors.push(`Ik3 (${panelIk3} kA) > Icu (${nIcu} kA)`);
+        }
+        if (coordErrors.length > 0) {
+            lines.push(`• [6.1 Linye Koordinasyonu - ${rowLabel}]: Kablo-şalter koordinasyonu (Ib ≤ In ≤ Iz, Icu ≥ Ik3) sağlanmamaktadır: ${coordErrors.join(', ')} (TS HD 60364). **`);
         }
     });
 
@@ -720,6 +775,9 @@ function onElectrical2201AnswerUpdated(qKey, value, isDirectInput = false) {
             fd._manual22Answers[cleanGuid] = true;
         } else {
             delete fd._manual22Answers[cleanGuid];
+        }
+        if (cleanGuid === 'ddb49ead-c7b4-42b9-b449-0cc456ce6fbc') {
+            syncElectrical2201Section22FromTriggers(cleanGuid, false);
         }
         if (value === 'Uygunsuz') {
             fd.overallResult = 'UYGUN DEĞİL';
@@ -2328,6 +2386,60 @@ function handleTopicTableCell(tKey, rowIndex, qGuid, value) {
                 } else {
                     resEl.classList.remove('border-rose-400', 'bg-rose-50', 'text-rose-700');
                     resEl.classList.add('border-slate-300', 'bg-white', 'text-slate-900');
+                }
+            }
+        }
+
+        if (tKey === 'topic_3_3') {
+            const r = rows[rowIndex];
+            const gIn  = 'bd17d9ca-3087-4406-9f16-867d10642df6';
+            const gIcu = 'ee0ef618-52cb-4dd9-9361-15200dcee077';
+            const gIb  = '16c7e5ea-b08e-4d33-b9f1-49c4ae6c1437';
+            const gIz  = 'd3bb692d-56ca-4b1b-b609-81198be785b0';
+            if (qGuid === gIn || qGuid === gIcu || qGuid === gIb || qGuid === gIz || qGuid === '8e43f81a-34b3-4c8e-9baf-e4161f5ba11e') {
+                const nIn  = parseElectricalNumber(r[gIn]);
+                const nIcu = parseElectricalNumber(r[gIcu]);
+                const nIb  = parseElectricalNumber(r[gIb]);
+                const nIz  = parseElectricalNumber(r[gIz]);
+                const panelIk3 = parseElectricalNumber(AppState.currentFormData?.answers?.[`q_${ELEC_61_GUIDS.IK3}`]);
+                const badSet = new Set();
+                const violMsgs = [];
+                if (Number.isFinite(nIn) && Number.isFinite(nIz) && nIn > nIz) {
+                    badSet.add(gIn); badSet.add(gIz);
+                    violMsgs.push(`In (${nIn} A) > Iz (${nIz} A)`);
+                }
+                if (Number.isFinite(nIb) && Number.isFinite(nIn) && nIb > nIn) {
+                    badSet.add(gIb); badSet.add(gIn);
+                    violMsgs.push(`Ib (${nIb} A) > In (${nIn} A)`);
+                }
+                if (Number.isFinite(panelIk3) && Number.isFinite(nIcu) && panelIk3 > nIcu) {
+                    badSet.add(gIcu);
+                    violMsgs.push(`Ik3 (${panelIk3} kA) > Icu (${nIcu} kA)`);
+                }
+                if (typeof document !== 'undefined') {
+                    [gIn, gIcu, gIb, gIz].forEach(g => {
+                        const el = document.querySelector(`[data-table-cell="${tKey}_${rowIndex}_${g}"]`);
+                        if (!el) return;
+                        if (badSet.has(g) || isElectricalMarkedX(r[g])) {
+                            el.classList.add('border-rose-400', 'bg-rose-50/60', 'text-rose-700', 'font-bold');
+                        } else {
+                            el.classList.remove('border-rose-400', 'bg-rose-50/60', 'text-rose-700', 'font-bold');
+                        }
+                    });
+                }
+                if (violMsgs.length > 0) {
+                    r[resGuid] = 'Uygun Değil';
+                    if (typeof document !== 'undefined') {
+                        const resEl = document.querySelector(`[data-table-cell="${tKey}_${rowIndex}_${resGuid}"]`);
+                        if (resEl) {
+                            resEl.value = 'Uygun Değil';
+                            resEl.classList.add('border-rose-400', 'bg-rose-50', 'text-rose-700');
+                            resEl.classList.remove('border-slate-300', 'bg-white', 'text-slate-900');
+                        }
+                    }
+                    if (typeof showToast === 'function') {
+                        showToast(`Satır #${rowIndex + 1} koordinasyon uyarısı: ${violMsgs.join(', ')}`, 'warning');
+                    }
                 }
             }
         }

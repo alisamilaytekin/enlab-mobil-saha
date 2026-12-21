@@ -8549,13 +8549,31 @@ function updateReportDateTimeField(field, value) {
         if (ci.controlStartDate) syncReportNextDateFromStart(ci.controlStartDate);
     } else if (field === 'endDate') {
         const iso = toIsoDate(value);
-        if (iso) ci.controlEndDate = iso;
+        if (iso) {
+            ci.controlEndDate = iso;
+            const curRepIso = toIsoDate(ci.reportDate || (insp && insp.inspection_date) || '');
+            if (!curRepIso || curRepIso < iso) {
+                const tr = toTrDate(iso);
+                ci.reportDate = tr;
+                if (insp) insp.inspection_date = tr;
+                const repDateEl = document.getElementById('editorReportDateInput');
+                if (repDateEl) repDateEl.value = iso;
+            }
+        }
     } else if (field === 'endTime') {
         ci.controlEndTime = String(value || '').trim();
         if (ci.controlStartDate && ci.controlStartTime && ci.controlEndTime && ci.controlEndTime < ci.controlStartTime && ci.controlEndDate === ci.controlStartDate) {
             ci.controlEndDate = addDaysIso(ci.controlStartDate, 1);
             const endDateEl = document.getElementById('editorEndDateInput');
             if (endDateEl) endDateEl.value = ci.controlEndDate;
+            const curRepIso = toIsoDate(ci.reportDate || (insp && insp.inspection_date) || '');
+            if (!curRepIso || curRepIso < ci.controlEndDate) {
+                const tr = toTrDate(ci.controlEndDate);
+                ci.reportDate = tr;
+                if (insp) insp.inspection_date = tr;
+                const repDateEl = document.getElementById('editorReportDateInput');
+                if (repDateEl) repDateEl.value = ci.controlEndDate;
+            }
         }
         if (ci.controlStartDate && !AppState.currentFormData.nextInspectionDate) {
             syncReportNextDateFromStart(ci.controlStartDate);
@@ -9472,10 +9490,44 @@ function syncElectrical2201Section22FromTriggers(triggeredGuid = null, allowDefe
         }
     });
 
-    // DKD/SPD (6.3) -> 2.2 DKD/SPD kullanılmış mı senkronu
-    const dkdVal = String(fd.answers['q_dc17ec9f-90bc-442a-a61b-729215d36fa0'] || '').trim();
+    // DKD/SPD (6.1 <-> 2.2) çift yönlü tutarlılık senkronu
+    const dkdTipKey = `q_${ELEC_61_GUIDS.DKD_TIP}`;
+    const dkdKaKey = `q_${ELEC_61_GUIDS.DKD_KA}`;
     const sec22DkdKey = 'q_ddb49ead-c7b4-42b9-b449-0cc456ce6fbc';
-    if (dkdVal && !manualMap['ddb49ead-c7b4-42b9-b449-0cc456ce6fbc']) {
+    const dkdVal = String(fd.answers[dkdTipKey] || '').trim();
+    const sec22DkdVal = String(fd.answers[sec22DkdKey] || '').trim();
+
+    if (cleanTrigger === ELEC_61_GUIDS.DKD_TIP && dkdVal) {
+        const targetDkd = dkdVal === 'Mevcut Değil' ? 'Hayır' : 'Evet';
+        delete manualMap['ddb49ead-c7b4-42b9-b449-0cc456ce6fbc'];
+        if (fd.answers[sec22DkdKey] !== targetDkd) {
+            fd.answers[sec22DkdKey] = targetDkd;
+            changed = true;
+        }
+        if (dkdVal === 'Mevcut Değil') {
+            fd.answers[dkdKaKey] = 'Yok';
+            updateElectricalQuestionDom(dkdKaKey, 'Yok');
+        }
+    } else if (cleanTrigger === 'ddb49ead-c7b4-42b9-b449-0cc456ce6fbc') {
+        if (sec22DkdVal === 'Hayır') {
+            if (fd.answers[dkdTipKey] !== 'Mevcut Değil') {
+                fd.answers[dkdTipKey] = 'Mevcut Değil';
+                changed = true;
+            }
+            if (fd.answers[dkdKaKey] !== 'Yok') {
+                fd.answers[dkdKaKey] = 'Yok';
+                updateElectricalQuestionDom(dkdKaKey, 'Yok');
+                changed = true;
+            }
+        } else if (sec22DkdVal === 'Evet' && (!dkdVal || dkdVal === 'Mevcut Değil')) {
+            fd.answers[dkdTipKey] = 'Sınıf II';
+            if (!fd.answers[dkdKaKey] || fd.answers[dkdKaKey] === 'Yok') {
+                fd.answers[dkdKaKey] = '';
+                updateElectricalQuestionDom(dkdKaKey, '');
+            }
+            changed = true;
+        }
+    } else if (dkdVal) {
         const targetDkd = dkdVal === 'Mevcut Değil' ? 'Hayır' : 'Evet';
         if (fd.answers[sec22DkdKey] !== targetDkd) {
             fd.answers[sec22DkdKey] = targetDkd;
@@ -9746,6 +9798,8 @@ function getElectrical61DefectLines(fd) {
 
     const tr = fd.tableRows || {};
 
+    const panelIk3 = parseElectricalNumber(answers[`q_${ELEC_61_GUIDS.IK3}`]);
+
     (tr.topic_3_3 || []).forEach((r, idx) => {
         if (!r || typeof r !== 'object') return;
         const rowLabel = String(r[TOPIC_3_3_NAME_GUID] || '').trim() || `Linye #${idx + 1}`;
@@ -9757,9 +9811,28 @@ function getElectrical61DefectLines(fd) {
         });
         const resVal = String(r[TOPIC_3_3_RES_GUID] || '').trim();
         if (xCols.length > 0) {
-            lines.push(`• [6.1 Linye - ${rowLabel}]: ${xCols.join(', ')} ölçüm değeri uygun değildir / açma yapmamıştır (X).`);
+            lines.push(`• [6.1 Linye - ${rowLabel}]: ${xCols.join(', ')} ölçüm değeri uygun değildir / açma yapmamıştır (X). **`);
         } else if (resVal === 'Uygun Değil' || resVal === 'X') {
-            lines.push(`• [6.1 Linye - ${rowLabel}]: Linye koruma/ölçüm kontrolü uygun değildir (X).`);
+            lines.push(`• [6.1 Linye - ${rowLabel}]: Linye koruma/ölçüm kontrolü uygun değildir (X). **`);
+        }
+
+        // Otomatik kablo-şalter koordinasyon kontrolü (Ib <= In <= Iz ve Icu >= Ik3)
+        const nIn = parseElectricalNumber(r['bd17d9ca-3087-4406-9f16-867d10642df6']);
+        const nIcu = parseElectricalNumber(r['ee0ef618-52cb-4dd9-9361-15200dcee077']);
+        const nIb = parseElectricalNumber(r['16c7e5ea-b08e-4d33-b9f1-49c4ae6c1437']);
+        const nIz = parseElectricalNumber(r['d3bb692d-56ca-4b1b-b609-81198be785b0']);
+        const coordErrors = [];
+        if (Number.isFinite(nIn) && Number.isFinite(nIz) && nIn > nIz) {
+            coordErrors.push(`In (${nIn} A) > Iz (${nIz} A)`);
+        }
+        if (Number.isFinite(nIb) && Number.isFinite(nIn) && nIb > nIn) {
+            coordErrors.push(`Ib (${nIb} A) > In (${nIn} A)`);
+        }
+        if (Number.isFinite(panelIk3) && Number.isFinite(nIcu) && panelIk3 > nIcu) {
+            coordErrors.push(`Ik3 (${panelIk3} kA) > Icu (${nIcu} kA)`);
+        }
+        if (coordErrors.length > 0) {
+            lines.push(`• [6.1 Linye Koordinasyonu - ${rowLabel}]: Kablo-şalter koordinasyonu (Ib ≤ In ≤ Iz, Icu ≥ Ik3) sağlanmamaktadır: ${coordErrors.join(', ')} (TS HD 60364). **`);
         }
     });
 
@@ -9929,6 +10002,9 @@ function onElectrical2201AnswerUpdated(qKey, value, isDirectInput = false) {
             fd._manual22Answers[cleanGuid] = true;
         } else {
             delete fd._manual22Answers[cleanGuid];
+        }
+        if (cleanGuid === 'ddb49ead-c7b4-42b9-b449-0cc456ce6fbc') {
+            syncElectrical2201Section22FromTriggers(cleanGuid, false);
         }
         if (value === 'Uygunsuz') {
             fd.overallResult = 'UYGUN DEĞİL';
@@ -11537,6 +11613,60 @@ function handleTopicTableCell(tKey, rowIndex, qGuid, value) {
                 } else {
                     resEl.classList.remove('border-rose-400', 'bg-rose-50', 'text-rose-700');
                     resEl.classList.add('border-slate-300', 'bg-white', 'text-slate-900');
+                }
+            }
+        }
+
+        if (tKey === 'topic_3_3') {
+            const r = rows[rowIndex];
+            const gIn  = 'bd17d9ca-3087-4406-9f16-867d10642df6';
+            const gIcu = 'ee0ef618-52cb-4dd9-9361-15200dcee077';
+            const gIb  = '16c7e5ea-b08e-4d33-b9f1-49c4ae6c1437';
+            const gIz  = 'd3bb692d-56ca-4b1b-b609-81198be785b0';
+            if (qGuid === gIn || qGuid === gIcu || qGuid === gIb || qGuid === gIz || qGuid === '8e43f81a-34b3-4c8e-9baf-e4161f5ba11e') {
+                const nIn  = parseElectricalNumber(r[gIn]);
+                const nIcu = parseElectricalNumber(r[gIcu]);
+                const nIb  = parseElectricalNumber(r[gIb]);
+                const nIz  = parseElectricalNumber(r[gIz]);
+                const panelIk3 = parseElectricalNumber(AppState.currentFormData?.answers?.[`q_${ELEC_61_GUIDS.IK3}`]);
+                const badSet = new Set();
+                const violMsgs = [];
+                if (Number.isFinite(nIn) && Number.isFinite(nIz) && nIn > nIz) {
+                    badSet.add(gIn); badSet.add(gIz);
+                    violMsgs.push(`In (${nIn} A) > Iz (${nIz} A)`);
+                }
+                if (Number.isFinite(nIb) && Number.isFinite(nIn) && nIb > nIn) {
+                    badSet.add(gIb); badSet.add(gIn);
+                    violMsgs.push(`Ib (${nIb} A) > In (${nIn} A)`);
+                }
+                if (Number.isFinite(panelIk3) && Number.isFinite(nIcu) && panelIk3 > nIcu) {
+                    badSet.add(gIcu);
+                    violMsgs.push(`Ik3 (${panelIk3} kA) > Icu (${nIcu} kA)`);
+                }
+                if (typeof document !== 'undefined') {
+                    [gIn, gIcu, gIb, gIz].forEach(g => {
+                        const el = document.querySelector(`[data-table-cell="${tKey}_${rowIndex}_${g}"]`);
+                        if (!el) return;
+                        if (badSet.has(g) || isElectricalMarkedX(r[g])) {
+                            el.classList.add('border-rose-400', 'bg-rose-50/60', 'text-rose-700', 'font-bold');
+                        } else {
+                            el.classList.remove('border-rose-400', 'bg-rose-50/60', 'text-rose-700', 'font-bold');
+                        }
+                    });
+                }
+                if (violMsgs.length > 0) {
+                    r[resGuid] = 'Uygun Değil';
+                    if (typeof document !== 'undefined') {
+                        const resEl = document.querySelector(`[data-table-cell="${tKey}_${rowIndex}_${resGuid}"]`);
+                        if (resEl) {
+                            resEl.value = 'Uygun Değil';
+                            resEl.classList.add('border-rose-400', 'bg-rose-50', 'text-rose-700');
+                            resEl.classList.remove('border-slate-300', 'bg-white', 'text-slate-900');
+                        }
+                    }
+                    if (typeof showToast === 'function') {
+                        showToast(`Satır #${rowIndex + 1} koordinasyon uyarısı: ${violMsgs.join(', ')}`, 'warning');
+                    }
                 }
             }
         }
@@ -20261,11 +20391,21 @@ const ItemDefectManager = {
 
             } else {
 
-                baseList = [
+                const stdNotes = window.STANDARD_DEFECT_NOTES || {};
+                const stdMatchKey = Object.keys(stdNotes).find(k =>
+                    k.toLowerCase() === title.toLowerCase() ||
+                    title.toLowerCase().includes(k.toLowerCase().slice(0, 14)) ||
+                    k.toLowerCase().includes(title.toLowerCase().slice(0, 14))
+                );
+                if (stdMatchKey && stdNotes[stdMatchKey]) {
+                    baseList = [stdNotes[stdMatchKey]];
+                } else {
+                    baseList = [
 
-                    `"${title}" kriterinde ilgili mevzuat ve TS HD 60364-6 standardına göre uygunsuzluk tespit edilmiştir.`
+                        `"${title}" kriterinde ilgili mevzuat ve TS HD 60364-6 standardına göre uygunsuzluk tespit edilmiştir.`
 
-                ];
+                    ];
+                }
 
             }
 
@@ -24081,16 +24221,20 @@ function formatSymbolForPrint(val) {
 }
 
 const IBM_SVG_ICONS = {
-    radioOn: `<svg width="10" height="10" viewBox="0 0 12 12" style="flex-shrink:0;display:inline-block;vertical-align:middle;"><circle cx="6" cy="6" r="4.8" fill="none" stroke="#0f172a" stroke-width="1.3"/><circle cx="6" cy="6" r="2.6" fill="#0f172a"/></svg>`,
+    radioOn: `<svg width="10" height="10" viewBox="0 0 12 12" style="flex-shrink:0;display:inline-block;vertical-align:middle;"><circle cx="6" cy="6" r="4.8" fill="none" stroke="#1f3a5f" stroke-width="1.3"/><circle cx="6" cy="6" r="2.6" fill="#1f3a5f"/></svg>`,
     radioOff: `<svg width="10" height="10" viewBox="0 0 12 12" style="flex-shrink:0;display:inline-block;vertical-align:middle;"><circle cx="6" cy="6" r="4.8" fill="none" stroke="#94a3b8" stroke-width="1.25"/></svg>`,
-    checkOn: `<svg width="10" height="10" viewBox="0 0 12 12" style="flex-shrink:0;display:inline-block;margin-top:1px;"><rect x="1" y="1" width="10" height="10" rx="2" fill="#0f172a"/><path d="M3.2 6.2L5.1 8.1L8.9 4" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+    checkOn: `<svg width="10" height="10" viewBox="0 0 12 12" style="flex-shrink:0;display:inline-block;margin-top:1px;"><rect x="1" y="1" width="10" height="10" rx="2" fill="#1f3a5f"/><path d="M3.2 6.2L5.1 8.1L8.9 4" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
     checkOff: `<svg width="10" height="10" viewBox="0 0 12 12" style="flex-shrink:0;display:inline-block;margin-top:1px;"><rect x="1.2" y="1.2" width="9.6" height="9.6" rx="2" fill="#ffffff" stroke="#94a3b8" stroke-width="1.25"/></svg>`,
-    checkBad: `<svg width="10" height="10" viewBox="0 0 12 12" style="flex-shrink:0;display:inline-block;margin-top:1px;"><rect x="1" y="1" width="10" height="10" rx="2" fill="#b91c1c"/><path d="M3.5 3.5L8.5 8.5M8.5 3.5L3.5 8.5" fill="none" stroke="#ffffff" stroke-width="1.7" stroke-linecap="round"/></svg>`,
-    passTick: `<svg width="9.5" height="9.5" viewBox="0 0 12 12" style="display:block;"><path d="M2.4 6.3L4.9 8.7L9.6 3.4" fill="none" stroke="#047857" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+    checkBad: `<svg width="10" height="10" viewBox="0 0 12 12" style="flex-shrink:0;display:inline-block;margin-top:1px;"><rect x="1" y="1" width="10" height="10" rx="2" fill="#b42318"/><path d="M3.5 3.5L8.5 8.5M8.5 3.5L3.5 8.5" fill="none" stroke="#ffffff" stroke-width="1.7" stroke-linecap="round"/></svg>`,
+    passTick: `<svg width="9.5" height="9.5" viewBox="0 0 12 12" style="display:block;"><path d="M2.4 6.3L4.9 8.7L9.6 3.4" fill="none" stroke="#1e7b4a" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
     failCross: `<svg width="8.5" height="8.5" viewBox="0 0 12 12" style="display:block;"><path d="M3 3L9 9M9 3L3 9" fill="none" stroke="#ffffff" stroke-width="2.1" stroke-linecap="round"/></svg>`,
-    verdictOk: `<svg width="14" height="14" viewBox="0 0 16 16" style="display:block;"><path d="M3.2 8.4L6.5 11.6L12.8 4.6" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
-    verdictFail: `<svg width="13" height="13" viewBox="0 0 16 16" style="display:block;"><path d="M4 4L12 12M12 4L4 12" fill="none" stroke="#ffffff" stroke-width="2.3" stroke-linecap="round"/></svg>`,
-    eimzaSeal: `<svg width="118" height="36" viewBox="0 0 144 42" style="display:block;flex-shrink:0;"><g transform="translate(2,2)"><path d="M11 25L7 37L13.5 33.5L16 38L17.5 26Z" fill="#b91c1c"/><path d="M12.5 25.5L9.8 34.2L13.2 32.3L14.8 25.8Z" fill="#f59e0b"/><path d="M21 25L25 37L18.5 33.5L16 38L14.5 26Z" fill="#b91c1c"/><path d="M19.5 25.5L22.2 34.2L18.8 32.3L17.2 25.8Z" fill="#f59e0b"/><circle cx="16" cy="14.5" r="12" fill="#b91c1c"/><circle cx="16" cy="14.5" r="9.6" fill="none" stroke="#fbbf24" stroke-width="1.8"/><circle cx="16" cy="14.5" r="7.5" fill="#991b1b"/><path d="M12.6 14.7L15 17.1L19.6 12.1" fill="none" stroke="#ffffff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></g><text x="38" y="19" fill="#b91c1c" font-size="13.5" font-weight="700" font-family="'IBM Plex Sans', sans-serif" letter-spacing="-0.2">e-imzalıdır</text><text x="38" y="31" fill="#475569" font-size="7.2" font-weight="600" font-family="'IBM Plex Mono', monospace" letter-spacing="0.2">5070 SAYILI KANUN</text></svg>`
+    evalOk: `<svg width="8" height="8" viewBox="0 0 12 12" style="flex-shrink:0;display:inline-block;"><path d="M2.2 6.3L4.8 8.8L9.8 3.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+    evalBad: `<svg width="7.5" height="7.5" viewBox="0 0 12 12" style="flex-shrink:0;display:inline-block;"><path d="M3 3L9 9M9 3L3 9" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/></svg>`,
+    evalNa: `<svg width="7.5" height="7.5" viewBox="0 0 12 12" style="flex-shrink:0;display:inline-block;"><path d="M2.5 6H9.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>`,
+    evalWarn: `<svg width="8" height="8" viewBox="0 0 12 12" style="flex-shrink:0;display:inline-block;"><path d="M6 2.5V6.8M6 9.3V9.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`,
+    verdictOk: `<svg width="11" height="11" viewBox="0 0 16 16" style="display:block;flex-shrink:0;"><path d="M3.2 8.4L6.5 11.6L12.8 4.6" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+    verdictFail: `<svg width="10.5" height="10.5" viewBox="0 0 16 16" style="display:block;flex-shrink:0;"><path d="M4 4L12 12M12 4L4 12" fill="none" stroke="#ffffff" stroke-width="2.3" stroke-linecap="round"/></svg>`,
+    eimzaSeal: `<svg width="118" height="36" viewBox="0 0 144 42" style="display:block;flex-shrink:0;"><g transform="translate(2,2)"><path d="M11 25L7 37L13.5 33.5L16 38L17.5 26Z" fill="#b42318"/><path d="M12.5 25.5L9.8 34.2L13.2 32.3L14.8 25.8Z" fill="#f59e0b"/><path d="M21 25L25 37L18.5 33.5L16 38L14.5 26Z" fill="#b42318"/><path d="M19.5 25.5L22.2 34.2L18.8 32.3L17.2 25.8Z" fill="#f59e0b"/><circle cx="16" cy="14.5" r="12" fill="#b42318"/><circle cx="16" cy="14.5" r="9.6" fill="none" stroke="#fbbf24" stroke-width="1.8"/><circle cx="16" cy="14.5" r="7.5" fill="#991b1b"/><path d="M12.6 14.7L15 17.1L19.6 12.1" fill="none" stroke="#ffffff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></g><text x="38" y="19" fill="#b42318" font-size="13.5" font-weight="700" font-family="'IBM Plex Sans', sans-serif" letter-spacing="-0.2">e-imzalıdır</text><text x="38" y="31" fill="#475569" font-size="7.2" font-weight="600" font-family="'IBM Plex Mono', monospace" letter-spacing="0.2">5070 SAYILI KANUN</text></svg>`
 };
 window.IBM_SVG_ICONS = IBM_SVG_ICONS;
 
@@ -24141,7 +24285,7 @@ function buildIbmPageHeader(reportMainTitle, pageIdx = 0, ibmMeta = null) {
     const docCode = (rawFormCode.includes('318') || rawFormCode.includes('ZPKR02')) ? 'ZPKR02' : rawFormCode;
     const reportNo = meta.reportNo || '';
 
-    // SAYFA 2-N: Kompakt Çalışan Üstbilgi
+    // SAYFA 2-N: Kompakt Çalışan Üstbilgi (Altbilgi ile doküman kodu tekrarı kaldırıldı)
     if (pageIdx > 0) {
         return `
             <div class="ibm-running-header">
@@ -24154,7 +24298,7 @@ function buildIbmPageHeader(reportMainTitle, pageIdx = 0, ibmMeta = null) {
                 </div>
                 <div class="ibm-rh-right">
                     <div class="ibm-rh-repno">${escapeHtml(reportNo || '—')}</div>
-                    <div class="ibm-rh-acc">${escapeHtml(docCode)} &middot; TÜRKAK ${escapeHtml(accNo)}</div>
+                    <div class="ibm-rh-acc">TÜRKAK ${escapeHtml(accNo)}</div>
                 </div>
             </div>
         `;
@@ -24260,18 +24404,19 @@ function buildTkmPageFooter(formCode, reportNo, pageNum, totalPages) {
         const docCode = (baseFormCode.includes('318') || baseFormCode.includes('ZPKR02'))
             ? 'ZPKR02'
             : baseFormCode;
-        // Bölüm 11'de tekil olarak yer alan nüsha cümlesini 4 sayfada tekrar etme
+        const isLastPage = Number(pageNum) >= Number(totalPages);
+        // Yasal sorumluluk beyanını yalnızca son sayfada göster; ara sayfalarda tek satır temiz altbilgi bırak
         const ibmDisclaimer = disclaimer
             .replace(/\s*Bu rapor elektronik ortamda[^.]*\.\s*/gi, ' ')
             .replace(/\s+/g, ' ')
             .trim();
         return `
-            <div class="tkm-footer">
-                <div class="tkm-footer-disclaimer">${escapeHtml(ibmDisclaimer)}</div>
+            <div class="tkm-footer${isLastPage ? ' has-disclaimer' : ''}">
+                ${isLastPage ? `<div class="tkm-footer-disclaimer">${escapeHtml(ibmDisclaimer)}</div>` : ''}
                 <div class="tkm-footer-meta ibm-footer-meta">
-                    <span style="text-align:left;white-space:nowrap;"><strong>${escapeHtml(docCode)}</strong> &middot; Yayım: 18.07.2025 &middot; Rev: - / - &middot; Yürürlük: 01.09.2025</span>
+                    <span style="text-align:left;white-space:nowrap;"><strong>${escapeHtml(docCode)}</strong> &middot; Yayım: 18.07.2025 &middot; Yürürlük: 01.09.2025</span>
                     <span class="ibm-mono" style="text-align:center;font-weight:600;color:#0f172a;white-space:nowrap;">${escapeHtml(reportNo || '—')}</span>
-                    <span style="text-align:right;font-weight:700;color:#0f172a;white-space:nowrap;">Sayfa ${pageNum} / ${totalPages}</span>
+                    <span class="ibm-num" style="text-align:right;font-weight:700;color:#0f172a;white-space:nowrap;">Sayfa ${pageNum} / ${totalPages}</span>
                 </div>
             </div>
         `;
@@ -24399,6 +24544,12 @@ function buildTkmOnaySection(insp, sectionNumber = '10', customTitle = null) {
             : '';
         const qrSrc = svgQrSrc || ((window.TKM_EMBEDDED_ASSETS && window.TKM_EMBEDDED_ASSETS.qrDefault) || 'assets/qr_default.jpg');
         const verifyDisplay = (insp && insp.portal_verify_code) || reportNoVal || '';
+        const verifyShortUrl = String(qrPayload || '')
+            .replace(/^https?:\/\//i, '')
+            .replace(/\/+$/, '');
+        const approvalDateVal = (insp && insp.inspection_date)
+            || (typeof AppState !== 'undefined' && AppState.currentFormData && AppState.currentFormData.companyInfo && AppState.currentFormData.companyInfo.reportDate)
+            || '';
 
         const hasCustomSig = Boolean(curUser && curUser.signatureImage && !String(curUser.signatureImage).includes('eimza.jpg'));
         const eimzaMarkup = hasCustomSig
@@ -24406,7 +24557,7 @@ function buildTkmOnaySection(insp, sectionNumber = '10', customTitle = null) {
             : IBM_SVG_ICONS.eimzaSeal;
 
         return `
-            <div class="ibm-sec-head" style="margin-top:14px !important;"><span class="ibm-sec-num">${escapeHtml(secNumText)}</span><span>${escapeHtml(headingText)}</span></div>
+            <div class="ibm-sec-head" style="margin-top:11px !important;"><span class="ibm-sec-num">${escapeHtml(secNumText)}</span><span>${escapeHtml(headingText)}</span></div>
             <div class="ibm-approval-card">
                 <table class="ibm-approval-table">
                     <tbody>
@@ -24424,19 +24575,23 @@ function buildTkmOnaySection(insp, sectionNumber = '10', customTitle = null) {
                         </tr>
                         <tr>
                             <td class="ibm-lbl">Diploma No / Tarih</td>
-                            <td class="ibm-val ibm-mono">${escapeHtml(diplomaNo || '')}</td>
+                            <td class="ibm-val ibm-num">${escapeHtml(diplomaNo || '')}</td>
                         </tr>
                     </tbody>
                 </table>
                 <div class="ibm-ap-sig-col">
-                    <div class="ibm-ap-sig-head">İmzası</div>
-                    <div class="ibm-ap-sig-body">${eimzaMarkup}</div>
+                    <div class="ibm-ap-sig-head">İmza ve Onay</div>
+                    <div class="ibm-ap-sig-body">
+                        ${eimzaMarkup}
+                        ${approvalDateVal ? `<div class="ibm-ap-sig-date ibm-num">Onay Tarihi: <strong>${escapeHtml(approvalDateVal)}</strong></div>` : ''}
+                    </div>
                 </div>
                 <div class="ibm-ap-qr-col">
                     <div class="ibm-ap-qr-frame">
-                        <img src="${qrSrc}" alt="QR" style="width:78px;height:78px;display:block;image-rendering:pixelated;">
+                        <img src="${qrSrc}" alt="QR" style="width:74px;height:74px;display:block;image-rendering:pixelated;">
                     </div>
-                    ${verifyDisplay ? `<div class="ibm-mono" style="font-size:6.2pt;font-weight:700;color:#0f172a;margin-top:4px;line-height:1.15;">${escapeHtml(verifyDisplay)}</div>` : ''}
+                    ${verifyDisplay ? `<div class="ibm-mono" style="font-size:6pt;font-weight:700;color:#0f172a;margin-top:3.5px;line-height:1.15;">${escapeHtml(verifyDisplay)}</div>` : ''}
+                    ${verifyShortUrl ? `<div class="ibm-ap-qr-url">${escapeHtml(verifyShortUrl)}</div>` : ''}
                 </div>
             </div>
             <div class="ibm-copy-clause">Bu rapor elektronik ortamda bir (1) nüsha olarak hazırlanmıştır.</div>
@@ -25455,13 +25610,15 @@ function paginateBlocksIntoA4Pages(blocksHtmlArray, reportMainTitle, formCode, r
         <div id="tkmProbeHdrP1">${buildTkmPageHeader(reportMainTitle, 0, resolvedMeta)}</div>
         <div id="tkmProbeHdrNext" style="display:none;">${buildTkmPageHeader(reportMainTitle, 1, resolvedMeta)}</div>
         <div id="tkmProbeBody" style="flex:0 0 auto;display:block;width:100%;"></div>
-        ${buildTkmPageFooter(formCode, reportNo, 1, 1)}
+        <div id="tkmProbeFtrCompact">${buildTkmPageFooter(formCode, reportNo, 1, 2)}</div>
+        <div id="tkmProbeFtrLast" style="display:none;">${buildTkmPageFooter(formCode, reportNo, 2, 2)}</div>
     `;
     sandbox.appendChild(probePage);
 
     const hdrP1El = probePage.querySelector('#tkmProbeHdrP1');
     const hdrNextEl = probePage.querySelector('#tkmProbeHdrNext');
-    const footerEl = probePage.querySelector('.tkm-footer');
+    const ftrCompactEl = probePage.querySelector('#tkmProbeFtrCompact');
+    const ftrLastEl = probePage.querySelector('#tkmProbeFtrLast');
     const bodyEl = probePage.querySelector('#tkmProbeBody');
 
     const cs = window.getComputedStyle(probePage);
@@ -25474,40 +25631,149 @@ function paginateBlocksIntoA4Pages(blocksHtmlArray, reportMainTitle, formCode, r
     const headerNextH = (hdrNextEl ? hdrNextEl.offsetHeight : headerP1H) + 4;
     hdrNextEl.style.display = 'none';
 
-    const footerH = (footerEl ? footerEl.offsetHeight : 44) + 6;
-    const maxBodyHeightP1 = pageInnerH - headerP1H - footerH - 6;
-    const maxBodyHeightNext = pageInnerH - headerNextH - footerH - 6;
+    const footerCompactH = (ftrCompactEl ? ftrCompactEl.offsetHeight : 24) + 6;
+    ftrLastEl.style.display = 'block';
+    const footerLastH = (ftrLastEl ? ftrLastEl.offsetHeight : 48) + 6;
+    ftrLastEl.style.display = 'none';
+
+    // Use compact footer height for intermediate pages; reserve last-page disclaimer buffer on final blocks
+    const maxBodyHeightP1 = pageInnerH - headerP1H - footerCompactH - 6;
+    const maxBodyHeightNext = pageInnerH - headerNextH - footerCompactH - 6;
+    const lastPageFooterExtra = Math.max(0, footerLastH - footerCompactH);
 
     const packedPages = [];
+    const flushPage = () => {
+        if (bodyEl.children.length > 0) {
+            packedPages.push(bodyEl.innerHTML);
+            bodyEl.innerHTML = '';
+        }
+    };
+    const getCurrentMaxH = (isFinalBlock = false) => {
+        const base = (packedPages.length === 0) ? maxBodyHeightP1 : maxBodyHeightNext;
+        return isFinalBlock ? (base - lastPageFooterExtra) : base;
+    };
+
+    const appendSplittableTableBlock = (blockEl, isFinalBlock) => {
+        const table = blockEl.querySelector('table[data-ibm-splittable="1"]');
+        const tbody = table && table.querySelector('tbody');
+        if (!table || !tbody) {
+            bodyEl.appendChild(blockEl);
+            if (bodyEl.children.length > 1 && bodyEl.offsetHeight > getCurrentMaxH(isFinalBlock)) {
+                bodyEl.removeChild(blockEl);
+                flushPage();
+                bodyEl.appendChild(blockEl);
+            }
+            return;
+        }
+
+        const allRows = Array.from(tbody.querySelectorAll('tr'));
+        if (allRows.length === 0) {
+            bodyEl.appendChild(blockEl);
+            return;
+        }
+
+        const origColgroup = table.querySelector('colgroup') ? table.querySelector('colgroup').outerHTML : '';
+        const origThead = table.querySelector('thead') ? table.querySelector('thead').outerHTML : '';
+        const tableClass = table.className;
+        const contTitle = table.getAttribute('data-ibm-cont-title') || '';
+        const subBarEl = blockEl.querySelector('.ibm-sub-bar, .tkm-sub-bar');
+        const firstSubBarHtml = subBarEl ? subBarEl.outerHTML : '';
+        const tailNodes = Array.from(blockEl.querySelectorAll('[data-ibm-table-tail="1"]'));
+        const tailHtml = tailNodes.map(n => n.outerHTML).join('');
+
+        let rowCursor = 0;
+        let isFirstSlice = true;
+
+        while (rowCursor < allRows.length) {
+            const sliceEl = document.createElement('div');
+            sliceEl.className = 'tkm-block';
+            const headerBarHtml = isFirstSlice
+                ? firstSubBarHtml
+                : (contTitle ? `<div class="ibm-sub-bar" style="margin-top:4px;"><span>${escapeHtml(contTitle)}</span></div>` : '');
+            sliceEl.innerHTML = `${headerBarHtml}<table class="${tableClass}">${origColgroup}${origThead}<tbody></tbody></table>`;
+            const sliceTbody = sliceEl.querySelector('tbody');
+            bodyEl.appendChild(sliceEl);
+
+            const maxH = getCurrentMaxH(false);
+            let addedOnThisPage = 0;
+
+            while (rowCursor < allRows.length) {
+                const rowClone = allRows[rowCursor].cloneNode(true);
+                sliceTbody.appendChild(rowClone);
+                if (bodyEl.offsetHeight > maxH) {
+                    sliceTbody.removeChild(rowClone);
+                    break;
+                }
+                rowCursor++;
+                addedOnThisPage++;
+            }
+
+            // If fewer than 3 rows fit below existing content on this page, move the whole slice to the next page cleanly
+            if (addedOnThisPage < 3 && rowCursor < allRows.length && bodyEl.children.length > 1) {
+                rowCursor -= addedOnThisPage;
+                bodyEl.removeChild(sliceEl);
+                flushPage();
+                continue;
+            }
+
+            // Safeguard against a single row taller than an empty page
+            if (addedOnThisPage === 0 && rowCursor < allRows.length) {
+                sliceTbody.appendChild(allRows[rowCursor].cloneNode(true));
+                rowCursor++;
+            }
+
+            // Attach trailing legend/footnote only on the final slice
+            if (rowCursor >= allRows.length && tailHtml) {
+                const tailWrap = document.createElement('div');
+                tailWrap.innerHTML = tailHtml;
+                while (tailWrap.firstChild) sliceEl.appendChild(tailWrap.firstChild);
+                if (bodyEl.offsetHeight > getCurrentMaxH(isFinalBlock) && sliceTbody.children.length > 2) {
+                    // Pop last row to next page with the tail so tail never overflows bottom margin
+                    const lastTr = sliceTbody.lastElementChild;
+                    sliceTbody.removeChild(lastTr);
+                    Array.from(sliceEl.querySelectorAll('[data-ibm-table-tail="1"]')).forEach(n => n.remove());
+                    rowCursor--;
+                    flushPage();
+                    isFirstSlice = false;
+                    continue;
+                }
+            }
+
+            if (rowCursor < allRows.length) {
+                flushPage();
+            }
+            isFirstSlice = false;
+        }
+    };
 
     for (let i = 0; i < blocksHtmlArray.length; i++) {
         const blockHtml = blocksHtmlArray[i];
+        const isFinalBlock = (i === blocksHtmlArray.length - 1);
         const isForceBreak = typeof blockHtml === 'string' && blockHtml.includes('tkm-force-page-break');
         if (isForceBreak && bodyEl.children.length > 0) {
-            packedPages.push(bodyEl.innerHTML);
-            bodyEl.innerHTML = '';
+            flushPage();
         }
 
         const blockEl = document.createElement('div');
         blockEl.className = 'tkm-block';
         blockEl.innerHTML = blockHtml;
-        bodyEl.appendChild(blockEl);
 
-        const currentMaxH = (packedPages.length === 0) ? maxBodyHeightP1 : maxBodyHeightNext;
+        if (blockEl.querySelector('table[data-ibm-splittable="1"]')) {
+            appendSplittableTableBlock(blockEl, isFinalBlock);
+            continue;
+        }
+
+        bodyEl.appendChild(blockEl);
+        const currentMaxH = getCurrentMaxH(isFinalBlock);
 
         if (bodyEl.children.length > 1 && bodyEl.offsetHeight > currentMaxH) {
-            // Current block doesn't fit completely on this A4 page — move entire block (title + table) to next page!
             bodyEl.removeChild(blockEl);
-            packedPages.push(bodyEl.innerHTML);
-            bodyEl.innerHTML = '';
+            flushPage();
             bodyEl.appendChild(blockEl);
         }
     }
 
-    if (bodyEl.children.length > 0) {
-        packedPages.push(bodyEl.innerHTML);
-    }
-
+    flushPage();
     sandbox.remove();
 
     const totalPages = packedPages.length || 1;
@@ -25846,13 +26112,23 @@ function buildPdfPages2201IbmCarbon(insp, fd, ci, reportNo, formCode, area0, are
         return !s || s === '-' || s === '—' || s === '–';
     };
 
-    const fmtVal = (v, unit = '', mono = false) => {
+    const parseNumSafe = (raw) => {
+        const cleaned = String(raw ?? '').trim().replace(',', '.').replace(/[^0-9.\-]/g, '');
+        if (!cleaned) return NaN;
+        const n = Number(cleaned);
+        return Number.isFinite(n) ? n : NaN;
+    };
+
+    // kind: 'text' (sans), 'num' (sans tabular-nums for measurements/dates), 'code' (mono for IDs/codes)
+    const fmtVal = (v, unit = '', kind = 'text') => {
         if (isEmptyVal(v)) return '';
         let s = String(v).trim();
-        if (unit && /^[\d.,/\s]+$/.test(s) && !s.toLowerCase().includes(unit.trim().toLowerCase())) {
+        if (unit && /^[\d.,/\s<>≤≥]+$/.test(s) && !s.toLowerCase().includes(unit.trim().toLowerCase())) {
             s = `${s} ${unit.trim()}`;
         }
-        return mono ? `<span class="ibm-mono">${escapeHtml(s)}</span>` : escapeHtml(s);
+        if (kind === 'code' || kind === true) return `<span class="ibm-mono">${escapeHtml(s)}</span>`;
+        if (kind === 'num') return `<span class="ibm-num">${escapeHtml(s)}</span>`;
+        return escapeHtml(s);
     };
 
     const formatFirmDisplay = (rawName) => {
@@ -25860,6 +26136,23 @@ function buildPdfPages2201IbmCarbon(insp, fd, ci, reportNo, formCode, area0, are
         if (!s) return '';
         if (s === s.toLocaleLowerCase('tr-TR')) {
             return /[ğüşöçı]/i.test(s) ? s.toLocaleUpperCase('tr-TR') : s.toUpperCase();
+        }
+        return s;
+    };
+
+    // Sadece tamamen küçük harf (veya yalnızca ilk harfi büyük) girilmiş adresleri Türkçe başlık düzenine çevirir
+    const formatAddressDisplay = (rawAddr) => {
+        const s = String(rawAddr || '').trim();
+        if (!s) return '';
+        const words = s.split(/\s+/);
+        const upperWords = words.filter(w => /^[A-ZÇĞİÖŞÜ]/.test(w)).length;
+        if (words.length >= 3 && upperWords <= 1) {
+            return words.map(w => {
+                if (/^\d/.test(w)) return w;
+                const low = w.toLocaleLowerCase('tr-TR');
+                if (low === 'no' || low === 'no:' || low === 'no.') return low === 'no' ? 'No:' : 'No' + low.slice(2);
+                return low.charAt(0).toLocaleUpperCase('tr-TR') + low.slice(1);
+            }).join(' ');
         }
         return s;
     };
@@ -25890,14 +26183,23 @@ function buildPdfPages2201IbmCarbon(insp, fd, ci, reportNo, formCode, area0, are
         return `<div class="ibm-opt-group">${renderIbmRadio(optA, selA)}${renderIbmRadio(optB, selB)}</div>`;
     };
 
-    // Tek hücrede doğrudan metin değerlendirme (Sembol lejantına gerek bırakmaz)
-    const renderEvalText = (rawVal) => {
+    // Tutarlı ikon + metin değerlendirme rozetleri (Siyah-beyaz baskıda dahi net ayrım)
+    const renderEvalText = (rawVal, defectRefCode = '') => {
         const sym = formatSymbolForPrint(rawVal || '');
         if (!sym) return '';
-        if (sym === '✓') return `<span class="ibm-eval is-ok">Uygun</span>`;
-        if (sym === 'X' || sym === '✕') return `<span class="ibm-eval is-bad">Uygun Değil</span>`;
-        if (sym === 'N' || String(rawVal).trim().toLowerCase() === 'uygulanamaz') return `<span class="ibm-eval is-na">Uygulanamaz</span>`;
-        if (sym === 'G') return `<span class="ibm-eval is-warn">Görülemedi</span>`;
+        if (sym === '✓') {
+            return `<span class="ibm-eval is-ok">${ICONS.evalOk || '✓'}<span>Uygun</span></span>`;
+        }
+        if (sym === 'X' || sym === '✕') {
+            const refHtml = defectRefCode ? `<span class="ibm-eval-ref">${escapeHtml(defectRefCode)}</span>` : '';
+            return `<span class="ibm-eval is-bad">${ICONS.evalBad || '✕'}<span>Uygun Değil</span>${refHtml}</span>`;
+        }
+        if (sym === 'N' || String(rawVal).trim().toLowerCase() === 'uygulanamaz') {
+            return `<span class="ibm-eval is-na">${ICONS.evalNa || '–'}<span>Uygulanamaz</span></span>`;
+        }
+        if (sym === 'G') {
+            return `<span class="ibm-eval is-warn">${ICONS.evalWarn || '!'}<span>Görülemedi</span></span>`;
+        }
         return `<span class="ibm-eval is-na">${escapeHtml(String(rawVal).trim())}</span>`;
     };
 
@@ -25929,6 +26231,8 @@ function buildPdfPages2201IbmCarbon(insp, fd, ci, reportNo, formCode, area0, are
     };
 
     const { startOut: controlStartDisplay, endOut: controlEndDisplay } = resolveStartEndDates();
+    const reportDateDisplay = insp.inspection_date || ci.reportDate || '';
+    const nextControlDisplay = fd.nextInspectionDate || ci.nextControlDate || '';
 
     const sec21Qs = (area0 && area0.topics && area0.topics[0] && area0.topics[0].questions) || [];
     const sec22Qs = (area0 && area0.topics && area0.topics[1] && area0.topics[1].questions) || [];
@@ -25941,17 +26245,127 @@ function buildPdfPages2201IbmCarbon(insp, fd, ci, reportNo, formCode, area0, are
         return Boolean(p.dataUrl || p.data || p.url);
     });
 
+    const isRowPopulated = (row, topicQs) => {
+        if (!row) return false;
+        return (topicQs || []).some(tq => !isEmptyVal(row[tq.guid]));
+    };
+
+    // Sayım ve otomatik koordinasyon kontrolü (Sayfa 1 Özet + 6.1 tablo + 7. bölüm çapraz referans)
+    const linyeTopic = area3 && area3.topics ? area3.topics[3] : null;
+    const pdTopic = area3 && area3.topics ? area3.topics[4] : null;
+    const groundTopic = area3 && area3.topics ? area3.topics[5] : null;
+
+    const linyePopulated = linyeTopic ? ((fd.tableRows['topic_3_3'] || []).filter(r => isRowPopulated(r, linyeTopic.questions))) : [];
+    const pdPopulated = pdTopic ? ((fd.tableRows['topic_3_4'] || []).filter(r => isRowPopulated(r, pdTopic.questions))) : [];
+    const groundPopulated = groundTopic ? ((fd.tableRows['topic_3_5'] || []).filter(r => isRowPopulated(r, groundTopic.questions))) : [];
+
+    const panelIk3Val = parseNumSafe(getAns(q61[2]));
+    const linyeRuleAlerts = [];
+    const linyeRowViolations = new Map();
+
+    // Linye GUID sabitleri (Ib < In < Iz ve Icu >= Ik3 kontrolü)
+    const LINYE_GUID_NAME = '405e297d-cea7-45ec-9c1e-6e2116cfb541';
+    const LINYE_GUID_IN   = 'bd17d9ca-3087-4406-9f16-867d10642df6';
+    const LINYE_GUID_ICU  = 'ee0ef618-52cb-4dd9-9361-15200dcee077';
+    const LINYE_GUID_IB   = '16c7e5ea-b08e-4d33-b9f1-49c4ae6c1437';
+    const LINYE_GUID_IZ   = 'd3bb692d-56ca-4b1b-b609-81198be785b0';
+
+    linyePopulated.forEach((r, idx) => {
+        const nIn = parseNumSafe(r[LINYE_GUID_IN]);
+        const nIcu = parseNumSafe(r[LINYE_GUID_ICU]);
+        const nIb = parseNumSafe(r[LINYE_GUID_IB]);
+        const nIz = parseNumSafe(r[LINYE_GUID_IZ]);
+        const rowName = String(r[LINYE_GUID_NAME] || `Satır ${idx + 1}`).trim();
+        const badGuids = new Set();
+        const msgs = [];
+
+        if (Number.isFinite(nIn) && Number.isFinite(nIz) && nIn > nIz) {
+            badGuids.add(LINYE_GUID_IN);
+            badGuids.add(LINYE_GUID_IZ);
+            msgs.push(`In (${nIn} A) > Iz (${nIz} A)`);
+        }
+        if (Number.isFinite(nIb) && Number.isFinite(nIn) && nIb > nIn) {
+            badGuids.add(LINYE_GUID_IB);
+            badGuids.add(LINYE_GUID_IN);
+            msgs.push(`Ib (${nIb} A) > In (${nIn} A)`);
+        }
+        if (Number.isFinite(panelIk3Val) && Number.isFinite(nIcu) && panelIk3Val > nIcu) {
+            badGuids.add(LINYE_GUID_ICU);
+            msgs.push(`Ik3 (${panelIk3Val} kA) > Icu (${nIcu} kA)`);
+        }
+        if (badGuids.size > 0) {
+            linyeRowViolations.set(idx, { badGuids, msgs });
+            linyeRuleAlerts.push(`Satır ${idx + 1} (${rowName}): ${msgs.join(', ')}`);
+        }
+    });
+
+    // Kusur satırlarını yapılandır ve 5. bölüm kriterleriyle K1..Kn çapraz bağla
     const cleanedRawDefects = typeof window.deduplicateLegacy22DefectNotes === 'function'
         ? window.deduplicateLegacy22DefectNotes(fd.defectNotes || '')
         : (fd.defectNotes || '');
-    const defectLines = cleanedRawDefects.trim() && cleanedRawDefects.trim() !== 'Kusur tespiti bulunmamaktadır.'
+    const rawDefectLines = cleanedRawDefects.trim() && cleanedRawDefects.trim() !== 'Kusur tespiti bulunmamaktadır.'
         ? cleanedRawDefects.split(/\r?\n/).map(l => l.trim()).filter(Boolean)
         : [];
-    const hasMinorDefect = defectLines.some(l => /(?:^|[^*])\*([^*]|$)/.test(l));
+
+    const isHeavyDefectText = (title, desc, rawLine) => {
+        if (rawLine.includes('**')) return true;
+        if (/(?:^|[^*])\*([^*]|$)/.test(rawLine)) return false;
+        const hay = `${title} ${desc}`.toLocaleLowerCase('tr-TR');
+        return /ip2x|pleksi|faza erişim|iç kapak|açıkta iletken|yalıtımlı değil|kontak gevşekliği|seri ark|>\s*70|70\s*°?c|aşırı yük ısınması|aşırı ısınma|ib\s*<\s*in|in\s*>\s*iz|kısa devre kesme|icu|rcd|kaçak akım|eş\s*potansiyel|zemin izolasyon direnci/.test(hay);
+    };
+
+    const normalizeKey = (s) => sanitizeIbmTechnicalText(String(s || ''))
+        .toLocaleLowerCase('tr-TR')
+        .replace(/[^a-zçğıöşü0-9]+/g, ' ')
+        .trim();
+
+    const structuredDefects = rawDefectLines.map((line, idx) => {
+        const cleanLine = line.replace(/^[•\-–—*]\s*/, '').trim();
+        let criterion = 'Genel Tespit';
+        let description = cleanLine;
+        let sectionRef = 'Bölüm 5';
+
+        const bracketMatch = cleanLine.match(/^\[([^\]]+)\]\s*:?\s*(.*)$/);
+        if (bracketMatch) {
+            criterion = sanitizeIbmTechnicalText(bracketMatch[1].trim());
+            description = sanitizeIbmTechnicalText(bracketMatch[2].trim() || cleanLine);
+            if (/^6\./.test(criterion) || /linye|empedans|gerilim|dkd|rcd|zemin|potansiyel/i.test(criterion)) {
+                sectionRef = 'Bölüm 6';
+            } else if (/^2\./.test(criterion) || /doğrudan dokunma/i.test(criterion)) {
+                sectionRef = 'Bölüm 2.2';
+            }
+        }
+        const isHeavy = isHeavyDefectText(criterion, description, line);
+        const cleanDescription = description.replace(/\s*\*{1,2}\s*$/, '').trim();
+        return {
+            code: `K${idx + 1}`,
+            criterion,
+            sectionRef,
+            description: cleanDescription,
+            isHeavy,
+            normCriterion: normalizeKey(criterion)
+        };
+    });
+
+    const findDefectRefForQuestion = (questionText) => {
+        const normQ = normalizeKey(questionText);
+        if (!normQ) return '';
+        const found = structuredDefects.find(d =>
+            d.normCriterion === normQ ||
+            (d.normCriterion.length >= 10 && normQ.includes(d.normCriterion)) ||
+            (normQ.length >= 10 && d.normCriterion.includes(normQ))
+        );
+        return found ? found.code : '';
+    };
+
+    const heavyDefectCount = structuredDefects.filter(d => d.isHeavy).length;
+    const hasMinorDefect = structuredDefects.some(d => !d.isHeavy);
     const isSuitable = fd.overallResult !== 'UYGUN DEĞİL';
     const gradeCode = fd.defectGrade || 'C1';
+    const gradeCls = gradeCode.toLowerCase();
 
     const firmDisplay = formatFirmDisplay(ci.firmName || insp.customer_name || '');
+    const addressDisplay = formatAddressDisplay(ci.address || '');
     const equipmentDisplay = insp.equipment_name || ci.equipmentName || 'Elektrik İç Tesisatı';
 
     const ibmMeta = {
@@ -25963,10 +26377,38 @@ function buildPdfPages2201IbmCarbon(insp, fd, ci, reportNo, formCode, area0, are
     const blocks = [];
 
     // ========================================================================
-    // SAYFA 1 — 1. FİRMA BİLGİLERİ (Bakanlık ZPKR02 9 Zorunlu Alan + Tam Kapsam)
+    // SAYFA 1 — RAPOR ÖZET ŞERİDİ + 1. FİRMA BİLGİLERİ (Bakanlık ZPKR02)
     // ========================================================================
+    const totalDefectDisplay = structuredDefects.length;
+    const defectSummaryText = totalDefectDisplay === 0
+        ? 'Uygunsuzluk yok'
+        : `<strong>${totalDefectDisplay}</strong> uygunsuzluk${heavyDefectCount > 0 ? ` (<strong>${heavyDefectCount}</strong> ağır)` : ''}`;
+    const metricParts = [
+        defectSummaryText,
+        linyePopulated.length > 0 ? `<strong>${linyePopulated.length}</strong> linye` : '',
+        pdPopulated.length > 0 ? `<strong>${pdPopulated.length}</strong> PD` : '',
+        groundPopulated.length > 0 ? `<strong>${groundPopulated.length}</strong> zemin` : ''
+    ].filter(Boolean).join(' &middot; ');
+
+    const execSummaryHtml = `
+        <div class="ibm-exec-summary ${isSuitable ? 'is-ok' : 'is-bad'}">
+            <div class="ibm-exec-left">
+                <span class="ibm-exec-status ${isSuitable ? 'is-ok' : 'is-bad'}">
+                    ${isSuitable ? (ICONS.verdictOk || '✓') : (ICONS.verdictFail || '✕')}
+                    <span>${isSuitable ? 'KULLANIMI UYGUNDUR' : 'KULLANIMI UYGUN DEĞİLDİR'}</span>
+                </span>
+                ${!isSuitable ? `<span class="ibm-exec-grade ${escapeHtml(gradeCls)}">${escapeHtml(gradeCode)}</span>` : ''}
+                <span class="ibm-exec-metrics ibm-num">${metricParts}</span>
+            </div>
+            <div class="ibm-exec-right ibm-num">
+                ${nextControlDisplay ? `Sonraki Kontrol: <strong>${escapeHtml(nextControlDisplay)}</strong>` : ''}
+            </div>
+        </div>
+    `;
+
     blocks.push(`
-        <div class="ibm-sec-head" style="margin-top:4px;"><span class="ibm-sec-num">1.</span><span>FİRMA BİLGİLERİ</span></div>
+        ${execSummaryHtml}
+        <div class="ibm-sec-head" style="margin-top:5px;"><span class="ibm-sec-num">1.</span><span>FİRMA BİLGİLERİ</span></div>
         <table class="ibm-table ibm-table-p1">
             <colgroup><col style="width:20%;"><col style="width:29%;"><col style="width:27%;"><col style="width:24%;"></colgroup>
             <tbody>
@@ -25974,35 +26416,35 @@ function buildPdfPages2201IbmCarbon(insp, fd, ci, reportNo, formCode, area0, are
                     <td class="ibm-lbl">Firma Adı</td>
                     <td class="ibm-val" style="font-weight:700;">${escapeHtml(firmDisplay)}</td>
                     <td class="ibm-lbl ibm-vdiv">Rapor Numarası</td>
-                    <td class="ibm-val">${fmtVal(reportNo, '', true)}</td>
+                    <td class="ibm-val">${fmtVal(reportNo, '', 'code')}</td>
                 </tr>
                 <tr>
                     <td class="ibm-lbl" rowspan="4" style="vertical-align:top;">Periyodik Kontrol Adresi</td>
-                    <td class="ibm-val" rowspan="4" style="vertical-align:top;">${fmtVal(ci.address)}</td>
+                    <td class="ibm-val" rowspan="4" style="vertical-align:top;">${fmtVal(addressDisplay)}</td>
                     <td class="ibm-lbl ibm-vdiv">Rapor Tarihi</td>
-                    <td class="ibm-val">${fmtVal(insp.inspection_date || ci.reportDate, '', true)}</td>
+                    <td class="ibm-val">${fmtVal(reportDateDisplay, '', 'num')}</td>
                 </tr>
                 <tr>
                     <td class="ibm-lbl ibm-vdiv">İSG-KATİP Sözleşme ID</td>
-                    <td class="ibm-val">${fmtVal(ci.isgKatipNo, '', true)}</td>
+                    <td class="ibm-val">${fmtVal(ci.isgKatipNo, '', 'code')}</td>
                 </tr>
                 <tr>
                     <td class="ibm-lbl ibm-vdiv">Periyodik Kontrol Başlangıç Tarihi ve Saati</td>
-                    <td class="ibm-val">${fmtVal(controlStartDisplay, '', true)}</td>
+                    <td class="ibm-val">${fmtVal(controlStartDisplay, '', 'num')}</td>
                 </tr>
                 <tr>
                     <td class="ibm-lbl ibm-vdiv">Periyodik Kontrol Bitiş Tarihi ve Saati</td>
-                    <td class="ibm-val">${fmtVal(controlEndDisplay, '', true)}</td>
+                    <td class="ibm-val">${fmtVal(controlEndDisplay, '', 'num')}</td>
                 </tr>
                 <tr>
                     <td class="ibm-lbl">SGK Sicil Numarası</td>
-                    <td class="ibm-val">${fmtVal(ci.sgkSicilNo, '', true)}</td>
+                    <td class="ibm-val">${fmtVal(ci.sgkSicilNo, '', 'code')}</td>
                     <td class="ibm-lbl ibm-vdiv">Bir Sonraki Periyodik Kontrol Tarihi</td>
-                    <td class="ibm-val">${fmtVal(fd.nextInspectionDate || ci.nextControlDate, '', true)}</td>
+                    <td class="ibm-val">${fmtVal(nextControlDisplay, '', 'num')}</td>
                 </tr>
                 <tr>
                     <td class="ibm-lbl" style="vertical-align:top;">Periyodik Kontrol Metodu ve Kapsamı</td>
-                    <td colspan="3" style="padding-top:3.5px !important;padding-bottom:3.5px !important;">
+                    <td colspan="3" style="padding-top:3px !important;padding-bottom:3px !important;">
                         <ul class="ibm-scope-list">
                             <li>TS HD 60364-4-43 Alçak Gerilim Elektrik Tesisatları - Bölüm 4: Güvenlik İçin Koruma Grup 43 - Aşırı Akıma Karşı Koruma</li>
                             <li>TS HD 60364-6 Alçak Gerilim Elektrik Tesisatları – Bölüm 6: Doğrulama</li>
@@ -26038,19 +26480,22 @@ function buildPdfPages2201IbmCarbon(insp, fd, ci, reportNo, formCode, area0, are
 
     const breakerTip = getAns(q[19]);
     const breakerIn = getAns(q[20]);
-    const breakerDisplayHtml = (isEmptyVal(breakerTip) && isEmptyVal(breakerIn))
-        ? `<span style="color:#64748b;font-weight:400;">Tip:</span> <span style="display:inline-block;width:36px;"></span><span style="color:#cbd5e1;margin:0 5px;">|</span><span style="color:#64748b;font-weight:400;">Nominal Akım:</span>`
-        : `<span style="color:#475569;font-weight:400;">Tip:</span> ${fmtVal(breakerTip)} <span style="color:#cbd5e1;margin:0 5px;">|</span> <span style="color:#475569;font-weight:400;">Nominal Akım:</span> ${fmtVal(breakerIn, 'A', true)}`;
+    const breakerDisplayHtml = `
+        <div class="ibm-kv-list">
+            <div class="ibm-kv-row"><span class="ibm-kv-k">Tip</span><span class="ibm-kv-v">${fmtVal(breakerTip)}</span></div>
+            <div class="ibm-kv-row"><span class="ibm-kv-k">Nominal Akım</span><span class="ibm-kv-v">${fmtVal(breakerIn, 'A', 'num')}</span></div>
+        </div>
+    `;
 
     const rcdMa = getAns(q[22]);
     const rcdMs = getAns(q[23]);
     const rcdTripCombined = (isEmptyVal(rcdMa) && isEmptyVal(rcdMs))
         ? ''
-        : `<span class="ibm-mono">${isEmptyVal(rcdMa) ? '' : escapeHtml(rcdMa) + (/ma$/i.test(rcdMa) ? '' : ' mA')}${(!isEmptyVal(rcdMa) && !isEmptyVal(rcdMs)) ? ' / ' : ''}${isEmptyVal(rcdMs) ? '' : escapeHtml(rcdMs) + (/ms$/i.test(rcdMs) ? '' : ' ms')}</span>`;
+        : `<span class="ibm-num">${isEmptyVal(rcdMa) ? '' : escapeHtml(rcdMa) + (/ma$/i.test(rcdMa) ? '' : ' mA')}${(!isEmptyVal(rcdMa) && !isEmptyVal(rcdMs)) ? ' / ' : ''}${isEmptyVal(rcdMs) ? '' : escapeHtml(rcdMs) + (/ms$/i.test(rcdMs) ? '' : ' ms')}</span>`;
 
     blocks.push(`
-        <div class="ibm-sec-head" style="margin-top:7px;"><span class="ibm-sec-num">2.</span><span>EKİPMAN BİLGİLERİ</span></div>
-        <div class="ibm-sub-bar" style="margin-top:3.5px;"><span>2.1. DETAY BİLGİLER</span></div>
+        <div class="ibm-sec-head" style="margin-top:6px;"><span class="ibm-sec-num">2.</span><span>EKİPMAN BİLGİLERİ</span></div>
+        <div class="ibm-sub-bar" style="margin-top:3px;"><span>2.1. DETAY BİLGİLER</span></div>
         <table class="ibm-table ibm-table-p1">
             <colgroup><col style="width:19%;"><col style="width:31%;"><col style="width:25%;"><col style="width:25%;"></colgroup>
             <tbody>
@@ -26062,7 +26507,7 @@ function buildPdfPages2201IbmCarbon(insp, fd, ci, reportNo, formCode, area0, are
                 </tr>
                 <tr>
                     <td class="ibm-lbl">Şebeke gerilimi</td>
-                    <td class="ibm-val">${fmtVal(getAns(q[2]), 'V', true)}</td>
+                    <td class="ibm-val">${fmtVal(getAns(q[2]), 'V', 'num')}</td>
                     <td class="ibm-lbl ibm-vdiv">Kontrol nedeni</td>
                     <td class="ibm-val">${renderIbmRadioGroup(q[5])}</td>
                 </tr>
@@ -26082,22 +26527,22 @@ function buildPdfPages2201IbmCarbon(insp, fd, ci, reportNo, formCode, area0, are
                     <td class="ibm-lbl">Ekipmanın kullanım amacı</td>
                     <td class="ibm-val">${fmtVal(getAns(q[8]))}</td>
                     <td class="ibm-lbl ibm-vdiv">Son kontrol tarihi</td>
-                    <td class="ibm-val">${fmtVal(getAns(q[9]), '', true)}</td>
+                    <td class="ibm-val">${fmtVal(getAns(q[9]), '', 'num')}</td>
                 </tr>
                 <tr>
                     <td class="ibm-lbl" rowspan="4" style="vertical-align:top;">Faz iletkenlerinin sayısı ve tipi</td>
                     <td class="ibm-val" rowspan="4" style="vertical-align:top;">
-                        <div style="font-size:6.4pt;font-weight:700;color:${isAA ? '#0f172a' : '#64748b'};margin-bottom:1.5px;">AA</div>
-                        <div class="ibm-opt-group" style="margin-bottom:3px;gap:1.5px 6px;">
+                        <div style="font-size:6.3pt;font-weight:700;color:${isAA ? '#1f3a5f' : '#64748b'};margin-bottom:1px;">AA</div>
+                        <div class="ibm-opt-group" style="margin-bottom:2.5px;gap:1.5px 6px;">
                             ${aaOpts.map(o => renderIbmRadio(o.lbl, curPhase.toLowerCase() === o.val.toLowerCase())).join('')}
                         </div>
-                        <div style="border-top:0.5pt solid #e2e8f0;padding-top:2.5px;font-size:6.4pt;font-weight:700;color:${isDA ? '#0f172a' : '#64748b'};margin-bottom:1.5px;">DA</div>
+                        <div style="border-top:0.5pt solid #e2e8f0;padding-top:2px;font-size:6.3pt;font-weight:700;color:${isDA ? '#1f3a5f' : '#64748b'};margin-bottom:1px;">DA</div>
                         <div class="ibm-opt-group" style="gap:1.5px 6px;">
                             ${daOpts.map(o => renderIbmRadio(o.lbl, curPhase.toLowerCase() === o.val.toLowerCase())).join('')}
                         </div>
                     </td>
                     <td class="ibm-lbl ibm-vdiv">Temel topraklama direnci (Ω)</td>
-                    <td class="ibm-val">${fmtVal(getAns(q[11]), 'Ω', true)}</td>
+                    <td class="ibm-val">${fmtVal(getAns(q[11]), 'Ω', 'num')}</td>
                 </tr>
                 <tr>
                     <td class="ibm-lbl ibm-vdiv">İlave topraklama elektrotu detayları (varsa)</td>
@@ -26105,28 +26550,28 @@ function buildPdfPages2201IbmCarbon(insp, fd, ci, reportNo, formCode, area0, are
                 </tr>
                 <tr>
                     <td class="ibm-lbl ibm-vdiv">Sistem topraklama iletkeni ve kesiti</td>
-                    <td class="ibm-val">${fmtVal(getAns(q[13]), 'mm²', true)}</td>
+                    <td class="ibm-val">${fmtVal(getAns(q[13]), 'mm²', 'num')}</td>
                 </tr>
                 <tr>
                     <td class="ibm-lbl ibm-vdiv">Ana eşpotansiyel iletkeni ve kesiti</td>
-                    <td class="ibm-val">${fmtVal(getAns(q[14]), 'mm²', true)}</td>
+                    <td class="ibm-val">${fmtVal(getAns(q[14]), 'mm²', 'num')}</td>
                 </tr>
                 <tr>
-                    <td class="ibm-lbl" style="vertical-align:top;">Besleme kaynağı karakteristikleri<div style="font-size:5.8pt;color:#64748b;margin-top:2px;font-weight:400;">(1. Fazdan alınan değer)</div></td>
+                    <td class="ibm-lbl" style="vertical-align:top;">Besleme kaynağı karakteristikleri<div style="font-size:5.7pt;color:#64748b;margin-top:1.5px;font-weight:400;">(1. Fazdan alınan değer)</div></td>
                     <td class="ibm-val" style="vertical-align:top;">
                         <div class="ibm-kv-list">
-                            <div class="ibm-kv-row"><span class="ibm-kv-k">Nominal gerilim, U/Uo(1)</span><span class="ibm-kv-v">${fmtVal(getAns(q[15]), 'kV', true)}</span></div>
-                            <div class="ibm-kv-row"><span class="ibm-kv-k">Nominal frekans, f(1)</span><span class="ibm-kv-v">${fmtVal(getAns(q[16]), 'Hz', true)}</span></div>
-                            <div class="ibm-kv-row"><span class="ibm-kv-k">Hata Akımı Olasılığı, IF(1)</span><span class="ibm-kv-v">${fmtVal(getAns(q[17]), 'kA', true)}</span></div>
-                            <div class="ibm-kv-row"><span class="ibm-kv-k">Dış çevrim empedansı ZE</span><span class="ibm-kv-v">${fmtVal(getAns(q[18]), 'Ω', true)}</span></div>
+                            <div class="ibm-kv-row"><span class="ibm-kv-k">Nominal gerilim, U/Uo(1)</span><span class="ibm-kv-v">${fmtVal(getAns(q[15]), 'kV', 'num')}</span></div>
+                            <div class="ibm-kv-row"><span class="ibm-kv-k">Nominal frekans, f(1)</span><span class="ibm-kv-v">${fmtVal(getAns(q[16]), 'Hz', 'num')}</span></div>
+                            <div class="ibm-kv-row"><span class="ibm-kv-k">Hata Akımı Olasılığı, IF(1)</span><span class="ibm-kv-v">${fmtVal(getAns(q[17]), 'kA', 'num')}</span></div>
+                            <div class="ibm-kv-row"><span class="ibm-kv-k">Dış çevrim empedansı ZE</span><span class="ibm-kv-v">${fmtVal(getAns(q[18]), 'Ω', 'num')}</span></div>
                         </div>
                     </td>
                     <td class="ibm-lbl ibm-vdiv">TT-TN-S Şebeke için ana RCD anma akımı</td>
-                    <td class="ibm-val">${fmtVal(getAns(q[21]), 'A', true)}</td>
+                    <td class="ibm-val">${fmtVal(getAns(q[21]), 'A', 'num')}</td>
                 </tr>
                 <tr>
-                    <td class="ibm-lbl">Ana kesici karakteristikleri</td>
-                    <td class="ibm-val">${breakerDisplayHtml}</td>
+                    <td class="ibm-lbl" style="vertical-align:top;">Ana kesici karakteristikleri</td>
+                    <td class="ibm-val" style="vertical-align:top;">${breakerDisplayHtml}</td>
                     <td class="ibm-lbl ibm-vdiv">TT-TNS Şebeke için ana RCD test akımı (mA) ve süresi (ms)</td>
                     <td class="ibm-val">${rcdTripCombined}</td>
                 </tr>
@@ -26155,7 +26600,7 @@ function buildPdfPages2201IbmCarbon(insp, fd, ci, reportNo, formCode, area0, are
     }).join('');
 
     blocks.push(`
-        <div class="ibm-sub-bar" style="margin-top:5px;"><span>2.2. TESPİT EDİLEN BİLGİLER</span></div>
+        <div class="ibm-sub-bar" style="margin-top:4.5px;"><span>2.2. TESPİT EDİLEN BİLGİLER</span></div>
         <table class="ibm-table ibm-table-p1">
             <colgroup><col style="width:42%;"><col style="width:58%;"></colgroup>
             <tbody>
@@ -26209,10 +26654,10 @@ function buildPdfPages2201IbmCarbon(insp, fd, ci, reportNo, formCode, area0, are
             }
             return `<tr>
                 <td class="ibm-val" style="text-align:left;">${fmtVal(vals[0])}</td>
-                <td class="ibm-val" style="text-align:left;">${fmtVal(vals[1], '', true)}</td>
-                <td class="ibm-val" style="text-align:left;">${fmtVal(vals[2], '', true)}</td>
-                <td class="ibm-val" style="text-align:left;">${fmtVal(vals[3], '', true)}</td>
-                <td class="ibm-val" style="text-align:left;">${fmtVal(vals[4], '', true)}</td>
+                <td class="ibm-val" style="text-align:left;">${fmtVal(vals[1], '', 'code')}</td>
+                <td class="ibm-val" style="text-align:left;">${fmtVal(vals[2], '', 'num')}</td>
+                <td class="ibm-val" style="text-align:left;">${fmtVal(vals[3], '', 'num')}</td>
+                <td class="ibm-val" style="text-align:left;">${fmtVal(vals[4], '', 'code')}</td>
             </tr>`;
         }).join('')
         : `<tr><td></td><td></td><td></td><td></td><td></td></tr>`;
@@ -26238,10 +26683,10 @@ function buildPdfPages2201IbmCarbon(insp, fd, ci, reportNo, formCode, area0, are
         ? filteredDevList.map(d => `
             <tr>
                 <td class="ibm-val" style="text-align:left;">${fmtVal(d.name)}</td>
-                <td class="ibm-val" style="text-align:left;">${fmtVal(d.serial, '', true)}</td>
-                <td class="ibm-val" style="text-align:left;">${fmtVal(d.calDate, '', true)}</td>
-                <td class="ibm-val" style="text-align:left;">${fmtVal(d.validDate, '', true)}</td>
-                <td class="ibm-val" style="text-align:left;">${fmtVal(d.certNo, '', true)}</td>
+                <td class="ibm-val" style="text-align:left;">${fmtVal(d.serial, '', 'code')}</td>
+                <td class="ibm-val" style="text-align:left;">${fmtVal(d.calDate, '', 'num')}</td>
+                <td class="ibm-val" style="text-align:left;">${fmtVal(d.validDate, '', 'num')}</td>
+                <td class="ibm-val" style="text-align:left;">${fmtVal(d.certNo, '', 'code')}</td>
             </tr>
         `).join('')
         : `<tr><td></td><td></td><td></td><td></td><td></td></tr>`;
@@ -26257,7 +26702,7 @@ function buildPdfPages2201IbmCarbon(insp, fd, ci, reportNo, formCode, area0, are
     `);
 
     blocks.push(`
-        <div class="ibm-sec-head"><span class="ibm-sec-num">4.</span><span>ÖLÇÜM ALETLERİ BİLGİLERİ</span></div>
+        <div class="ibm-sec-head" style="margin-top:7px;"><span class="ibm-sec-num">4.</span><span>ÖLÇÜM ALETLERİ BİLGİLERİ</span></div>
         <table class="ibm-table ibm-dev-table">
             <colgroup><col style="width:27%;"><col style="width:15%;"><col style="width:15%;"><col style="width:17%;"><col style="width:26%;"></colgroup>
             <thead><tr><th>Cihaz adı</th><th>Seri numarası</th><th>Kalibrasyon tarihi</th><th>Kalibrasyon geçerlilik tarihi</th><th>Kalibrasyon numarası</th></tr></thead>
@@ -26265,9 +26710,27 @@ function buildPdfPages2201IbmCarbon(insp, fd, ci, reportNo, formCode, area0, are
         </table>
     `);
 
-    // 5. KONTROL KRİTERLERİ VE TESTLER — Ayrı Hizalı Pano Şeridi + Tek Birleşik Tablo + Kutusuz Değerlendirme
+    // 5. KONTROL KRİTERLERİ VE TESTLER — Tutarlı Rozetler + K1..Kn Referans + Anlamlı Termal Veri Alanları
     const qPano51 = area2 && area2.topics && area2.topics[0] && area2.topics[0].questions ? area2.topics[0].questions[0] : null;
     const pano51Val = getAns(qPano51) || equipmentDisplay;
+
+    const renderSec5CellEval = (qItem, rawVal) => {
+        const qTitle = sanitizeIbmTechnicalText(qItem.question || '');
+        const sym = formatSymbolForPrint(rawVal || '');
+        const lowTitle = qTitle.toLocaleLowerCase('tr-TR');
+        // "Fotoğraf tarihi" ve "Fotoğraf no." değerlendirme değil veri alanıdır: Uygun seçiliyse gerçek tarih/foto ref göster
+        if (lowTitle === 'fotoğraf tarihi' && sym === '✓') {
+            return reportDateDisplay
+                ? `<span class="ibm-eval-data ibm-num">${escapeHtml(reportDateDisplay)}</span>`
+                : renderEvalText(rawVal);
+        }
+        if ((lowTitle === 'fotoğraf no.' || lowTitle === 'fotoğraf no') && sym === '✓') {
+            const refTxt = validPhotos.length === 1 ? 'F1' : (validPhotos.length > 1 ? `F1–F${validPhotos.length}` : '—');
+            return `<span class="ibm-eval-data ibm-mono">${escapeHtml(refTxt)}</span>`;
+        }
+        const defRef = (sym === 'X' || sym === '✕') ? findDefectRefForQuestion(qTitle) : '';
+        return renderEvalText(rawVal, defRef);
+    };
 
     let unifiedSec5Rows = '';
 
@@ -26291,11 +26754,11 @@ function buildPdfPages2201IbmCarbon(insp, fd, ci, reportNo, formCode, area0, are
 
             unifiedSec5Rows += `
                 <tr>
-                    <td class="${clsL.trim()}" style="text-align:left;font-weight:${isBadL ? '700' : '400'};">${escapeHtml(sanitizeIbmTechnicalText(qL.question))}</td>
-                    <td class="ibm-rdiv-strong${clsL}" style="text-align:center;">${renderEvalText(rawL)}</td>
+                    <td class="${clsL.trim()}" style="text-align:left;font-weight:${isBadL ? '600' : '400'};">${escapeHtml(sanitizeIbmTechnicalText(qL.question))}</td>
+                    <td class="ibm-rdiv-strong${clsL}" style="text-align:center;">${renderSec5CellEval(qL, rawL)}</td>
                     ${qR ? `
-                        <td class="ibm-sec5-right-crit${clsR}" style="text-align:left;font-weight:${isBadR ? '700' : '400'};">${escapeHtml(sanitizeIbmTechnicalText(qR.question))}</td>
-                        <td class="${clsR.trim()}" style="text-align:center;">${renderEvalText(rawR)}</td>
+                        <td class="ibm-sec5-right-crit${clsR}" style="text-align:left;font-weight:${isBadR ? '600' : '400'};">${escapeHtml(sanitizeIbmTechnicalText(qR.question))}</td>
+                        <td class="${clsR.trim()}" style="text-align:center;">${renderSec5CellEval(qR, rawR)}</td>
                     ` : `
                         <td colspan="2" class="ibm-empty-ghost"></td>
                     `}
@@ -26318,8 +26781,8 @@ function buildPdfPages2201IbmCarbon(insp, fd, ci, reportNo, formCode, area0, are
         </table>
         <table class="ibm-table ibm-sec5-table">
             <colgroup>
-                <col style="width:39%;"><col style="width:11%;">
-                <col style="width:39%;"><col style="width:11%;">
+                <col style="width:35%;"><col style="width:15%;">
+                <col style="width:35%;"><col style="width:15%;">
             </colgroup>
             <thead>
                 <tr>
@@ -26335,7 +26798,7 @@ function buildPdfPages2201IbmCarbon(insp, fd, ci, reportNo, formCode, area0, are
     `);
 
     // ========================================================================
-    // SAYFA 3 — 6. FONKSİYON KONTROL KRİTERLERİ VE TESTLER + 7 + 8 + 9
+    // SAYFA 3 — 6. FONKSİYON KONTROL KRİTERLERİ VE TESTLER
     // ========================================================================
     const qMethod = area3 && area3.topics && area3.topics[0] && area3.topics[0].questions ? area3.topics[0].questions[0] : null;
     const qPano61 = area3 && area3.topics && area3.topics[1] && area3.topics[1].questions ? area3.topics[1].questions[0] : null;
@@ -26345,7 +26808,6 @@ function buildPdfPages2201IbmCarbon(insp, fd, ci, reportNo, formCode, area0, are
         : (equipmentDisplay || fallbackSerialCode || ''));
     const pano61Display = rawPano61.replace(/(\([^)]+\))\s*\1/g, '$1');
 
-    // Bakanlık resmi 3 ölçüm metodu + uygulama içi eski değerlerle uyumlu eşleştirme
     const curMethodRaw = getAns(qMethod).toLowerCase();
     const methodItems = [
         { lbl: 'Üç Uçlu Karşılaştırma', match: (s) => s.includes('3 uçlu') || s.includes('üç uçlu') },
@@ -26372,7 +26834,7 @@ function buildPdfPages2201IbmCarbon(insp, fd, ci, reportNo, formCode, area0, are
                 </tr>
             </tbody>
         </table>
-        <div class="ibm-sub-bar is-long" style="margin-top:6px;"><span>6.1. AŞIRI AKIM CİHAZI / İLETKEN UYGUNLUĞU - GERİLİM KONTROLÜ - AŞIRI GERİLİM CİHAZLARI (DKD) KONTROLÜ - RCD TESTLERİ</span></div>
+        <div class="ibm-sub-bar is-long" style="margin-top:5px;"><span>6.1. AŞIRI AKIM CİHAZI / İLETKEN UYGUNLUĞU - GERİLİM KONTROLÜ - AŞIRI GERİLİM CİHAZLARI (DKD) KONTROLÜ - RCD TESTLERİ</span></div>
         <table class="ibm-pano-strip">
             <colgroup><col style="width:26%;"><col style="width:74%;"></colgroup>
             <tbody>
@@ -26387,113 +26849,132 @@ function buildPdfPages2201IbmCarbon(insp, fd, ci, reportNo, formCode, area0, are
             <tbody>
                 <tr>
                     <td class="ibm-lbl">Panodan ölçülen faz-toprak çevrim empedansı (Zx) (Ω)</td>
-                    <td class="ibm-val" style="text-align:center;">${fmtVal(getAns(q61[0]), 'Ω', true)}</td>
+                    <td class="ibm-val" style="text-align:center;">${fmtVal(getAns(q61[0]), 'Ω', 'num')}</td>
                     <td class="ibm-lbl ibm-vdiv-strong" rowspan="3" style="text-align:center;font-weight:600;">Gerilimler</td>
                     <td class="ibm-lbl ibm-vdiv" style="text-align:center;">F-F (V)</td>
-                    <td class="ibm-val" style="text-align:center;">${fmtVal(getAns(q61[4]), 'V', true)}</td>
+                    <td class="ibm-val" style="text-align:center;">${fmtVal(getAns(q61[4]), 'V', 'num')}</td>
                     <td class="ibm-lbl ibm-vdiv-strong" rowspan="2">Aşırı gerilim koruma (DKD) tipi</td>
                     <td class="ibm-val" rowspan="2">${dkdHtml}</td>
                 </tr>
                 <tr>
                     <td class="ibm-lbl">Panodan ölçülen faz-nötr çevrim empedansı (ZLN) (Ω)</td>
-                    <td class="ibm-val" style="text-align:center;">${fmtVal(getAns(q61[1]), 'Ω', true)}</td>
+                    <td class="ibm-val" style="text-align:center;">${fmtVal(getAns(q61[1]), 'Ω', 'num')}</td>
                     <td class="ibm-lbl ibm-vdiv" style="text-align:center;">L-N (V)</td>
-                    <td class="ibm-val" style="text-align:center;">${fmtVal(getAns(q61[5]), 'V', true)}</td>
+                    <td class="ibm-val" style="text-align:center;">${fmtVal(getAns(q61[5]), 'V', 'num')}</td>
                 </tr>
                 <tr>
                     <td class="ibm-lbl">Hesaplanan 3 fazlı kısa devre akımı (kA)</td>
-                    <td class="ibm-val" style="text-align:center;">${fmtVal(getAns(q61[2]), 'kA', true)}</td>
+                    <td class="ibm-val" style="text-align:center;">${fmtVal(getAns(q61[2]), 'kA', 'num')}</td>
                     <td class="ibm-lbl ibm-vdiv" style="text-align:center;">N-PE (V)</td>
-                    <td class="ibm-val" style="text-align:center;">${fmtVal(getAns(q61[6]), 'V', true)}</td>
+                    <td class="ibm-val" style="text-align:center;">${fmtVal(getAns(q61[6]), 'V', 'num')}</td>
                     <td class="ibm-lbl ibm-vdiv-strong">Aşırı gerilim koruma (DKD) dayanma akımı (kA)</td>
-                    <td class="ibm-val" style="text-align:center;">${fmtVal(getAns(q61[7]), 'kA', true)}</td>
+                    <td class="ibm-val" style="text-align:center;">${fmtVal(getAns(q61[7]), 'kA', 'num')}</td>
                 </tr>
             </tbody>
         </table>
     `);
 
-    const isRowPopulated = (row, topicQs) => {
-        if (!row) return false;
-        return (topicQs || []).some(tq => !isEmptyVal(row[tq.guid]));
+    // Linye hiyerarşisini tespit et (Ana Şalter -> Besleme/RCD -> Alt Sigortalar)
+    const hasMainOrFeeder = linyePopulated.some(r => {
+        const nm = String(r[LINYE_GUID_NAME] || '').toLocaleLowerCase('tr-TR');
+        return /ana\s*şalter|ana\s*kesici|giriş|tmş|besleme|kakr|rccb|rcd/.test(nm);
+    });
+    const classifyLinyeTier = (row) => {
+        if (!hasMainOrFeeder) return 'normal';
+        const nm = String(row[LINYE_GUID_NAME] || '').toLocaleLowerCase('tr-TR');
+        const curve = String(row['7f4bdff7-97bd-47dd-8151-7eacc32f5d8e'] || '').toLocaleLowerCase('tr-TR');
+        if (/ana\s*şalter|ana\s*kesici|giriş\s*şalter/.test(nm) || curve === 'tmş' || curve === 'tms') return 'main';
+        if (/besleme|kakr|rccb|rcd|kaçak\s*akım|grup/.test(nm) || curve === 'rccb' || curve === 'rcd') return 'feeder';
+        return 'circuit';
     };
 
-    const pushIbmMultiRowTable = (topic, tKey, subTitle, isLastSec6 = false) => {
+    const pushIbmSplittableTable = (topic, tKey, subTitle, isLastSec6 = false) => {
         if (!topic) return;
         const rawRows = (fd.tableRows[tKey] && fd.tableRows[tKey].length) ? fd.tableRows[tKey] : [];
         const populatedRows = rawRows.filter(r => isRowPopulated(r, topic.questions));
         const hasData = populatedRows.length > 0;
-        const rowsToRender = hasData ? populatedRows : [];
-        const chunkSize = 10;
 
         let colWidths = [];
         let theadHtml = '';
+        let contTitle = subTitle ? `${subTitle} (Devamı)` : '';
+        let legendHtml = '';
 
         if (tKey === 'topic_3_3') {
-            colWidths = ['3.4%', '23.2%', '5.4%', '5.0%', '5.2%', '6.2%', '5.6%', '5.8%', '6.2%', '5.8%', '5.8%', '5.4%', '5.4%', '11.6%'];
-            const vth = (txt) => `<th class="ibm-th-vert"><div class="ibm-th-vert-wrap"><span class="ibm-th-vert-inner">${txt}</span></div></th>`;
+            colWidths = ['3.4%', '20.6%', '5.2%', '4.8%', '5.4%', '5.8%', '5.4%', '5.4%', '5.4%', '5.4%', '5.4%', '6.2%', '6.0%', '15.6%'];
+            contTitle = '6.1. Linye Ölçüm ve Test Tablosu (Devamı)';
+            // Yatay okunabilir kompakt başlıklar + tablo altı lejant (Dikey metin kırılması kaldırıldı!)
             theadHtml = `
                 <thead>
                     <tr>
-                        <th rowspan="2">No.</th>
-                        <th rowspan="2" style="text-align:left;padding-left:5px;">Pano/Tablo numarası-Linye Adı-Etiketi</th>
-                        <th colspan="4" class="tkm-linye-group-th">Aşırı Akım Koruma Cihazının</th>
-                        <th colspan="5" class="tkm-linye-group-th">İletkenin</th>
+                        <th rowspan="2">No</th>
+                        <th rowspan="2" style="text-align:left;padding-left:5px;">Pano / Tablo No – Linye Adı</th>
+                        <th colspan="4" class="tkm-linye-group-th">Aşırı Akım Koruma Cihazı</th>
+                        <th colspan="5" class="tkm-linye-group-th">İletken (mm² / A)</th>
                         <th colspan="2" class="tkm-linye-group-th">RCD Testi</th>
-                        <th rowspan="2">Sonuç<br>(Not)</th>
+                        <th rowspan="2">Sonuç</th>
                     </tr>
                     <tr>
-                        ${vth('Açma eğrisi tipi')}
-                        ${vth('Kutup sayısı')}
-                        ${vth('In (A)')}
-                        ${vth('Icu Kısa devre kesme akımı')}
-                        ${vth('Faz kesiti (mm²)')}
-                        ${vth('N/PEN Kesiti (mm²)')}
-                        ${vth('PE Koruma iletkeni kesiti (mm²)')}
-                        ${vth('Ib Yük/Tasarım akımı (A)')}
-                        ${vth('Iz Akım taşıma kapasitesi (A)')}
-                        ${vth('IΔ (mA)')}
-                        ${vth('TΔ (ms)')}
+                        <th>Eğri</th>
+                        <th>Kutup</th>
+                        <th>In<br>(A)</th>
+                        <th>Icu<br>(kA)</th>
+                        <th>S Faz</th>
+                        <th>S N</th>
+                        <th>S PE</th>
+                        <th>Ib<br>(A)</th>
+                        <th>Iz<br>(A)</th>
+                        <th>IΔn<br>(mA)</th>
+                        <th>tΔ<br>(ms)</th>
                     </tr>
                 </thead>
             `;
+            const ruleAlertBar = linyeRuleAlerts.length > 0
+                ? `<div class="ibm-rule-warn-bar" data-ibm-table-tail="1">Koordinasyon Uyarısı (TS HD 60364 / Ib ≤ In ≤ Iz, Icu ≥ Ik3): ${escapeHtml(linyeRuleAlerts.join(' · '))}</div>`
+                : '';
+            legendHtml = `
+                ${ruleAlertBar}
+                <div class="ibm-table-legend" data-ibm-table-tail="1">
+                    <strong>Kısaltmalar:</strong> Eğri: Açma eğrisi tipi &middot; In: Nominal akım &middot; Icu: Kısa devre kesme kapasitesi &middot; S Faz / S N / S PE: İletken kesitleri (mm²) &middot; Ib: Tasarım/yük akımı &middot; Iz: Akım taşıma kapasitesi &middot; IΔn / tΔ: RCD açma akımı ve süresi.
+                </div>
+            `;
         } else if (tKey === 'topic_3_4') {
-            colWidths = ['4%', '27%', '12.5%', '13.5%', '15.5%', '15.5%', '12%'];
+            colWidths = ['4%', '26%', '12%', '13%', '15.5%', '15.5%', '14%'];
             theadHtml = `
                 <thead>
                     <tr>
-                        <th>No.</th>
+                        <th>No</th>
                         <th style="text-align:left;padding-left:5px;">Potansiyel dengeleme yapılan ilgili bölüm</th>
-                        <th>Potansiyel dengeleme iletkeni kesiti (mm²)</th>
-                        <th>Potansiyel dengeleme iletkeni süreklilik (Ω)</th>
-                        <th>Varsa tamamlayıcı potansiyel dengeleme iletkeni kesiti (mm²)</th>
-                        <th>Tamamlayıcı potansiyel dengeleme süreklilik (Ω)</th>
-                        <th>Sonuç<br>(Not)</th>
+                        <th>PD iletken kesiti (mm²)</th>
+                        <th>PD süreklilik (Ω)</th>
+                        <th>Tamamlayıcı PD kesiti (mm²)</th>
+                        <th>Tamamlayıcı PD süreklilik (Ω)</th>
+                        <th>Sonuç</th>
                     </tr>
                 </thead>
             `;
         } else {
-            colWidths = ['4%', '39%', '10%', '10%', '22%', '15%'];
+            colWidths = ['4%', '37%', '10%', '10%', '23%', '16%'];
             theadHtml = `
                 <thead>
                     <tr>
-                        <th>No.</th>
+                        <th>No</th>
                         <th style="text-align:left;padding-left:5px;">İzolasyon halısının (Zemin yalıtımının) yeri</th>
                         <th>Eni (m)</th>
                         <th>Boyu (m)</th>
                         <th>Zemin izolasyon direnci (kΩ)</th>
-                        <th>Sonuç<br>(Uygunluk notu)</th>
+                        <th>Sonuç</th>
                     </tr>
                 </thead>
             `;
         }
 
         const colGroupHtml = `<colgroup>${colWidths.map(w => `<col style="width:${w};">`).join('')}</colgroup>`;
-        const footNote = isLastSec6 ? `<div class="ibm-footnote">Nokta sayısı fazla olan tesislerde birden fazla form kullanılabilir. Ya da formun sadece 6. Bölümü çoğaltılabilir.</div>` : '';
-        const titleBarHtml = subTitle ? `<div class="ibm-sub-bar" style="margin-top:7px;"><span>${escapeHtml(subTitle)}</span></div>` : `<div style="height:4px;"></div>`;
+        const footNote = isLastSec6 ? `<div class="ibm-footnote" data-ibm-table-tail="1">Nokta sayısı fazla olan tesislerde birden fazla form kullanılabilir. Ya da formun sadece 6. Bölümü çoğaltılabilir.</div>` : '';
+        const titleBarHtml = subTitle ? `<div class="ibm-sub-bar" style="margin-top:6px;"><span>${escapeHtml(subTitle)}</span></div>` : '';
 
         if (!hasData) {
             const blankCells = colWidths.map(() => '<td></td>').join('');
-            const blankRowsHtml = `<tr class="ibm-grid-blank-row">${blankCells}</tr><tr class="ibm-grid-blank-row">${blankCells}</tr>`;
+            const blankRowsHtml = `<tr class="ibm-grid-blank-row">${blankCells}</tr>`;
             blocks.push(`
                 ${titleBarHtml}
                 <table class="ibm-grid-table">
@@ -26501,87 +26982,131 @@ function buildPdfPages2201IbmCarbon(insp, fd, ci, reportNo, formCode, area0, are
                     ${theadHtml}
                     <tbody>${blankRowsHtml}</tbody>
                 </table>
+                ${legendHtml}
                 ${footNote}
             `);
             return;
         }
 
-        for (let start = 0; start < rowsToRender.length; start += chunkSize) {
-            const slice = rowsToRender.slice(start, start + chunkSize);
-            const isFinal = (start + chunkSize >= rowsToRender.length);
-            const trs = slice.map((r, idx) => {
-                const lastQ = topic.questions[topic.questions.length - 1];
-                const resSym = (lastQ && lastQ.type === 'YesNo') ? formatSymbolForPrint(r[lastQ.guid] || '') : '';
-                const isBadRow = (resSym === 'X' || resSym === '✕');
-                return `
-                    <tr${isBadRow ? ' class="tkm-row-bad"' : ''}>
-                        <td class="ibm-mono" style="color:#64748b;text-align:center;">${start + idx + 1}</td>
-                        ${topic.questions.map((tq, qIdx) => {
-                            const rawVal = r[tq.guid] ?? '';
-                            if (tq.type === 'YesNo') {
-                                return `<td style="text-align:center;">${renderEvalText(rawVal)}</td>`;
+        const trs = populatedRows.map((r, idx) => {
+            const lastQ = topic.questions[topic.questions.length - 1];
+            const resSym = (lastQ && lastQ.type === 'YesNo') ? formatSymbolForPrint(r[lastQ.guid] || '') : '';
+            const tier = tKey === 'topic_3_3' ? classifyLinyeTier(r) : 'normal';
+            const rowViol = tKey === 'topic_3_3' ? linyeRowViolations.get(idx) : null;
+            const isBadRow = (resSym === 'X' || resSym === '✕' || Boolean(rowViol));
+
+            const trClasses = [];
+            if (isBadRow) trClasses.push('tkm-row-bad');
+            else if (tier === 'main') trClasses.push('ibm-linye-main');
+            else if (tier === 'feeder') trClasses.push('ibm-linye-feeder');
+            const trAttr = trClasses.length ? ` class="${trClasses.join(' ')}"` : '';
+
+            return `
+                <tr${trAttr}>
+                    <td class="ibm-num" style="color:#64748b;text-align:center;">${idx + 1}</td>
+                    ${topic.questions.map((tq, qIdx) => {
+                        const rawVal = r[tq.guid] ?? '';
+                        if (tq.type === 'YesNo') {
+                            if (rowViol) {
+                                const rowName = String(r[LINYE_GUID_NAME] || '').trim();
+                                const refCode = findDefectRefForQuestion(`6.1 Linye Koordinasyonu - ${rowName}`) || findDefectRefForQuestion(rowName);
+                                return `<td style="text-align:center;">${renderEvalText('Uygun Değil', refCode)}</td>`;
                             }
-                            const sVal = String(rawVal).trim();
-                            const isX = sVal.toLowerCase() === 'x';
-                            const isFirstText = (qIdx === 0);
-                            return `<td${isX ? ' class="tkm-cell-bad"' : ''} style="text-align:${isFirstText ? 'left' : 'center'};${isFirstText ? 'padding-left:5px;font-weight:600;' : ''}">${isFirstText ? fmtVal(sVal) : fmtVal(sVal, '', true)}</td>`;
-                        }).join('')}
-                    </tr>
-                `;
-            }).join('');
+                            return `<td style="text-align:center;">${renderEvalText(rawVal)}</td>`;
+                        }
+                        const sVal = String(rawVal).trim();
+                        const isX = sVal.toLowerCase() === 'x';
+                        const isRuleBad = Boolean(rowViol && rowViol.badGuids.has(tq.guid));
+                        const isFirstText = (qIdx === 0);
 
-            const chunkBar = subTitle
-                ? `<div class="ibm-sub-bar" style="margin-top:7px;"><span>${escapeHtml(start === 0 ? subTitle : `${subTitle} (Devamı)`)}</span></div>`
-                : `<div style="height:4px;"></div>`;
+                        const tdClasses = [];
+                        if (isX) tdClasses.push('tkm-cell-bad');
+                        if (isRuleBad) tdClasses.push('ibm-cell-rule-fail');
+                        const tdClsAttr = tdClasses.length ? ` class="${tdClasses.join(' ')}"` : '';
 
-            blocks.push(`
-                ${chunkBar}
-                <table class="ibm-grid-table">
-                    ${colGroupHtml}
-                    ${theadHtml}
-                    <tbody>${trs}</tbody>
-                </table>
-                ${isFinal ? footNote : ''}
-            `);
-        }
+                        if (isFirstText) {
+                            const indentHtml = (tier === 'circuit') ? `<span class="ibm-linye-indent">└</span>` : '';
+                            const padLeft = tier === 'circuit' ? '9px' : '5px';
+                            return `<td${tdClsAttr} style="text-align:left;padding-left:${padLeft};font-weight:${tier === 'main' ? '700' : '600'};">${indentHtml}${fmtVal(sVal)}</td>`;
+                        }
+                        const flagHtml = isRuleBad ? `<span class="ibm-rule-flag" title="${escapeHtml(rowViol.msgs.join('; '))}">!</span>` : '';
+                        return `<td${tdClsAttr} style="text-align:center;">${fmtVal(sVal, '', 'num')}${flagHtml}</td>`;
+                    }).join('')}
+                </tr>
+            `;
+        }).join('');
+
+        // Tek bir bölünebilir tablo: paginateBlocksIntoA4Pages yalnızca gerçek A4 sayfa geçişinde thead tekrarlar!
+        blocks.push(`
+            ${titleBarHtml}
+            <table class="ibm-grid-table" data-ibm-splittable="1" data-ibm-cont-title="${escapeHtml(contTitle)}">
+                ${colGroupHtml}
+                ${theadHtml}
+                <tbody>${trs}</tbody>
+            </table>
+            ${legendHtml}
+            ${footNote}
+        `);
     };
 
-    // Linye tablosu doğrudan 6.1 devamı
-    pushIbmMultiRowTable(area3.topics[3], 'topic_3_3', '');
-    pushIbmMultiRowTable(area3.topics[4], 'topic_3_4', '6.2. POTANSİYEL DENGELEME İLETKENLERİ KONTROLÜ');
-    pushIbmMultiRowTable(area3.topics[5], 'topic_3_5', '6.3. ZEMİN İZOLASYONUNUN KONTROLÜ', true);
+    pushIbmSplittableTable(area3.topics[3], 'topic_3_3', '');
+    pushIbmSplittableTable(area3.topics[4], 'topic_3_4', '6.2. POTANSİYEL DENGELEME İLETKENLERİ KONTROLÜ');
+    pushIbmSplittableTable(area3.topics[5], 'topic_3_5', '6.3. ZEMİN İZOLASYONUNUN KONTROLÜ', true);
 
     // ========================================================================
-    // BÖLÜM 7, 8, 9 (Bakanlık Sayfa 3 Akışıyla Doğal Devam — Dengeli Kutular)
+    // BÖLÜM 7 — YAPILANDIRILMIŞ KUSUR TABLOSU (K1..Kn + Derece * / **)
     // ========================================================================
-    const defectContentHtml = defectLines.length === 0
-        ? `<div class="ibm-defect-pass-bar">Kusur tespiti bulunmamaktadır.</div>`
+    const defectContentHtml = structuredDefects.length === 0
+        ? `<div class="ibm-defect-pass-bar">${ICONS.evalOk || '✓'}<span>Kusur tespiti bulunmamaktadır.</span></div>`
         : `
-            <div class="ibm-defect-fail-card">
-                ${defectLines.map(line => {
-                    const isHeavy = line.includes('**');
-                    const isLight = !isHeavy && line.includes('*');
-                    const badge = isHeavy
-                        ? `<span style="display:inline-block;padding:0.5px 4px;margin-right:5px;border-radius:2px;background:#b91c1c;color:#ffffff;font-weight:700;font-size:6.3pt;">AĞIR KUSUR (**)</span>`
-                        : isLight
-                            ? `<span style="display:inline-block;padding:0.5px 4px;margin-right:5px;border-radius:2px;background:#b45309;color:#ffffff;font-weight:700;font-size:6.3pt;">HAFİF KUSUR (*)</span>`
-                            : '';
-                    return `<div style="padding:2px 0;border-bottom:0.5pt dashed #fecaca;line-height:1.28;color:${isHeavy ? '#7f1d1d' : '#0f172a'};font-weight:${isHeavy ? '600' : '500'};font-size:7.1pt;">${badge}${escapeHtml(line)}</div>`;
-                }).join('')}
-            </div>
+            <table class="ibm-defect-table">
+                <colgroup>
+                    <col style="width:7%;">
+                    <col style="width:26%;">
+                    <col style="width:54%;">
+                    <col style="width:13%;">
+                </colgroup>
+                <thead>
+                    <tr>
+                        <th style="text-align:center;">Kod</th>
+                        <th>Kriter / Bölüm</th>
+                        <th>Tespit Açıklaması</th>
+                        <th style="text-align:center;">Derece</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${structuredDefects.map(d => `
+                        <tr${d.isHeavy ? ' class="is-heavy"' : ''}>
+                            <td style="text-align:center;"><span class="ibm-defect-code${d.isHeavy ? ' is-heavy' : ''}">${escapeHtml(d.code)}</span></td>
+                            <td>
+                                <div style="font-weight:600;color:#0f172a;">${escapeHtml(d.criterion)}</div>
+                                <div style="font-size:6pt;color:#64748b;margin-top:1px;">${escapeHtml(d.sectionRef)}</div>
+                            </td>
+                            <td style="color:${d.isHeavy ? '#7a1812' : '#0f172a'};">${escapeHtml(d.description)}</td>
+                            <td style="text-align:center;">
+                                ${d.isHeavy
+                                    ? `<span class="ibm-sev-pill is-heavy">** Ağır</span>`
+                                    : `<span class="ibm-sev-pill is-light">* Hafif</span>`}
+                            </td>
+                        </tr>
+                    `).join('')}
+                </tbody>
+            </table>
         `;
 
     blocks.push(`
-        <div class="ibm-sec-head" style="margin-top:9px;"><span class="ibm-sec-num">7.</span><span>KUSUR AÇIKLAMALARI</span></div>
+        <div class="ibm-sec-head" style="margin-top:8px;"><span class="ibm-sec-num">7.</span><span>KUSUR AÇIKLAMALARI</span></div>
         ${defectContentHtml}
         <div class="ibm-footnote">Kusur derecesi “*” hafif kusurlu ve “**” ağır kusurlu anlamında kullanılmaktadır. Değerlendirme “Uygun”, “Uygun Değil” ve “Uygulanamaz” olarak yapılmıştır.</div>
     `);
 
-    // 8. EKİPMAN FOTOĞRAFLARI
+    // ========================================================================
+    // BÖLÜM 8 — EKİPMAN FOTOĞRAFLARI (1 Foto: Dengeli Tam Kart · 2: 2 Sütun · 3+: 3 Sütun)
+    // ========================================================================
     if (validPhotos.length === 0) {
         blocks.push(`
-            <div class="ibm-sec-head" style="margin-top:9px;"><span class="ibm-sec-num">8.</span><span>EKİPMAN FOTOĞRAFLARI</span></div>
-            <div class="ibm-note-box is-photo-empty"></div>
+            <div class="ibm-sec-head" style="margin-top:8px;"><span class="ibm-sec-num">8.</span><span>EKİPMAN FOTOĞRAFLARI</span></div>
+            <div class="ibm-note-box is-photo-empty">Ekipman fotoğrafı eklenmemiştir.</div>
         `);
     } else {
         const getSrc = (item) => (typeof item === 'string' ? item : (item.dataUrl || item.data || item.url || ''));
@@ -26590,45 +27115,68 @@ function buildPdfPages2201IbmCarbon(insp, fd, ci, reportNo, formCode, area0, are
             const text = (item.description || item.caption || '').trim();
             if (!text) return '';
             const low = text.toLowerCase();
-            if (low === `fotoğraf ${photoNum}` || low.includes('ana dağıtım') || low === 'adp' || low.includes('termal kamera')) return '';
+            if (low === `fotoğraf ${photoNum}` || low === 'adp') return '';
             return text;
         };
-        for (let i = 0; i < validPhotos.length; i += 2) {
-            const pair = validPhotos.slice(i, i + 2);
-            const hdr = i === 0 ? `<div class="ibm-sec-head" style="margin-top:9px;"><span class="ibm-sec-num">8.</span><span>EKİPMAN FOTOĞRAFLARI</span></div>` : '';
+
+        if (validPhotos.length === 1) {
+            const ph = validPhotos[0];
+            const cap = getCaption(ph, 1);
             blocks.push(`
-                ${hdr}
-                <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:4px;">
-                    ${pair.map((ph, pIdx) => {
-                        const num = i + pIdx + 1;
-                        const cap = getCaption(ph, num);
-                        return `
-                            <div style="border:0.75pt solid #cbd5e1;background:#ffffff;padding:5px 6px;text-align:center;">
-                                <div style="font-size:7pt;font-weight:700;color:#0f172a;margin-bottom:3px;">Fotoğraf ${num}</div>
-                                <div style="height:132px;display:flex;align-items:center;justify-content:center;background:#f8fafc;border:0.5pt solid #e2e8f0;overflow:hidden;">
-                                    <img src="${getSrc(ph)}" alt="Fotoğraf ${num}" style="max-height:130px;max-width:100%;object-fit:contain;display:block;">
-                                </div>
-                                ${cap ? `<div style="font-size:6.4pt;color:#475569;margin-top:3px;line-height:1.24;">${escapeHtml(cap)}</div>` : ''}
-                            </div>
-                        `;
-                    }).join('')}
-                    ${pair.length === 1 ? '<div></div>' : ''}
+                <div class="ibm-sec-head" style="margin-top:8px;"><span class="ibm-sec-num">8.</span><span>EKİPMAN FOTOĞRAFLARI</span></div>
+                <div class="ibm-photo-single">
+                    <div class="ibm-photo-single-img">
+                        <img src="${getSrc(ph)}" alt="Fotoğraf 1" style="max-height:134px;max-width:100%;object-fit:contain;display:block;">
+                    </div>
+                    <div class="ibm-photo-single-meta">
+                        <div style="font-size:7.4pt;font-weight:700;color:#1f3a5f;margin-bottom:3px;">Fotoğraf 1 (F1)</div>
+                        <div style="color:#0f172a;font-weight:600;margin-bottom:2px;">${escapeHtml(pano51Val)}</div>
+                        ${cap ? `<div style="margin-top:2px;">${escapeHtml(cap)}</div>` : ''}
+                        ${reportDateDisplay ? `<div class="ibm-num" style="font-size:6.3pt;color:#64748b;margin-top:4px;">Kayıt Tarihi: ${escapeHtml(reportDateDisplay)}</div>` : ''}
+                    </div>
                 </div>
             `);
+        } else {
+            const colsPerRow = validPhotos.length >= 3 ? 3 : 2;
+            const gridCls = colsPerRow === 3 ? 'ibm-photo-grid is-three' : 'ibm-photo-grid';
+            for (let i = 0; i < validPhotos.length; i += colsPerRow) {
+                const slice = validPhotos.slice(i, i + colsPerRow);
+                const hdr = i === 0 ? `<div class="ibm-sec-head" style="margin-top:8px;"><span class="ibm-sec-num">8.</span><span>EKİPMAN FOTOĞRAFLARI</span></div>` : '';
+                blocks.push(`
+                    ${hdr}
+                    <div class="${gridCls}">
+                        ${slice.map((ph, pIdx) => {
+                            const num = i + pIdx + 1;
+                            const cap = getCaption(ph, num);
+                            return `
+                                <div class="ibm-photo-card">
+                                    <div class="ibm-photo-card-hdr">Fotoğraf ${num} <span class="ibm-mono" style="color:#64748b;font-weight:500;">(F${num})</span></div>
+                                    <div class="ibm-photo-card-img">
+                                        <img src="${getSrc(ph)}" alt="Fotoğraf ${num}" style="max-height:124px;max-width:100%;object-fit:contain;display:block;">
+                                    </div>
+                                    ${cap ? `<div class="ibm-photo-card-cap">${escapeHtml(cap)}</div>` : ''}
+                                </div>
+                            `;
+                        }).join('')}
+                    </div>
+                `);
+            }
         }
     }
 
-    // 9. NOTLAR
+    // ========================================================================
+    // BÖLÜM 9 — NOTLAR (Boşsa gereksiz ölü boşluk yaratmadan tek satır)
+    // ========================================================================
     const userNoteText = String(fd.generalNotes || '').trim();
     blocks.push(`
-        <div class="ibm-sec-head" style="margin-top:9px;"><span class="ibm-sec-num">9.</span><span>NOTLAR</span></div>
+        <div class="ibm-sec-head" style="margin-top:8px;"><span class="ibm-sec-num">9.</span><span>NOTLAR</span></div>
         ${userNoteText
             ? `<div class="ibm-note-box">${escapeHtml(userNoteText).replace(/\n/g, '<br>')}</div>`
-            : `<div class="ibm-note-box is-note-empty"></div>`}
+            : `<div class="ibm-note-box is-note-empty">Ek not bulunmamaktadır.</div>`}
     `);
 
     // ========================================================================
-    // SAYFA 4 — 10. SONUÇ VE KANAAT (Tek Düzlemli Birleşik Çerçeve) + 11. ONAY
+    // BÖLÜM 10 — SONUÇ VE KANAAT + BÖLÜM 11 — ONAY (Doğal Akış, Ölü Sayfa Yok)
     // ========================================================================
     const isC1 = !isSuitable && gradeCode === 'C1';
     const isC2 = !isSuitable && gradeCode === 'C2';
@@ -26640,17 +27188,17 @@ function buildPdfPages2201IbmCarbon(insp, fd, ci, reportNo, formCode, area0, are
         ? `<svg width="9" height="9" viewBox="0 0 12 12" style="flex-shrink:0;display:inline-block;"><circle cx="6" cy="6" r="4.8" fill="none" stroke="#ffffff" stroke-width="1.3"/><circle cx="6" cy="6" r="2.6" fill="#ffffff"/></svg>`
         : ICONS.radioOff;
 
+    // Aşırı kırmızı tekrarını önlemek için giriş cümlesinde sakin vurgu, altta net karar rozeti
     const leadVerdictPhrase = isSuitable
-        ? `<strong style="color:#047857;">kullanımı uygundur</strong> / <span style="color:#94a3b8;">kullanımı uygun değildir</span>.`
-        : `<span style="color:#94a3b8;">kullanımı uygundur</span> / <strong style="color:#b91c1c;">kullanımı uygun değildir</strong>.`;
+        ? `<strong style="color:#14573a;">kullanımı uygundur</strong> / <span style="color:#94a3b8;">kullanımı uygun değildir</span>.`
+        : `<span style="color:#94a3b8;">kullanımı uygundur</span> / <strong style="color:#0f172a;">kullanımı uygun değildir</strong>.`;
 
     const minorDefectHtml = hasMinorDefect
         ? `<div class="ibm-minor-defect-note">Tespit edilen hafif kusurların bir sonraki periyodik kontrol tarihine kadar giderilmesi gereklidir.</div>`
         : '';
 
     blocks.push(`
-        <div class="tkm-force-page-break" style="display:none;"></div>
-        <div class="ibm-sec-head" style="margin-top:4px;"><span class="ibm-sec-num">10.</span><span>SONUÇ VE KANAAT</span></div>
+        <div class="ibm-sec-head" style="margin-top:9px;"><span class="ibm-sec-num">10.</span><span>SONUÇ VE KANAAT</span></div>
         <div class="ibm-sec10-frame">
             <div class="ibm-verdict-lead">
                 Periyodik kontrol tarihi itibari ile yukarıda teknik özellikleri belirtilen Elektrik Tesisatının fonksiyon testleri muayenesi sonrasında mevcut şartlar altında ${leadVerdictPhrase} TS HD 60364 standardına göre kullanımı uygun olmayan tesisatlar aşağıdaki şekilde işaretlenir:
@@ -26668,20 +27216,20 @@ function buildPdfPages2201IbmCarbon(insp, fd, ci, reportNo, formCode, area0, are
             </div>
             ${minorDefectHtml}
             <div class="ibm-reg-body">
-                <div class="ibm-reg-title">Ağır kusur tanımları:</div>
+                <div class="ibm-reg-title">Ağır kusur tanımları (TS HD 60364 / EİTY / ETTY):</div>
                 <div class="ibm-reg-cols">
                     <div class="ibm-reg-sub">Gözle Kontrol Bölümü</div>
                     <div>1. Faza erişim engeli IP2X koruma sınıfını sağlamıyorsa,</div>
                     <div>2. Kablo ek noktaları yalıtımlı değilse, pano içinde ucu açıkta iletken varsa,</div>
                     <div>3. Pano elemanları bağlantı noktalarında kontak gevşekliği (seri ark) tespit edilmişse,</div>
                     <div>4. PVC izoleli kablolarda ve pano elemanlarının dokunulabilen metal olmayan yüzeylerinde aşırı ısınma tespit edilmişse.</div>
-                    <div class="ibm-reg-sub" style="margin-top:4px;">Fonksiyon Testleri Bölümü</div>
+                    <div class="ibm-reg-sub" style="margin-top:3.5px;">Fonksiyon Testleri Bölümü</div>
                     <div>1. Hesaplanan 3 fazlı kısa devre akımı, pano içinde bulunan herhangi bir aşırı akım koruma cihazı etiketinde yazan kısa devre kesme kapasitesinden (<span class="ibm-mono">Icu</span>) fazla ise,</div>
                     <div>2. Aşırı akım koruma elemanı değerleri linye kesiti ile uyumsuz ise,</div>
                     <div>3. El ulaşma mesafesindeki metal bölümler, ekipmanın toprak barası veya toprak ucuyla eş potansiyel değilse,</div>
                     <div>4. RCD performans testi sonuçları yetersiz ise,</div>
                     <div>5. Kablo şalter koordinasyonunun aşağıdaki uygunsuzluğu; Devre Tasarım Akımı (<span class="ibm-mono">Ib</span>), Devre Kesici Akımı (<span class="ibm-mono">In</span>) ve Kablo Akım Taşıma Kapasitesi (<span class="ibm-mono">Iz</span>) için <span class="ibm-mono">Ib&lt;In&lt;Iz</span> sağlanmadıysa,</div>
-                    <div>6. Zemin yalıtımının aşağıdaki uygunsuzlukları;<br>b) El ulaşma mesafesinde bulunan zemin izolasyonu uygun boyutta değilse, (EİTY Md. 33d)<br>c) Zemin izolasyon direnci 50 kΩ’dan büyük değilse, (EİTY Md. 48)</div>
+                    <div>6. Zemin yalıtımının aşağıdaki uygunsuzlukları;<br>a) El ulaşma mesafesinde bulunan zemin izolasyonu uygun boyutta değilse, (EİTY Md. 33d)<br>b) Zemin izolasyon direnci 50 kΩ’dan büyük değilse, (EİTY Md. 48)</div>
                     <div>7. N/PEN iletkeni kesitinin ve kullanım yerinin aşağıdaki uygunsuzlukları;<br>a) N/PEN kesiti ile faz iletkeni kesiti eşit değilse. (EİTY Md 57b3-ii-1)<br>İstisna: N/PEN kesitinin faz iletkeninin kesitinden küçük olması durumunda (örneğin 3×70+35 mm² gibi) faz iletkenlerini koruyan devre kesici anma akımının, N/PEN iletkeni kesitine göre (örnekteki 35 mm²’ye göre) belirlenmesi kuralı ihlal edildiyse (EİTY Md 57b3-ii-2)<br>b) PEN iletkeni kesiti &gt;10 mm² değilse (EİTY Md 36)<br>c) PEN iletkeni yangın tehlikesi olan yerlerden geçirilmemesi kuralı ihlal edildiyse (EİTY Md 64)<br>d) PEN iletkeni Exproof tehlikeli bölge sınırları içinden geçirilmemesi kuralı ihlal edildiyse (IEC 60079-14)</div>
                     <div>8. PE koruma iletkeni kesitinin aşağıdaki uygunsuzluğu; Koruma iletkeni kesiti ETTY Md. 9e1i’de verilen formülle yapılan hesap sonucuna ve ETTY Çizelge 8’de verilen tabloya uygun değilse,</div>
                     <div>9. PD potansiyel dengeleme iletkeni kesitinin aşağıdaki uygunsuzluğu; <span class="ibm-mono">6 mm² &lt; PD &lt; 25 mm²</span> değilse,</div>
