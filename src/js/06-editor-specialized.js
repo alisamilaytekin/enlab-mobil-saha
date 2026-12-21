@@ -1454,9 +1454,9 @@ function renderPhotoSectionUI() {
 
     return `
 
-        <div class="bg-white rounded-xl border border-slate-200 overflow-hidden text-xs">
+        <div class="bg-white rounded-xl border border-slate-300/90 overflow-hidden text-xs">
 
-            <div class="px-3 py-2 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2">
+            <div class="px-3 py-2 bg-slate-200/75 border-b border-slate-300 border-l-[3px] border-l-slate-900 flex items-center justify-between gap-2">
 
                 <span class="font-bold text-slate-900">8. Ekipman Fotoğrafları (${photos.length})</span>
 
