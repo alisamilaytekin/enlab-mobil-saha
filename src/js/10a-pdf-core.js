@@ -37,13 +37,27 @@ window.IBM_SVG_ICONS = IBM_SVG_ICONS;
 
 function formatSymbolBadge(sym) {
     if (!sym) return '';
-    const isIbm = (typeof isIbmTheme === 'function') && isIbmTheme(typeof getPdfTheme === 'function' ? getPdfTheme() : '');
+    const activeTheme = (typeof getPdfTheme === 'function') ? getPdfTheme() : '';
+    const isIbm = (typeof isIbmTheme === 'function') && isIbmTheme(activeTheme);
     if (isIbm) {
         if (sym === '✓') return `<span class="ibm-svg-badge is-ok" title="Uygun">${IBM_SVG_ICONS.passTick}</span>`;
         if (sym === 'X' || sym === '✕') return `<span class="ibm-svg-badge is-bad" title="Uygun Değil">${IBM_SVG_ICONS.failCross}</span>`;
         if (sym === 'N') return `<span class="ibm-svg-badge is-na" title="Uygulaması Yok">N</span>`;
         if (sym === 'G') return `<span class="ibm-svg-badge is-unseen" title="Görülemedi">G</span>`;
         return `<span class="ibm-svg-badge is-na">${escapeHtml(sym)}</span>`;
+    }
+    const isRams = (typeof isRamsTheme === 'function') && isRamsTheme(activeTheme);
+    if (isRams) {
+        if (sym === '✓') {
+            return `<span class="tkm-sym-badge tkm-badge-ok" title="Uygun"><svg width="9" height="9" viewBox="0 0 12 12" style="display:block;flex-shrink:0;" aria-hidden="true"><path d="M2.2 6.3L4.9 8.9L9.8 3.2" fill="none" stroke="#14573a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>`;
+        }
+        if (sym === 'X' || sym === '✕') {
+            return `<span class="tkm-sym-badge tkm-badge-bad" title="Uygun Değil"><svg width="8" height="8" viewBox="0 0 12 12" style="display:block;flex-shrink:0;" aria-hidden="true"><path d="M3 3L9 9M9 3L3 9" fill="none" stroke="#7a1812" stroke-width="2.1" stroke-linecap="round"/></svg></span>`;
+        }
+        if (sym === 'N' || sym === 'G') {
+            return `<span class="tkm-sym-badge tkm-badge-neutral">${sym}</span>`;
+        }
+        return `<span class="tkm-sym-badge tkm-badge-default">${escapeHtml(sym)}</span>`;
     }
     let cls = 'tkm-badge-default';
     if (sym === '✓') cls = 'tkm-badge-ok';
@@ -1475,6 +1489,7 @@ function paginateBlocksIntoA4Pages(blocksHtmlArray, reportMainTitle, formCode, r
         const contTitle = table.getAttribute('data-ibm-cont-title') || '';
         const subBarEl = blockEl.querySelector('.ibm-sub-bar, .tkm-sub-bar');
         const firstSubBarHtml = subBarEl ? subBarEl.outerHTML : '';
+        const useTkmContBar = subBarEl ? subBarEl.classList.contains('tkm-sub-bar') : table.classList.contains('tkm-table');
         const tailNodes = Array.from(blockEl.querySelectorAll('[data-ibm-table-tail="1"]'));
         const tailHtml = tailNodes.map(n => n.outerHTML).join('');
 
@@ -1484,9 +1499,12 @@ function paginateBlocksIntoA4Pages(blocksHtmlArray, reportMainTitle, formCode, r
         while (rowCursor < allRows.length) {
             const sliceEl = document.createElement('div');
             sliceEl.className = 'tkm-block';
-            const headerBarHtml = isFirstSlice
-                ? firstSubBarHtml
-                : (contTitle ? `<div class="ibm-sub-bar" style="margin-top:4px;"><span>${escapeHtml(contTitle)}</span></div>` : '');
+            const contBarHtml = contTitle
+                ? (useTkmContBar
+                    ? `<div class="tkm-sub-bar">${escapeHtml(contTitle)}</div>`
+                    : `<div class="ibm-sub-bar" style="margin-top:4px;"><span>${escapeHtml(contTitle)}</span></div>`)
+                : '';
+            const headerBarHtml = isFirstSlice ? firstSubBarHtml : contBarHtml;
             sliceEl.innerHTML = `${headerBarHtml}<table class="${tableClass}">${origColgroup}${origThead}<tbody></tbody></table>`;
             const sliceTbody = sliceEl.querySelector('tbody');
             bodyEl.appendChild(sliceEl);

@@ -827,6 +827,7 @@
             text-transform: uppercase !important;
             letter-spacing: 0.15px !important;
             padding: 2.2px 3.5px !important;
+            vertical-align: middle !important;
         }
 
         [data-pdf-theme^="rams_"] .tkm-table.tkm-linye-table,
@@ -839,9 +840,10 @@
         [data-pdf-theme="modern"] .tkm-table.tkm-linye-table th {
             text-transform: none !important;
             letter-spacing: 0 !important;
-            font-size: 6.8pt !important;
-            line-height: 1.15 !important;
-            padding: 2.5px 2px !important;
+            font-size: 6.5pt !important;
+            line-height: 1.14 !important;
+            padding: 2.4px 1.8px !important;
+            vertical-align: middle !important;
             word-break: keep-all !important;
             overflow-wrap: normal !important;
             hyphens: none !important;
@@ -852,6 +854,12 @@
             border: 1px solid #e2e8f0 !important;
             color: #0f172a !important;
             padding: 2px 3.5px !important;
+            vertical-align: middle !important;
+        }
+
+        [data-pdf-theme^="rams_"] .tkm-defect-notes-box td,
+        [data-pdf-theme="modern"] .tkm-defect-notes-box td {
+            vertical-align: top !important;
         }
 
         [data-pdf-theme^="rams_"] .tkm-table tbody tr:nth-child(even) td,
@@ -995,6 +1003,19 @@
             font-size: 7pt;
             text-align: center;
             line-height: 1.1;
+        }
+
+        [data-pdf-theme^="rams_"] .tkm-sym-badge,
+        [data-pdf-theme="modern"] .tkm-sym-badge {
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            min-width: 17px !important;
+            height: 15px !important;
+            padding: 0 3px !important;
+            line-height: 1 !important;
+            vertical-align: middle !important;
+            box-sizing: border-box !important;
         }
 
         [data-pdf-theme^="rams_"] .tkm-badge-ok,

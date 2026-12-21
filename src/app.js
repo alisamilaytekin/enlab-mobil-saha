@@ -24240,13 +24240,27 @@ window.IBM_SVG_ICONS = IBM_SVG_ICONS;
 
 function formatSymbolBadge(sym) {
     if (!sym) return '';
-    const isIbm = (typeof isIbmTheme === 'function') && isIbmTheme(typeof getPdfTheme === 'function' ? getPdfTheme() : '');
+    const activeTheme = (typeof getPdfTheme === 'function') ? getPdfTheme() : '';
+    const isIbm = (typeof isIbmTheme === 'function') && isIbmTheme(activeTheme);
     if (isIbm) {
         if (sym === '✓') return `<span class="ibm-svg-badge is-ok" title="Uygun">${IBM_SVG_ICONS.passTick}</span>`;
         if (sym === 'X' || sym === '✕') return `<span class="ibm-svg-badge is-bad" title="Uygun Değil">${IBM_SVG_ICONS.failCross}</span>`;
         if (sym === 'N') return `<span class="ibm-svg-badge is-na" title="Uygulaması Yok">N</span>`;
         if (sym === 'G') return `<span class="ibm-svg-badge is-unseen" title="Görülemedi">G</span>`;
         return `<span class="ibm-svg-badge is-na">${escapeHtml(sym)}</span>`;
+    }
+    const isRams = (typeof isRamsTheme === 'function') && isRamsTheme(activeTheme);
+    if (isRams) {
+        if (sym === '✓') {
+            return `<span class="tkm-sym-badge tkm-badge-ok" title="Uygun"><svg width="9" height="9" viewBox="0 0 12 12" style="display:block;flex-shrink:0;" aria-hidden="true"><path d="M2.2 6.3L4.9 8.9L9.8 3.2" fill="none" stroke="#14573a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>`;
+        }
+        if (sym === 'X' || sym === '✕') {
+            return `<span class="tkm-sym-badge tkm-badge-bad" title="Uygun Değil"><svg width="8" height="8" viewBox="0 0 12 12" style="display:block;flex-shrink:0;" aria-hidden="true"><path d="M3 3L9 9M9 3L3 9" fill="none" stroke="#7a1812" stroke-width="2.1" stroke-linecap="round"/></svg></span>`;
+        }
+        if (sym === 'N' || sym === 'G') {
+            return `<span class="tkm-sym-badge tkm-badge-neutral">${sym}</span>`;
+        }
+        return `<span class="tkm-sym-badge tkm-badge-default">${escapeHtml(sym)}</span>`;
     }
     let cls = 'tkm-badge-default';
     if (sym === '✓') cls = 'tkm-badge-ok';
@@ -25678,6 +25692,7 @@ function paginateBlocksIntoA4Pages(blocksHtmlArray, reportMainTitle, formCode, r
         const contTitle = table.getAttribute('data-ibm-cont-title') || '';
         const subBarEl = blockEl.querySelector('.ibm-sub-bar, .tkm-sub-bar');
         const firstSubBarHtml = subBarEl ? subBarEl.outerHTML : '';
+        const useTkmContBar = subBarEl ? subBarEl.classList.contains('tkm-sub-bar') : table.classList.contains('tkm-table');
         const tailNodes = Array.from(blockEl.querySelectorAll('[data-ibm-table-tail="1"]'));
         const tailHtml = tailNodes.map(n => n.outerHTML).join('');
 
@@ -25687,9 +25702,12 @@ function paginateBlocksIntoA4Pages(blocksHtmlArray, reportMainTitle, formCode, r
         while (rowCursor < allRows.length) {
             const sliceEl = document.createElement('div');
             sliceEl.className = 'tkm-block';
-            const headerBarHtml = isFirstSlice
-                ? firstSubBarHtml
-                : (contTitle ? `<div class="ibm-sub-bar" style="margin-top:4px;"><span>${escapeHtml(contTitle)}</span></div>` : '');
+            const contBarHtml = contTitle
+                ? (useTkmContBar
+                    ? `<div class="tkm-sub-bar">${escapeHtml(contTitle)}</div>`
+                    : `<div class="ibm-sub-bar" style="margin-top:4px;"><span>${escapeHtml(contTitle)}</span></div>`)
+                : '';
+            const headerBarHtml = isFirstSlice ? firstSubBarHtml : contBarHtml;
             sliceEl.innerHTML = `${headerBarHtml}<table class="${tableClass}">${origColgroup}${origThead}<tbody></tbody></table>`;
             const sliceTbody = sliceEl.querySelector('tbody');
             bodyEl.appendChild(sliceEl);
@@ -27409,9 +27427,9 @@ function buildPdfPages2201(insp, fd, ci, reportNo, formCode, activePdfTheme) {
         const useRamsMinistryEnhanced2201 = isRamsTheme(activePdfTheme) && (window.RAMS_2201_ENHANCED_LAYOUT !== false);
 
         const renderRadioDotHtml = (selected, isBad = false) => {
-            const bg = isBad ? '#ffffff' : (selected ? '#0f172a' : '#ffffff');
-            const bd = isBad ? '#be123c' : '#0f172a';
-            return `<span style="display:inline-block;width:6.8px;height:6.8px;border-radius:50%;border:1.1px solid ${bd};background:${bg};vertical-align:middle;margin-right:3.5px;box-sizing:border-box;"></span>`;
+            const fill = isBad ? '#ffffff' : (selected ? '#0f172a' : '#ffffff');
+            const stroke = isBad ? '#be123c' : '#0f172a';
+            return `<svg width="8.5" height="8.5" viewBox="0 0 12 12" style="flex-shrink:0;display:block;vertical-align:middle;" aria-hidden="true"><circle cx="6" cy="6" r="4.6" fill="${fill}" stroke="${stroke}" stroke-width="1.35"/></svg>`;
         };
 
         const getAns = (q) => {
@@ -27420,7 +27438,7 @@ function buildPdfPages2201(insp, fd, ci, reportNo, formCode, activePdfTheme) {
             return String(raw).trim();
         };
 
-        const renderRadioOptionsInline = (q, gapPx = '6px') => {
+        const renderRadioOptionsInline = (q, gapPx = '5px') => {
             if (!q) return '';
             const cur = getAns(q);
             const opts = Array.isArray(q.options) && q.options.length ? q.options : [];
@@ -27428,10 +27446,10 @@ function buildPdfPages2201(insp, fd, ci, reportNo, formCode, activePdfTheme) {
             const matchedAny = opts.some(opt => cur.toLowerCase() === String(opt).trim().toLowerCase());
             const itemsHtml = opts.map(opt => {
                 const isSel = cur.toLowerCase() === String(opt).trim().toLowerCase();
-                return `<span style="display:inline-flex;align-items:center;font-weight:${isSel ? '700' : '400'};color:${isSel ? '#0f172a' : '#334155'};white-space:nowrap;">${renderRadioDotHtml(isSel)}${escapeHtml(opt)}</span>`;
+                return `<span style="display:inline-flex;align-items:center;gap:3.5px;font-weight:${isSel ? '700' : '400'};color:${isSel ? '#0f172a' : '#334155'};white-space:nowrap;line-height:1.2;">${renderRadioDotHtml(isSel)}<span>${escapeHtml(opt)}</span></span>`;
             }).join('');
             const extraCustom = (cur && !matchedAny) ? `<span style="font-weight:700;color:#0f172a;">(${escapeHtml(cur)})</span>` : '';
-            return `<div style="display:flex;flex-wrap:wrap;gap:2px ${gapPx};align-items:center;">${itemsHtml}${extraCustom}</div>`;
+            return `<div style="display:flex;flex-wrap:wrap;gap:2px ${gapPx};align-items:center;font-size:6.95pt;line-height:1.2;">${itemsHtml}${extraCustom}</div>`;
         };
 
         const renderCompleteVisualTopicBlock = (subNumberTitle, questions, showHeaderRow = true, showLegendRow = true) => {
@@ -27687,33 +27705,33 @@ function buildPdfPages2201(insp, fd, ci, reportNo, formCode, activePdfTheme) {
 
             const renderPhaseCol = (groupTitle, isGroupSelected, list) => `
                 <div style="display:flex;flex-wrap:wrap;gap:3px 6px;align-items:center;">
-                    <span style="font-weight:700;color:#0f172a;font-size:7.3pt;margin-right:2px;white-space:nowrap;">
-                        ${renderRadioDotHtml(isGroupSelected)}${groupTitle}:
+                    <span style="display:inline-flex;align-items:center;gap:3.5px;font-weight:700;color:#0f172a;font-size:7.1pt;margin-right:2px;white-space:nowrap;line-height:1.2;">
+                        ${renderRadioDotHtml(isGroupSelected)}<span>${groupTitle}:</span>
                     </span>
                     ${list.map(opt => {
                         const sel = curPhase.toLowerCase() === opt.toLowerCase();
-                        return `<span style="display:inline-flex;align-items:center;font-size:7.1pt;font-weight:${sel ? '700' : '400'};color:${sel ? '#0f172a' : '#334155'};white-space:nowrap;">${renderRadioDotHtml(sel)}${escapeHtml(opt)}</span>`;
+                        return `<span style="display:inline-flex;align-items:center;gap:3.5px;font-size:6.95pt;font-weight:${sel ? '700' : '400'};color:${sel ? '#0f172a' : '#334155'};white-space:nowrap;line-height:1.2;">${renderRadioDotHtml(sel)}<span>${escapeHtml(opt)}</span></span>`;
                     }).join('')}
                 </div>
             `;
 
-            const lblStyle = 'text-align:left;padding:2px 4px;line-height:1.18;font-size:7.3pt;vertical-align:middle;';
-            const valStyle = 'text-align:left;padding:2px 4px;line-height:1.18;font-size:7.5pt;vertical-align:middle;';
+            const lblStyle = 'text-align:left;padding:2px 4px;line-height:1.18;font-size:7.2pt;vertical-align:middle;';
+            const valStyle = 'text-align:left;padding:2px 4px;line-height:1.18;font-size:7.35pt;vertical-align:middle;';
 
             return `
                 <table class="tkm-table">
                     <colgroup>
-                        <col style="width:21%;">
+                        <col style="width:20%;">
                         <col style="width:29%;">
-                        <col style="width:22%;">
-                        <col style="width:28%;">
+                        <col style="width:21%;">
+                        <col style="width:30%;">
                     </colgroup>
                     <tbody>
                         <tr>
                             <td class="tkm-label-cell" style="${lblStyle}">${q[0] ? q[0].question : 'Enerji sağlayan kuruluş'}</td>
                             <td class="tkm-val-cell" style="${valStyle}">${escapeHtml(getAns(q[0]))}</td>
                             <td class="tkm-label-cell" style="${lblStyle}">${q[1] ? q[1].question : 'Şebeke tipi'}</td>
-                            <td class="tkm-val-cell" style="${valStyle}">${renderRadioOptionsInline(q[1], '6px')}</td>
+                            <td class="tkm-val-cell" style="${valStyle}">${renderRadioOptionsInline(q[1], '4.5px')}</td>
                         </tr>
                         <tr>
                             <td class="tkm-label-cell" style="${lblStyle}">${q[2] ? q[2].question : 'Şebeke gerilimi (V)'}</td>
@@ -27729,9 +27747,9 @@ function buildPdfPages2201(insp, fd, ci, reportNo, formCode, activePdfTheme) {
                         </tr>
                         <tr>
                             <td class="tkm-label-cell" style="${lblStyle}">${q[7] ? q[7].question : 'Yapı cinsi'}</td>
-                            <td class="tkm-val-cell" style="${valStyle}">${renderRadioOptionsInline(q[7], '6px')}</td>
+                            <td class="tkm-val-cell" style="${valStyle}">${renderRadioOptionsInline(q[7], '5px')}</td>
                             <td class="tkm-label-cell" style="${lblStyle}">${q[6] ? q[6].question : 'Topraklayıcı tipi'}</td>
-                            <td class="tkm-val-cell" style="${valStyle}">${renderRadioOptionsInline(q[6], '6px')}</td>
+                            <td class="tkm-val-cell" style="${valStyle}">${renderRadioOptionsInline(q[6], '4.5px')}</td>
                         </tr>
                         <tr>
                             <td class="tkm-label-cell" style="${lblStyle}">${q[8] ? q[8].question : 'Ekipmanın kullanım amacı'}</td>
@@ -27815,18 +27833,19 @@ function buildPdfPages2201(insp, fd, ci, reportNo, formCode, activePdfTheme) {
         const sec22Questions = area0.topics[1].questions || [];
         const renderMinistrySec22Table = () => {
             const dotHtml = (selected, isBad = false) => {
-                const bg = isBad ? '#ffffff' : (selected ? '#0f172a' : '#ffffff');
-                const bd = isBad ? '#be123c' : '#0f172a';
-                const inner = isBad ? '' : '';
-                return `<span style="display:inline-block;width:7px;height:7px;border-radius:50%;border:1.1px solid ${bd};background:${bg};vertical-align:middle;margin-right:4px;box-sizing:border-box;">${inner}</span>`;
+                const fill = isBad ? '#ffffff' : (selected ? '#0f172a' : '#ffffff');
+                const stroke = isBad ? '#be123c' : '#0f172a';
+                return `<svg width="8.5" height="8.5" viewBox="0 0 12 12" style="flex-shrink:0;display:block;vertical-align:middle;" aria-hidden="true"><circle cx="6" cy="6" r="4.6" fill="${fill}" stroke="${stroke}" stroke-width="1.35"/></svg>`;
             };
             const optPairHtml = (guid, optA, optB) => {
                 const cur = String(fd.answers[`q_${guid}`] || '').trim();
                 const selA = cur === optA;
                 const selB = cur === optB;
                 return `
-                    <span style="display:inline-flex;align-items:center;margin-right:16px;font-weight:${selA ? '700' : '400'};color:#111;">${dotHtml(selA)}${optA}</span>
-                    <span style="display:inline-flex;align-items:center;font-weight:${selB ? '700' : '400'};color:#111;">${dotHtml(selB)}${optB}</span>
+                    <div style="display:inline-grid;grid-template-columns:56px auto;align-items:center;column-gap:4px;">
+                        <span style="display:inline-flex;align-items:center;gap:4px;font-weight:${selA ? '700' : '400'};color:#0f172a;line-height:1.18;">${dotHtml(selA)}<span>${optA}</span></span>
+                        <span style="display:inline-flex;align-items:center;gap:4px;font-weight:${selB ? '700' : '400'};color:#0f172a;line-height:1.18;">${dotHtml(selB)}<span>${optB}</span></span>
+                    </div>
                 `;
             };
 
@@ -27841,9 +27860,9 @@ function buildPdfPages2201(insp, fd, ci, reportNo, formCode, activePdfTheme) {
                 const isBad = (cur === 'Uygunsuz' || cur === 'Uygun Değil');
                 const shortTxt = String(q.question || '').replace(/^Tespit edilen bilgiler\s*\([^)]*\)\s*-\s*/i, '').trim();
                 return `
-                    <div style="display:flex;align-items:flex-start;gap:4px;line-height:1.15;margin-bottom:0.5px;">
-                        <span style="flex-shrink:0;margin-top:2px;">${dotHtml(isSelected, isBad)}</span>
-                        <span style="font-weight:${(isSelected || isBad) ? '700' : '400'};color:${isBad ? '#be123c' : '#111'};">
+                    <div style="display:flex;align-items:flex-start;gap:4.5px;line-height:1.22;margin-bottom:1.5px;">
+                        <span style="flex-shrink:0;margin-top:1.5px;">${dotHtml(isSelected, isBad)}</span>
+                        <span style="font-weight:${(isSelected || isBad) ? '700' : '400'};color:${isBad ? '#be123c' : '#0f172a'};">
                             ${shortTxt}${isBad ? ' <span style="color:#be123c;font-weight:700;">(Uygunsuz)</span>' : ''}
                         </span>
                     </div>
@@ -27858,24 +27877,24 @@ function buildPdfPages2201(insp, fd, ci, reportNo, formCode, activePdfTheme) {
                     </colgroup>
                     <tbody>
                         <tr>
-                            <td class="tkm-label-cell" style="text-align:left;padding:2px 4px;line-height:1.15;font-weight:600;color:#111;">${qChange ? qChange.question : 'Tesisatta kapsamlı değişiklik var mı? (&gt;%20)'}</td>
-                            <td class="tkm-val-cell" style="text-align:left;padding:2px 4px;line-height:1.15;">${qChange ? optPairHtml(qChange.guid, 'Var', 'Yok') : ''}</td>
+                            <td class="tkm-label-cell" style="text-align:left;padding:2.5px 4px;line-height:1.18;font-weight:600;color:#0f172a;vertical-align:middle;">${qChange ? qChange.question : 'Tesisatta kapsamlı değişiklik var mı? (&gt;%20)'}</td>
+                            <td class="tkm-val-cell" style="text-align:left;padding:2.5px 4px;line-height:1.18;vertical-align:middle;">${qChange ? optPairHtml(qChange.guid, 'Var', 'Yok') : ''}</td>
                         </tr>
                         <tr>
-                            <td class="tkm-label-cell" style="text-align:left;padding:2px 4px;line-height:1.15;font-weight:600;color:#111;">${qSpd ? qSpd.question : 'Tesisatta aşırı gerilim koruma cihazları (DKD/SPD) kullanılmış mı?'}</td>
-                            <td class="tkm-val-cell" style="text-align:left;padding:2px 4px;line-height:1.15;">${qSpd ? optPairHtml(qSpd.guid, 'Evet', 'Hayır') : ''}</td>
+                            <td class="tkm-label-cell" style="text-align:left;padding:2.5px 4px;line-height:1.18;font-weight:600;color:#0f172a;vertical-align:middle;">${qSpd ? qSpd.question : 'Tesisatta aşırı gerilim koruma cihazları (DKD/SPD) kullanılmış mı?'}</td>
+                            <td class="tkm-val-cell" style="text-align:left;padding:2.5px 4px;line-height:1.18;vertical-align:middle;">${qSpd ? optPairHtml(qSpd.guid, 'Evet', 'Hayır') : ''}</td>
                         </tr>
                         <tr>
-                            <td class="tkm-label-cell" style="text-align:left;padding:2px 4px;line-height:1.15;font-weight:600;vertical-align:middle;color:#111;">
+                            <td class="tkm-label-cell" style="text-align:left;padding:2.5px 4px;line-height:1.18;font-weight:600;vertical-align:middle;color:#0f172a;">
                                 Tespit edilen bilgiler<br>(Doğrudan dokunmaya karşı koruma önlemleri)
                             </td>
-                            <td class="tkm-val-cell" style="text-align:left;padding:2px 4px;line-height:1.15;font-size:6.8pt;">
+                            <td class="tkm-val-cell" style="text-align:left;padding:2.5px 4px;line-height:1.2;font-size:6.85pt;vertical-align:middle;">
                                 ${protectionRowsHtml}
                             </td>
                         </tr>
                         <tr>
-                            <td class="tkm-label-cell" style="text-align:left;padding:2px 4px;line-height:1.15;font-weight:600;color:#111;">${qPrevTag ? qPrevTag.question : 'Bir önceki periyodik kontrol etiketi var mı?'}</td>
-                            <td class="tkm-val-cell" style="text-align:left;padding:2px 4px;line-height:1.15;">${qPrevTag ? optPairHtml(qPrevTag.guid, 'Var', 'Yok') : ''}</td>
+                            <td class="tkm-label-cell" style="text-align:left;padding:2.5px 4px;line-height:1.18;font-weight:600;color:#0f172a;vertical-align:middle;">${qPrevTag ? qPrevTag.question : 'Bir önceki periyodik kontrol etiketi var mı?'}</td>
+                            <td class="tkm-val-cell" style="text-align:left;padding:2.5px 4px;line-height:1.18;vertical-align:middle;">${qPrevTag ? optPairHtml(qPrevTag.guid, 'Var', 'Yok') : ''}</td>
                         </tr>
                     </tbody>
                 </table>
@@ -28106,6 +28125,32 @@ function buildPdfPages2201(insp, fd, ci, reportNo, formCode, activePdfTheme) {
         `);
 
         // Helper to push multi-row tables (6.1 Linye, 6.2 Potansiyel Dengeleme, 6.3 Zemin İzolasyonu)
+        const parseNumSafeRams = (val) => {
+            if (val === null || val === undefined) return NaN;
+            const cleaned = String(val).trim().replace(',', '.').replace(/[^0-9.\-]/g, '');
+            if (!cleaned) return NaN;
+            const n = parseFloat(cleaned);
+            return Number.isFinite(n) ? n : NaN;
+        };
+        const sec61QsRams = (area3 && area3.topics && area3.topics[2] && area3.topics[2].questions) || [];
+        const panelIk3ValRams = parseNumSafeRams(getAns(sec61QsRams[2]));
+        const RAMS_LINYE_GUID_IN  = 'bd17d9ca-3087-4406-9f16-867d10642df6';
+        const RAMS_LINYE_GUID_ICU = 'ee0ef618-52cb-4dd9-9361-15200dcee077';
+        const RAMS_LINYE_GUID_IB  = '16c7e5ea-b08e-4d33-b9f1-49c4ae6c1437';
+        const RAMS_LINYE_GUID_IZ  = 'd3bb692d-56ca-4b1b-b609-81198be785b0';
+
+        const hasLinyeCoordViolationRams = (row) => {
+            if (!row) return false;
+            const nIn = parseNumSafeRams(row[RAMS_LINYE_GUID_IN]);
+            const nIcu = parseNumSafeRams(row[RAMS_LINYE_GUID_ICU]);
+            const nIb = parseNumSafeRams(row[RAMS_LINYE_GUID_IB]);
+            const nIz = parseNumSafeRams(row[RAMS_LINYE_GUID_IZ]);
+            if (Number.isFinite(nIn) && Number.isFinite(nIz) && nIn > nIz) return true;
+            if (Number.isFinite(nIb) && Number.isFinite(nIn) && nIb > nIn) return true;
+            if (Number.isFinite(panelIk3ValRams) && Number.isFinite(nIcu) && panelIk3ValRams > nIcu) return true;
+            return false;
+        };
+
         const pushMultiRowTopicBlocks = (topic, tKey, subTitle, isLastSec6Topic = false) => {
             const allRows = (fd.tableRows[tKey] && fd.tableRows[tKey].length)
                 ? fd.tableRows[tKey]
@@ -28114,7 +28159,7 @@ function buildPdfPages2201(insp, fd, ci, reportNo, formCode, activePdfTheme) {
 
             const topicColWidths = tKey === 'topic_3_3'
                 ? (useRamsMinistryEnhanced2201
-                    ? ['4.0%', '22.0%', '6.2%', '5.4%', '6.0%', '6.6%', '6.0%', '6.2%', '6.8%', '6.4%', '6.4%', '6.0%', '6.0%', '6.0%']
+                    ? ['3.8%', '20.2%', '6.0%', '5.2%', '6.2%', '7.0%', '5.8%', '6.0%', '7.2%', '7.2%', '7.4%', '6.0%', '6.0%', '6.0%']
                     : ['2.7%', '14.5%', '7.6%', '5.6%', '7.6%', '8.4%', '6.8%', '7.0%', '7.6%', '7.4%', '7.4%', '6.4%', '6.4%', '4.6%'])
                 : tKey === 'topic_3_4'
                     ? ['3.5%', '25.5%', '14.5%', '14.5%', '18.5%', '16.5%', '7.0%']
@@ -28137,11 +28182,11 @@ function buildPdfPages2201(insp, fd, ci, reportNo, formCode, activePdfTheme) {
 
             const tableCls = tKey === 'topic_3_3' ? 'tkm-table tkm-linye-table' : 'tkm-table';
             const thNoStyle = topicColWidths
-                ? 'text-align:center;font-weight:700;word-break:keep-all;overflow-wrap:normal;'
-                : 'width:24px;text-align:center;font-weight:700;font-size:7pt;';
+                ? 'text-align:center;font-weight:700;word-break:keep-all;overflow-wrap:normal;vertical-align:middle;'
+                : 'width:24px;text-align:center;font-weight:700;font-size:7pt;vertical-align:middle;';
             const thDefaultStyle = tKey === 'topic_3_3'
-                ? 'text-align:center;font-weight:700;word-break:keep-all;overflow-wrap:normal;'
-                : 'text-align:center;font-weight:700;font-size:6.8pt;line-height:1.18;padding:2.8px 3px;';
+                ? 'text-align:center;font-weight:700;word-break:keep-all;overflow-wrap:normal;vertical-align:middle;'
+                : 'text-align:center;font-weight:700;font-size:6.8pt;line-height:1.18;padding:2.8px 3px;vertical-align:middle;';
 
             const buildTableHeadHtml = () => {
                 if (useRamsMinistryEnhanced2201 && tKey === 'topic_3_3') {
@@ -28149,25 +28194,25 @@ function buildPdfPages2201(insp, fd, ci, reportNo, formCode, activePdfTheme) {
                     return `
                         <thead>
                             <tr>
-                                <th rowspan="2" style="${thNoStyle}vertical-align:middle;">No</th>
-                                <th rowspan="2" style="${thDefaultStyle}vertical-align:middle;">Pano/Tablo numarası-<br>Linye Adı-Etiketi</th>
+                                <th rowspan="2" style="${thNoStyle}">No</th>
+                                <th rowspan="2" style="${thDefaultStyle}">Pano/Tablo numarası-<br>Linye Adı-Etiketi</th>
                                 <th colspan="4" class="tkm-linye-group-th" style="text-align:center;">Aşırı Akım Koruma Cihazının</th>
                                 <th colspan="5" class="tkm-linye-group-th" style="text-align:center;">İletkenin</th>
                                 <th colspan="2" class="tkm-linye-group-th" style="text-align:center;">RCD Testi</th>
-                                <th rowspan="2" style="${thDefaultStyle}vertical-align:middle;">Sonuç</th>
+                                <th rowspan="2" style="${thDefaultStyle}">Sonuç</th>
                             </tr>
                             <tr>
-                                <th style="${thDefaultStyle}">Açma eğrisi tipi</th>
-                                <th style="${thDefaultStyle}">Kutup sayısı</th>
+                                <th style="${thDefaultStyle}">Açma eğrisi<br>tipi</th>
+                                <th style="${thDefaultStyle}">Kutup<br>sayısı</th>
                                 <th style="${thDefaultStyle}">Nominal akımı<br>In (A)</th>
-                                <th style="${thDefaultStyle}">Kısa devre kesme<br>akımı Icu (kA)</th>
+                                <th style="${thDefaultStyle}">Kısa devre<br>kesme akımı<br>Icu (kA)</th>
                                 <th style="${thDefaultStyle}">Faz kesiti<br>(mm²)</th>
-                                <th style="${thDefaultStyle}">N/PEN Kesiti<br>(mm²)</th>
-                                <th style="${thDefaultStyle}">PE Koruma iletkeni<br>kesiti (mm²)</th>
-                                <th style="${thDefaultStyle}">Ib Yük/Tasarım<br>akımı (A)</th>
-                                <th style="${thDefaultStyle}">Iz Akım taşıma<br>kapasitesi (A)</th>
-                                <th style="${thDefaultStyle}">IΔ (mA)</th>
-                                <th style="${thDefaultStyle}">TΔ (ms)</th>
+                                <th style="${thDefaultStyle}">N/PEN<br>Kesiti<br>(mm²)</th>
+                                <th style="${thDefaultStyle}">PE Koruma<br>iletkeni<br>kesiti (mm²)</th>
+                                <th style="${thDefaultStyle}">Ib<br>Yük / Tasarım<br>akımı (A)</th>
+                                <th style="${thDefaultStyle}">Iz Akım<br>taşıma<br>kapasitesi (A)</th>
+                                <th style="${thDefaultStyle}">IΔ<br>(mA)</th>
+                                <th style="${thDefaultStyle}">TΔ<br>(ms)</th>
                             </tr>
                         </thead>
                     `;
@@ -28188,33 +28233,57 @@ function buildPdfPages2201(insp, fd, ci, reportNo, formCode, activePdfTheme) {
 
             const theadFullHtml = buildTableHeadHtml();
 
+            const renderRowHtml = (r, rowNum) => {
+                const lastQ = topic.questions[topic.questions.length - 1];
+                const rowResultSym = (lastQ && lastQ.type === 'YesNo') ? formatSymbolForPrint(r[lastQ.guid] || '') : '';
+                const coordFail = useRamsMinistryEnhanced2201 && tKey === 'topic_3_3' && hasLinyeCoordViolationRams(r);
+                const isBadRow = useRamsMinistryEnhanced2201 && (rowResultSym === 'X' || coordFail);
+                const trCls = isBadRow ? ' class="tkm-row-bad"' : '';
+
+                return `
+                    <tr${trCls}>
+                        <td style="text-align:center;">${rowNum}</td>
+                        ${topic.questions.map((q, qIdx) => {
+                            const cellAlign = (qIdx === 0 && (tKey === 'topic_3_3' || tKey === 'topic_3_4' || tKey === 'topic_3_5')) ? 'left' : 'center';
+                            const rawVal = r[q.guid] ?? '';
+                            if (q.type === 'YesNo') {
+                                const sym = coordFail ? 'X' : formatSymbolForPrint(rawVal);
+                                const out = useRamsMinistryEnhanced2201 ? formatSymbolBadge(sym) : sym;
+                                return `<td style="text-align:${cellAlign};font-size:7.1pt;">${out}</td>`;
+                            }
+                            const strVal = String(rawVal).trim();
+                            const isXCell = useRamsMinistryEnhanced2201 && strVal.toLowerCase() === 'x';
+                            const tdCls = isXCell ? ' class="tkm-cell-bad"' : '';
+                            return `<td${tdCls} style="text-align:${cellAlign};font-size:7.1pt;">${escapeHtml(strVal)}</td>`;
+                        }).join('')}
+                    </tr>
+                `;
+            };
+
+            if (useRamsMinistryEnhanced2201) {
+                const trs = allRows.map((r, idx) => renderRowHtml(r, idx + 1)).join('');
+                const footNoteHtml = isLastSec6Topic ? `
+                    <div data-ibm-table-tail="1" style="font-size:6.8pt;color:#333333;font-style:italic;margin-top:2px;padding:2px 4px;">
+                        Nokta sayısı fazla olan tesislerde birden fazla form kullanılabilir. Ya da formun sadece 6. Bölümü çoğaltılabilir.
+                    </div>
+                ` : '';
+
+                blocks.push(`
+                    <div class="tkm-sub-bar">${subTitle}</div>
+                    <table class="${tableCls}" data-ibm-splittable="1" data-ibm-cont-title="${escapeHtml(subTitle + ' (Devamı)')}">
+                        ${colGroupHtml}
+                        ${theadFullHtml}
+                        <tbody>${trs}</tbody>
+                    </table>
+                    <div class="tkm-legend" data-ibm-table-tail="1">✓: Uygun; X: Uygun Değil; N: Uygulaması Yok; G: Görülemedi</div>
+                    ${footNoteHtml}
+                `);
+                return;
+            }
+
             for (let start = 0; start < allRows.length; start += chunkSize) {
                 const slice = allRows.slice(start, start + chunkSize);
-                const trs = slice.map((r, idx) => {
-                    const lastQ = topic.questions[topic.questions.length - 1];
-                    const rowResultSym = (lastQ && lastQ.type === 'YesNo') ? formatSymbolForPrint(r[lastQ.guid] || '') : '';
-                    const isBadRow = useRamsMinistryEnhanced2201 && rowResultSym === 'X';
-                    const trCls = isBadRow ? ' class="tkm-row-bad"' : '';
-
-                    return `
-                        <tr${trCls}>
-                            <td style="text-align:center;">${start + idx + 1}</td>
-                            ${topic.questions.map((q, qIdx) => {
-                                const cellAlign = (qIdx === 0 && (tKey === 'topic_3_3' || tKey === 'topic_3_4' || tKey === 'topic_3_5')) ? 'left' : 'center';
-                                const rawVal = r[q.guid] ?? '';
-                                if (q.type === 'YesNo') {
-                                    const sym = formatSymbolForPrint(rawVal);
-                                    const out = useRamsMinistryEnhanced2201 ? formatSymbolBadge(sym) : sym;
-                                    return `<td style="text-align:${cellAlign};font-size:7.1pt;">${out}</td>`;
-                                }
-                                const strVal = String(rawVal).trim();
-                                const isXCell = useRamsMinistryEnhanced2201 && strVal.toLowerCase() === 'x';
-                                const tdCls = isXCell ? ' class="tkm-cell-bad"' : '';
-                                return `<td${tdCls} style="text-align:${cellAlign};font-size:7.1pt;">${escapeHtml(strVal)}</td>`;
-                            }).join('')}
-                        </tr>
-                    `;
-                }).join('');
+                const trs = slice.map((r, idx) => renderRowHtml(r, start + idx + 1)).join('');
                 const chunkTitle = start === 0 ? subTitle : `${subTitle} (Devamı)`;
                 const isFinalChunk = (start + chunkSize >= allRows.length);
                 const footNoteHtml = (isLastSec6Topic && isFinalChunk) ? `
@@ -28259,11 +28328,16 @@ function buildPdfPages2201(insp, fd, ci, reportNo, formCode, activePdfTheme) {
                 const isHeavy = line.includes('**');
                 const isLight = !isHeavy && line.includes('*');
                 const badge = isHeavy
-                    ? `<span style="display:inline-block;padding:0.5px 4px;margin-right:5px;border-radius:3px;background:#fdecea;border:1px solid #f5c2c7;color:#7a1812;font-weight:800;font-size:6.3pt;">AĞIR KUSUR (**)</span>`
+                    ? `<span style="display:inline-block;padding:0.5px 4px;margin-right:5px;border-radius:3px;background:#fdecea;border:1px solid #f5c2c7;color:#7a1812;font-weight:800;font-size:6.3pt;vertical-align:middle;">AĞIR KUSUR (**)</span>`
                     : isLight
-                        ? `<span style="display:inline-block;padding:0.5px 4px;margin-right:5px;border-radius:3px;background:#fef3c7;border:1px solid #fde68a;color:#92400e;font-weight:800;font-size:6.3pt;">HAFİF KUSUR (*)</span>`
+                        ? `<span style="display:inline-block;padding:0.5px 4px;margin-right:5px;border-radius:3px;background:#fef3c7;border:1px solid #fde68a;color:#92400e;font-weight:800;font-size:6.3pt;vertical-align:middle;">HAFİF KUSUR (*)</span>`
                         : '';
-                return `<div style="padding:1.5px 0;border-bottom:1px dashed #e2e8f0;line-height:1.28;color:${isHeavy ? '#7a1812' : '#0f172a'};font-weight:${isHeavy ? '700' : '500'};">${badge}${escapeHtml(line)}</div>`;
+                const cleanLine = isHeavy
+                    ? line.replace(/\s*\*\*+\s*$/, '').trim()
+                    : isLight
+                        ? line.replace(/\s*\*+\s*$/, '').trim()
+                        : line;
+                return `<div style="padding:1.5px 0;border-bottom:1px dashed #e2e8f0;line-height:1.28;color:${isHeavy ? '#7a1812' : '#0f172a'};font-weight:${isHeavy ? '700' : '500'};">${badge}${escapeHtml(cleanLine)}</div>`;
             }).join('');
         };
 
