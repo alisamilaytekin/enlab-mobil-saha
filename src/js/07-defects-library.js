@@ -517,33 +517,33 @@ function renderEvaluationAndFooterSection() {
 
     return `
 
-        <div class="bg-white rounded-xl border border-slate-200 overflow-hidden space-y-3 p-3.5 text-xs">
+        <div class="bg-white rounded-xl border border-slate-200 overflow-hidden text-xs">
 
-            <div class="flex flex-wrap items-center justify-between border-b border-slate-100 pb-2 gap-2">
+            <div class="px-3 py-2 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
 
-                <span class="font-black text-xs text-slate-800 uppercase tracking-wide">7-10. KUSUR, NOT VE SONUÇ</span>
+                <span class="font-bold text-xs text-slate-900">7–10. Kusur, Not ve Sonuç</span>
 
                 <div class="flex items-center gap-1.5">
 
                     <button type="button" onclick="openNonConformityPickerModal()"
 
-                        class="px-3 py-1.5 bg-sky-600 hover:bg-sky-700 active:scale-95 text-white font-bold rounded-xl text-xs flex items-center gap-1.5 shadow-2xs transition-all">
+                        class="h-7 px-2.5 bg-slate-900 hover:bg-slate-800 active:scale-95 text-white font-semibold rounded-lg text-[11px] flex items-center gap-1 transition">
 
-                        <i class="fa-solid fa-list-check"></i>
+                        <i class="fa-solid fa-list-check text-[10px]"></i>
 
-                        <span>Uygunsuzluk Seç / Ekle</span>
+                        <span>Kusur Ekle</span>
 
                     </button>
 
                     <button type="button" onclick="autoCompileDefectNotes()"
 
-                        class="px-2.5 py-1.5 bg-amber-500 hover:bg-amber-600 active:scale-95 text-slate-950 font-bold rounded-xl text-xs flex items-center gap-1 shadow-2xs transition-all"
+                        class="h-7 px-2.5 bg-white hover:bg-slate-100 active:scale-95 text-slate-700 border border-slate-300 font-semibold rounded-lg text-[11px] flex items-center gap-1 transition"
 
                         title="Formdaki uygunsuzlukları otomatik derle">
 
-                        <i class="fa-solid fa-wand-magic-sparkles"></i>
+                        <i class="fa-solid fa-arrows-rotate text-[10px] text-slate-500"></i>
 
-                        <span>Otomatik Derle</span>
+                        <span>Derle</span>
 
                     </button>
 
@@ -551,23 +551,19 @@ function renderEvaluationAndFooterSection() {
 
             </div>
 
-
+            <div class="p-3 space-y-3">
 
             <div>
 
                 <div class="flex items-center justify-between mb-1">
 
-                    <div class="flex items-center gap-2">
-
-                        <label class="block font-bold text-slate-800">7. KUSUR AÇIKLAMALARI / UYGUNSUZLUKLAR</label>
-
-                    </div>
+                    <label class="block text-[11px] font-semibold text-slate-700">7. Kusur Açıklamaları / Uygunsuzluklar</label>
 
                     ${fd.defectNotes ? `
 
                         <button type="button" onclick="if(confirm('Kusur açıklamalarını temizlemek istediğinize emin misiniz?')){ AppState.currentFormData.defectNotes=''; triggerAutoSave(); paintInspectionEditorUI(); }"
 
-                            class="text-[11px] text-rose-600 hover:underline font-semibold">
+                            class="text-[11px] text-rose-600 hover:underline font-medium">
 
                             Temizle
 
@@ -583,15 +579,13 @@ function renderEvaluationAndFooterSection() {
 
                     placeholder="Gözle kontrol ve ölçümlerde işaretlenen kusurlar buraya otomatik eklenir..."
 
-                    class="w-full border border-slate-300 rounded-xl p-2.5 text-slate-800 leading-relaxed focus:border-sky-500 focus:outline-none font-medium">${fd.defectNotes || ''}</textarea>
+                    class="w-full border border-slate-200 rounded-lg p-2.5 text-slate-800 leading-relaxed focus:border-slate-400 focus:outline-none bg-slate-50/50 focus:bg-white">${fd.defectNotes || ''}</textarea>
 
             </div>
 
-
-
             <div>
 
-                <label class="block font-bold text-slate-800 mb-1">9. NOTLAR (Proje Bilgileri & Saha Notları - İsteğe Bağlı)</label>
+                <label class="block text-[11px] font-semibold text-slate-700 mb-1">9. Notlar (İsteğe Bağlı)</label>
 
                 <textarea rows="2"
 
@@ -599,62 +593,60 @@ function renderEvaluationAndFooterSection() {
 
                     placeholder="Boş bırakılırsa 2.1'deki Proje / Tek Hat Şeması seçiminize göre otomatik standart not yazılır..."
 
-                    class="w-full border border-slate-300 rounded-xl p-2.5 text-slate-700 focus:border-sky-500 focus:outline-none">${fd.generalNotes || ''}</textarea>
+                    class="w-full border border-slate-200 rounded-lg p-2 text-slate-700 focus:border-slate-400 focus:outline-none bg-slate-50/50 focus:bg-white">${fd.generalNotes || ''}</textarea>
 
             </div>
 
-
-
-            <div class="space-y-2.5 pt-1">
+            <div class="space-y-2 pt-1 border-t border-slate-100">
 
                 <div>
 
-                    <label class="block font-bold text-slate-800 mb-1.5">10. SONUÇ VE KANAAT</label>
+                    <label class="block text-[11px] font-semibold text-slate-700 mb-1.5">10. Sonuç ve Kanaat</label>
 
                     <div class="grid grid-cols-2 gap-2">
                         <button type="button"
                             onclick="AppState.currentFormData.overallResult='UYGUN'; if(AppState.currentInspection) AppState.currentInspection.result_status='UYGUN'; triggerAutoSave(); paintInspectionEditorUI();"
-                            class="py-2.5 px-3 rounded-xl border-2 font-black text-xs flex items-center justify-center gap-1.5 transition-all active:scale-95 ${
+                            class="h-9 px-3 rounded-lg border font-bold text-xs flex items-center justify-center gap-1.5 transition active:scale-95 ${
                                 isSuitable
-                                    ? 'border-emerald-600 bg-emerald-600 text-white shadow-2xs'
-                                    : 'border-slate-200 bg-white text-slate-600 hover:border-emerald-300'
+                                    ? 'border-emerald-600 bg-emerald-600 text-white'
+                                    : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
                             }">
-                            <i class="fa-solid fa-circle-check"></i>
-                            <span>✓ UYGUN</span>
+                            <i class="fa-solid fa-check"></i>
+                            <span>UYGUN</span>
                         </button>
                         <button type="button"
                             onclick="AppState.currentFormData.overallResult='UYGUN DEĞİL'; if(AppState.currentInspection) AppState.currentInspection.result_status='UYGUN DEĞİL'; triggerAutoSave(); paintInspectionEditorUI();"
-                            class="py-2.5 px-3 rounded-xl border-2 font-black text-xs flex items-center justify-center gap-1.5 transition-all active:scale-95 ${
+                            class="h-9 px-3 rounded-lg border font-bold text-xs flex items-center justify-center gap-1.5 transition active:scale-95 ${
                                 !isSuitable
-                                    ? 'border-rose-600 bg-rose-600 text-white shadow-2xs'
-                                    : 'border-slate-200 bg-white text-slate-600 hover:border-rose-300'
+                                    ? 'border-rose-600 bg-rose-600 text-white'
+                                    : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
                             }">
-                            <i class="fa-solid fa-circle-xmark"></i>
-                            <span>✕ UYGUN DEĞİL</span>
+                            <i class="fa-solid fa-xmark"></i>
+                            <span>UYGUN DEĞİL</span>
                         </button>
                     </div>
 
                 </div>
 
                 ${(!isSuitable && is2201) ? `
-                    <div class="p-2.5 rounded-xl bg-rose-50/70 border border-rose-200 space-y-1.5">
-                        <label class="block text-[11px] font-bold text-rose-900">TS HD 60364 Kusur / Risk Sınıfı (PDF Sonuç Cümlesi)</label>
+                    <div class="p-2 rounded-lg bg-rose-50/50 border border-rose-200/80 space-y-1.5">
+                        <label class="block text-[11px] font-semibold text-rose-900">TS HD 60364 Kusur Sınıfı</label>
                         <div class="grid grid-cols-3 gap-1.5">
                             ${[
-                                { code: 'C1', title: 'C1 • Tehlike Mevcut', sub: 'Derhal düzeltilmeli' },
-                                { code: 'C2', title: 'C2 • Potansiyel Tehlike', sub: 'Acil düzeltilmeli' },
-                                { code: 'C3', title: 'C3 • İyileştirme', sub: 'İyileştirme önerilir' }
+                                { code: 'C1', title: 'C1 · Tehlike', sub: 'Derhal düzeltilmeli' },
+                                { code: 'C2', title: 'C2 · Acil', sub: 'Potansiyel tehlike' },
+                                { code: 'C3', title: 'C3 · Öneri', sub: 'İyileştirme önerilir' }
                             ].map(g => {
                                 const isSel = grade === g.code;
                                 return `
                                     <button type="button"
                                         onclick="AppState.currentFormData.defectGrade='${g.code}'; triggerAutoSave(); paintInspectionEditorUI();"
-                                        class="p-2 rounded-lg border text-left transition-all active:scale-95 ${
+                                        class="p-2 rounded-lg border text-left transition active:scale-95 ${
                                             isSel
-                                                ? 'border-rose-600 bg-rose-600 text-white shadow-2xs'
-                                                : 'border-rose-200 bg-white text-slate-700 hover:bg-rose-50'
+                                                ? 'border-rose-600 bg-rose-600 text-white'
+                                                : 'border-slate-200 bg-white text-slate-700 hover:bg-rose-50'
                                         }">
-                                        <div class="font-black text-[11px] leading-tight">${g.title}</div>
+                                        <div class="font-bold text-[11px] leading-tight">${g.title}</div>
                                         <div class="text-[10px] ${isSel ? 'text-rose-100' : 'text-slate-400'} mt-0.5">${g.sub}</div>
                                     </button>
                                 `;
@@ -663,47 +655,45 @@ function renderEvaluationAndFooterSection() {
                     </div>
                 ` : ''}
 
-                <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-[11px] text-slate-600">
+                <div class="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-[11px] text-slate-600">
                     <div class="flex flex-wrap items-center gap-x-3 gap-y-0.5">
-                        <span><i class="fa-regular fa-calendar-check text-sky-600 mr-1"></i>Kontrol Tarihi: <strong class="text-slate-800">${escapeHtml(rptDateDisp)}</strong></span>
-                        <span><i class="fa-solid fa-calendar-plus text-emerald-600 mr-1"></i>Sonraki Kontrol: <strong class="text-slate-800">${escapeHtml(nextDateDisp)}</strong></span>
+                        <span>Kontrol: <strong class="text-slate-800 font-mono">${escapeHtml(rptDateDisp)}</strong></span>
+                        <span>Sonraki: <strong class="text-slate-800 font-mono">${escapeHtml(nextDateDisp)}</strong></span>
                     </div>
                     <button type="button"
-                        onclick="AppState.activeEditorSection=0; AppState.activeSpecTab=0; AppState.activeGenTab=0; paintInspectionEditorUI(); window.scrollTo({top:0,behavior:'smooth'});"
-                        class="text-sky-600 hover:underline font-bold shrink-0 ml-2">
-                        1. Adımda Düzenle
+                        onclick="AppState.activeAreaIndex=0; AppState.activeEditorSection=0; AppState.activeSpecTab=0; AppState.activeGenTab=0; paintInspectionEditorUI(); document.getElementById('pageContent')?.scrollTo({top:0,behavior:'smooth'});"
+                        class="text-slate-700 hover:text-slate-900 underline font-semibold shrink-0 ml-2">
+                        Düzenle
                     </button>
                 </div>
 
             </div>
 
-
-
             <!-- DYNAMIC COLOR CONCLUDING SENTENCE -->
 
-            <div id="editorConcludingSentence" class="p-3 rounded-xl ${bannerCls} font-bold text-xs leading-relaxed transition-all">
+            <div id="editorConcludingSentence" class="p-2.5 rounded-lg border ${isSuitable ? 'bg-emerald-50/70 border-emerald-300 text-emerald-900' : 'bg-rose-50/70 border-rose-300 text-rose-900'} font-medium text-[11px] leading-relaxed">
 
                 ${concludingSentence}
 
             </div>
 
-
-
             <div class="pt-2 border-t border-slate-100 flex items-center justify-end gap-2">
 
-                <button onclick="saveCurrentInspection(true)" class="px-4 py-2.5 bg-sky-600 text-white font-bold text-xs rounded-xl shadow-2xs">
+                <button onclick="saveCurrentInspection(true)" class="h-9 px-4 bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 font-semibold text-xs rounded-lg transition">
 
                     Kaydet
 
                 </button>
 
-                <button onclick="printOfficialReport()" class="px-4 py-2.5 bg-slate-900 text-amber-400 font-black text-xs rounded-xl flex items-center gap-1.5 shadow-2xs">
+                <button onclick="printOfficialReport()" class="h-9 px-4 bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs rounded-lg flex items-center gap-1.5 transition">
 
-                    <i class="fa-solid fa-file-pdf"></i>
+                    <i class="fa-regular fa-file-pdf text-rose-400"></i>
 
                     <span>A4 PDF Çıktı Al</span>
 
                 </button>
+
+            </div>
 
             </div>
 

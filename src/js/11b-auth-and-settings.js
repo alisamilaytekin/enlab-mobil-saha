@@ -465,11 +465,11 @@ function updateHeaderUserWidget() {
 
             <button onclick="navigateTo('${isSettings ? 'home' : 'settings'}')"
 
-                class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-200 border border-slate-700 text-xs font-bold flex items-center gap-1.5 transition cursor-pointer"
+                class="h-7 px-2.5 rounded-lg bg-slate-100 hover:bg-slate-200/80 active:scale-95 text-slate-700 border border-slate-200/80 text-[11px] font-semibold flex items-center gap-1.5 transition cursor-pointer"
 
                 title="${isSettings ? 'Ana Sayfaya Dön' : 'Uygulama, Şirket ve Rapor Ayarları'}">
 
-                <i class="fa-solid ${isSettings ? 'fa-arrow-left text-sky-400' : 'fa-gear text-amber-400'}"></i>
+                <i class="fa-solid ${isSettings ? 'fa-arrow-left text-slate-600' : 'fa-gear text-slate-500'} text-[11px]"></i>
 
                 <span>${isSettings ? 'Geri' : 'Ayarlar'}</span>
 
@@ -481,9 +481,9 @@ function updateHeaderUserWidget() {
 
         el.innerHTML = `
 
-            <button onclick="renderAuthScreen('login')" class="px-2 py-1 rounded-lg bg-sky-600 text-[11px] hover:bg-sky-500 active:scale-95 text-white text-xs font-bold flex items-center gap-1 transition">
+            <button onclick="renderAuthScreen('login')" class="h-7 px-2.5 rounded-lg bg-slate-900 hover:bg-slate-800 active:scale-95 text-white text-[11px] font-semibold flex items-center gap-1 transition">
 
-                <i class="fa-solid fa-right-to-bracket"></i>
+                <i class="fa-solid fa-right-to-bracket text-[10px]"></i>
 
                 <span>Giriş</span>
 

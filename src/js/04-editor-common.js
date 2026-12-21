@@ -207,15 +207,15 @@ function paintInspectionEditorUI() {
 
     container.innerHTML = `
 
-        <div class="max-w-2xl mx-auto space-y-3 pb-8">
+        <div class="max-w-2xl mx-auto space-y-2.5 pb-8">
 
-            <!-- SWISS PRECISION EDITOR HEADER (NO NESTED BOXES, 36-40PX TOUCH FLOOR) -->
+            <!-- COMPACT MINIMAL EDITOR HEADER -->
 
-            <div class="card-craft-white p-3 space-y-2.5">
+            <div class="bg-white rounded-xl border border-slate-200 p-2.5 space-y-2">
 
                 <div class="flex items-center justify-between gap-2">
 
-                    <button onclick="if(typeof flushPendingAutoSave==='function') flushPendingAutoSave(); navigateTo('work-order-details', {id: '${insp.work_order_id || 43129}'})" class="h-9 px-3 bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 font-bold text-xs rounded-xl shrink-0 transition border border-slate-200 flex items-center gap-1.5">
+                    <button onclick="if(typeof flushPendingAutoSave==='function') flushPendingAutoSave(); navigateTo('work-order-details', {id: '${insp.work_order_id || 43129}'})" class="h-8 px-2.5 bg-slate-100 hover:bg-slate-200/80 active:scale-95 text-slate-700 font-semibold text-xs rounded-lg shrink-0 transition flex items-center gap-1.5">
 
                         <i class="fa-solid fa-arrow-left text-[11px]"></i>
                         <span>Geri</span>
@@ -224,23 +224,23 @@ function paintInspectionEditorUI() {
 
                     <div class="flex items-center gap-1.5 shrink-0">
 
-                        <button onclick="document.getElementById('editorNotebookDrawer')?.classList.toggle('hidden')" class="h-9 px-2.5 bg-amber-50 hover:bg-amber-100 active:scale-95 text-amber-900 font-bold text-xs rounded-xl border border-amber-200 transition flex items-center gap-1" title="Saha Notları">
+                        <button onclick="document.getElementById('editorNotebookDrawer')?.classList.toggle('hidden')" class="h-8 px-2.5 bg-white hover:bg-slate-50 active:scale-95 text-slate-600 font-semibold text-xs rounded-lg border border-slate-200 transition flex items-center gap-1" title="Saha Notları">
 
-                            <i class="fa-solid fa-note-sticky text-amber-600"></i>
+                            <i class="fa-regular fa-note-sticky text-slate-500"></i>
                             <span class="hidden sm:inline">Notlar</span>
 
                         </button>
 
-                        <button onclick="saveCurrentInspection(true)" class="h-9 px-3.5 btn-craft-primary active:scale-95 text-white font-bold text-xs rounded-xl transition flex items-center gap-1.5">
+                        <button onclick="saveCurrentInspection(true)" class="h-8 px-3 bg-white hover:bg-slate-50 active:scale-95 text-slate-800 border border-slate-300 font-semibold text-xs rounded-lg transition flex items-center gap-1.5">
 
-                            <i class="fa-solid fa-floppy-disk"></i>
+                            <i class="fa-regular fa-floppy-disk text-slate-600"></i>
                             <span>Kaydet</span>
 
                         </button>
 
-                        <button onclick="printOfficialReport()" class="h-9 px-3.5 btn-craft-dark active:scale-95 text-amber-400 font-bold text-xs rounded-xl flex items-center gap-1.5 transition">
+                        <button onclick="printOfficialReport()" class="h-8 px-3 bg-slate-900 hover:bg-slate-800 active:scale-95 text-white font-semibold text-xs rounded-lg flex items-center gap-1.5 transition">
 
-                            <i class="fa-solid fa-file-pdf"></i>
+                            <i class="fa-regular fa-file-pdf text-rose-400"></i>
                             <span>PDF</span>
 
                         </button>
@@ -249,36 +249,25 @@ function paintInspectionEditorUI() {
 
                 </div>
 
-
-
                 <div class="pt-2 border-t border-slate-100 space-y-1.5">
 
-                    <div class="flex items-center justify-between gap-2 text-xs">
+                    <div class="flex items-center justify-between gap-2 text-[11px]">
 
-                        <div class="min-w-0 flex-1 flex items-center gap-1.5">
+                        <div class="min-w-0 flex-1 flex items-center gap-1.5 text-slate-600">
 
-                            <i class="fa-solid fa-building text-slate-400 text-[11px] shrink-0"></i>
-
-                            <span class="font-bold text-slate-700 truncate">${escapeHtml(insp.customer_name || 'Firma')}</span>
+                            <span class="font-semibold text-slate-800 truncate">${escapeHtml(insp.customer_name || 'Firma')}</span>
 
                         </div>
 
-                        <span class="px-2 py-0.5 bg-slate-100 border border-slate-200/80 text-slate-600 font-semibold text-[11px] rounded-md shrink-0">
+                        <span class="px-2 py-0.5 bg-slate-100 text-slate-600 font-medium text-[10px] rounded shrink-0">
                             ${getCleanTemplateTypeLabel(insp.template_id, insp.template_code)}
                         </span>
 
                     </div>
 
-                    <!-- TEMİZ EKİPMAN / PANO ADI GİRİŞİ -->
                     <div class="flex items-center gap-2">
 
-                        <label class="text-xs font-bold text-slate-700 shrink-0 flex items-center gap-1.5">
-
-                            <i class="fa-solid fa-bolt text-amber-500 text-xs"></i>
-
-                            <span>Pano / Ekipman:</span>
-
-                        </label>
+                        <label class="text-[11px] font-semibold text-slate-600 shrink-0">Pano / Ekipman</label>
 
                         <input type="text"
 
@@ -288,7 +277,7 @@ function paintInspectionEditorUI() {
 
                             oninput="updateInspectionName(this.value)"
 
-                            class="flex-1 min-w-0 h-9 bg-slate-50 border border-slate-300 rounded-xl px-3 text-xs font-bold text-slate-900 focus:bg-white focus:outline-none">
+                            class="flex-1 min-w-0 h-8 bg-slate-50 border border-slate-200 rounded-lg px-2.5 text-xs font-semibold text-slate-900 focus:bg-white focus:border-slate-400 focus:outline-none">
 
                     </div>
 
@@ -667,179 +656,144 @@ function renderSharedCompanyInfoSection() {
 
         <div class="bg-white rounded-xl border border-slate-200 overflow-hidden">
 
-            <div class="px-3.5 py-2.5 bg-slate-800 text-white font-bold text-xs flex items-center justify-between gap-2">
+            <div class="px-3 py-2 bg-slate-50 border-b border-slate-200 text-slate-900 font-bold text-xs flex items-center justify-between gap-2">
 
                 <span>1. Firma ve Rapor Bilgileri</span>
 
                 <div class="flex items-center gap-2">
-                    <span class="text-[11px] text-slate-300 font-mono hidden sm:inline">${escapeHtml(ci.reportNo || insp.report_no || '')}</span>
-                    ${hasFirmData ? `
+                    <span class="text-[11px] text-slate-400 font-mono hidden sm:inline">${escapeHtml(ci.reportNo || insp.report_no || '')}</span>
+                    ${hasFirmData && showFirmInputs ? `
                         <button type="button" onclick="toggleCompanyDetailsEdit()"
-                            class="px-2 py-0.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-100 text-[11px] font-bold flex items-center gap-1 transition">
-                            <i class="fa-solid ${showFirmInputs ? 'fa-chevron-up' : 'fa-pen'} text-[10px] text-sky-400"></i>
-                            <span>${showFirmInputs ? 'Firma Bilgilerini Gizle' : 'Firma Bilgilerini Düzenle'}</span>
+                            class="h-6 px-2 rounded-md bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-[10px] font-semibold flex items-center gap-1 transition">
+                            <i class="fa-solid fa-chevron-up text-[9px]"></i>
+                            <span>Gizle</span>
                         </button>
                     ` : ''}
                 </div>
 
             </div>
 
-            <div class="p-3.5 space-y-2.5 text-xs">
+            <div class="p-3 space-y-2.5 text-xs">
 
                 ${hasFirmData && !showFirmInputs ? `
-                    <!-- SADE FİRMA ÖZET KARTI (Kafa karıştıran 5 mükerrer kutu yerine tek satır özet) -->
-                    <div onclick="toggleCompanyDetailsEdit()" class="p-2.5 rounded-xl bg-slate-50 hover:bg-slate-100/80 border border-slate-200 cursor-pointer flex items-center justify-between gap-2 transition">
+                    <!-- SADE FİRMA ÖZET SATIRI -->
+                    <div onclick="toggleCompanyDetailsEdit()" class="p-2 rounded-lg bg-slate-50/80 hover:bg-slate-100/80 border border-slate-200/80 cursor-pointer flex items-center justify-between gap-2 transition">
                         <div class="min-w-0 flex-1 space-y-0.5">
-                            <div class="font-bold text-slate-900 truncate flex items-center gap-1.5">
-                                <i class="fa-solid fa-building text-sky-600 text-[11px]"></i>
+                            <div class="font-semibold text-slate-900 truncate flex items-center gap-1.5">
                                 <span>${escapeHtml(ci.firmName)}</span>
-                                ${ci.address ? `<span class="text-slate-400 font-normal">·</span><span class="text-slate-600 font-medium truncate">${escapeHtml(ci.address)}</span>` : ''}
+                                ${ci.address ? `<span class="text-slate-300 font-normal">·</span><span class="text-slate-500 font-normal truncate">${escapeHtml(ci.address)}</span>` : ''}
                             </div>
                             <div class="text-[10px] text-slate-500 flex items-center gap-2 flex-wrap font-mono">
-                                ${ci.isgKatipNo ? `<span>İSG-KATİP: <strong>${escapeHtml(ci.isgKatipNo)}</strong></span>` : ''}
-                                ${ci.sgkSicilNo ? `<span>SGK: <strong>${escapeHtml(ci.sgkSicilNo)}</strong></span>` : ''}
-                                ${ci.contactEmail ? `<span><i class="fa-regular fa-envelope mr-0.5"></i>${escapeHtml(ci.contactEmail)}</span>` : ''}
+                                ${ci.isgKatipNo ? `<span>İSG: <strong class="text-slate-700">${escapeHtml(ci.isgKatipNo)}</strong></span>` : ''}
+                                ${ci.sgkSicilNo ? `<span>SGK: <strong class="text-slate-700">${escapeHtml(ci.sgkSicilNo)}</strong></span>` : ''}
+                                ${ci.contactEmail ? `<span>${escapeHtml(ci.contactEmail)}</span>` : ''}
                             </div>
                         </div>
-                        <span class="px-2 py-1 rounded-lg bg-white border border-slate-200 text-slate-600 font-bold text-[10px] shrink-0">Düzenle ▾</span>
+                        <span class="px-2 py-1 rounded-md bg-white border border-slate-200 text-slate-600 font-semibold text-[10px] shrink-0">Düzenle</span>
                     </div>
                 ` : `
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 p-2.5 rounded-xl bg-slate-50/70 border border-slate-200">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 p-2.5 rounded-lg bg-slate-50/70 border border-slate-200">
                         <div class="sm:col-span-2">
-                            <label class="block font-bold text-slate-700 mb-1">Firma Adı</label>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-0.5">Firma Adı</label>
                             <input type="text" value="${escapeHtml(ci.firmName || '')}" placeholder=""
                                 oninput="AppState.currentFormData.companyInfo.firmName=this.value; triggerAutoSave();"
-                                class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 font-semibold bg-white">
+                                class="w-full h-8 border border-slate-200 rounded-lg px-2.5 font-semibold bg-white focus:border-slate-400 focus:outline-none">
                         </div>
 
                         <div class="sm:col-span-2">
-                            <label class="block font-bold text-slate-700 mb-1">Periyodik Kontrol Adresi</label>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-0.5">Periyodik Kontrol Adresi</label>
                             <input type="text" value="${escapeHtml(ci.address || '')}" placeholder=""
                                 oninput="AppState.currentFormData.companyInfo.address=this.value; triggerAutoSave();"
-                                class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white">
+                                class="w-full h-8 border border-slate-200 rounded-lg px-2.5 bg-white focus:border-slate-400 focus:outline-none">
                         </div>
 
                         <div>
-                            <label class="block font-bold text-slate-700 mb-1">İSG-KATİP Sözleşme ID</label>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-0.5">İSG-KATİP Sözleşme ID</label>
                             <input type="text" value="${escapeHtml(ci.isgKatipNo || '')}" placeholder=""
                                 oninput="AppState.currentFormData.companyInfo.isgKatipNo=this.value; triggerAutoSave();"
-                                class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white">
+                                class="w-full h-8 border border-slate-200 rounded-lg px-2.5 bg-white font-mono focus:border-slate-400 focus:outline-none">
                         </div>
 
                         <div>
-                            <label class="block font-bold text-slate-700 mb-1">SGK Sicil No</label>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-0.5">SGK Sicil No</label>
                             <input type="text" value="${escapeHtml(ci.sgkSicilNo || '')}" placeholder=""
                                 oninput="AppState.currentFormData.companyInfo.sgkSicilNo=this.value; triggerAutoSave();"
-                                class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white">
+                                class="w-full h-8 border border-slate-200 rounded-lg px-2.5 bg-white font-mono focus:border-slate-400 focus:outline-none">
                         </div>
 
                         <div class="sm:col-span-2">
-                            <label class="block font-bold text-slate-700 mb-1"><i class="fa-solid fa-envelope text-sky-600 mr-1"></i>Yetkili E-posta Adresi</label>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-0.5">Yetkili E-posta Adresi</label>
                             <input type="email" value="${escapeHtml(ci.contactEmail || '')}" placeholder="yetkili@firma.com"
                                 oninput="AppState.currentFormData.companyInfo.contactEmail=this.value; AppState.currentInspection.contact_email=this.value; if(AppState.currentInspection.work_order_id && typeof saveWorkOrderEmailRealtime==='function'){saveWorkOrderEmailRealtime(AppState.currentInspection.work_order_id, this.value);} triggerAutoSave();"
-                                class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white">
+                                class="w-full h-8 border border-slate-200 rounded-lg px-2.5 bg-white focus:border-slate-400 focus:outline-none">
                         </div>
                     </div>
                 `}
 
-                <div class="grid grid-cols-2 gap-2.5">
+                <div class="grid grid-cols-2 gap-2">
                     <div>
-                        <label class="block font-bold text-slate-700 mb-1">Seri No / Pano Kodu</label>
+                        <label class="block text-[11px] font-semibold text-slate-600 mb-0.5">Seri No / Pano Kodu</label>
                         <input type="text" value="${escapeHtml(ci.serialCode || '')}" placeholder="Örn: ADP-01"
                             oninput="AppState.currentFormData.companyInfo.serialCode=this.value; AppState.currentInspection.serial_no=this.value; triggerAutoSave();"
-                            class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white">
+                            class="w-full h-8 border border-slate-200 rounded-lg px-2.5 bg-white focus:border-slate-400 focus:outline-none">
                     </div>
 
                     <div>
-                        <label class="block font-bold text-slate-700 mb-1">Rapor No</label>
+                        <label class="block text-[11px] font-semibold text-slate-600 mb-0.5">Rapor No</label>
                         <input type="text" value="${escapeHtml(ci.reportNo || insp.report_no || '')}" placeholder=""
                             oninput="AppState.currentFormData.companyInfo.reportNo=this.value; AppState.currentInspection.report_no=this.value; triggerAutoSave();"
-                            class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 font-mono bg-white">
+                            class="w-full h-8 border border-slate-200 rounded-lg px-2.5 font-mono bg-white focus:border-slate-400 focus:outline-none">
                     </div>
                 </div>
 
-                <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
-
-                    <div class="flex items-center justify-between gap-2 flex-wrap">
-
-                        <span class="font-bold text-slate-800 text-xs flex items-center gap-1.5">
-
-                            <i class="fa-solid fa-clock text-sky-600"></i>
-
-                            <span>Kontrol Tarih &amp; Saati</span>
-
-                        </span>
-
-                        <span id="editorStartEndPreview" class="text-[11px] font-mono font-semibold text-sky-800 bg-white px-2 py-0.5 rounded border border-slate-200">${escapeHtml(ci.startEndTime || '-')}</span>
-
-                    </div>
+                <div class="pt-2 border-t border-slate-100 space-y-2">
 
                     <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
 
                         <div>
-
-                            <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Başlangıç Tarihi</label>
-
+                            <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Başlangıç Tarihi</label>
                             <input type="date" id="editorStartDateInput" value="${escapeHtml(toIsoDate(ci.controlStartDate || insp.inspection_date) || getLocalTodayIso())}"
-
                                 onchange="updateReportDateTimeField('startDate', this.value)"
-
-                                class="w-full border border-slate-300 rounded-lg px-2 py-1.5 text-xs font-semibold bg-white">
-
+                                class="w-full h-8 border border-slate-200 rounded-lg px-2 text-xs font-medium bg-white font-mono">
                         </div>
 
                         <div>
-
-                            <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Başlangıç Saati</label>
-
+                            <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Başlangıç Saati</label>
                             <input type="time" id="editorStartTimeInput" value="${escapeHtml(ci.controlStartTime || '')}"
-
                                 onchange="updateReportDateTimeField('startTime', this.value)"
-
-                                class="w-full border border-slate-300 rounded-lg px-2 py-1.5 text-xs font-semibold bg-white">
-
+                                class="w-full h-8 border border-slate-200 rounded-lg px-2 text-xs font-medium bg-white font-mono">
                         </div>
 
                         <div>
-
-                            <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Bitiş Tarihi</label>
-
+                            <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Bitiş Tarihi</label>
                             <input type="date" id="editorEndDateInput" value="${escapeHtml(toIsoDate(ci.controlEndDate || ci.controlStartDate || insp.inspection_date) || getLocalTodayIso())}"
-
                                 onchange="updateReportDateTimeField('endDate', this.value)"
-
-                                class="w-full border border-slate-300 rounded-lg px-2 py-1.5 text-xs font-semibold bg-white">
-
+                                class="w-full h-8 border border-slate-200 rounded-lg px-2 text-xs font-medium bg-white font-mono">
                         </div>
 
                         <div>
-
-                            <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Bitiş Saati</label>
-
+                            <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Bitiş Saati</label>
                             <input type="time" id="editorEndTimeInput" value="${escapeHtml(ci.controlEndTime || '')}"
-
                                 onchange="updateReportDateTimeField('endTime', this.value)"
-
-                                class="w-full border border-slate-300 rounded-lg px-2 py-1.5 text-xs font-semibold bg-white">
-
+                                class="w-full h-8 border border-slate-200 rounded-lg px-2 text-xs font-medium bg-white font-mono">
                         </div>
 
                     </div>
 
-                    <div class="flex items-center justify-between gap-2 pt-1 border-t border-slate-200/70 flex-wrap">
+                    <div class="flex items-center justify-between gap-2 flex-wrap">
                         <div class="flex items-center gap-1 flex-wrap">
-                            <span class="text-[10px] font-bold text-slate-500 mr-0.5">Hızlı Bitiş:</span>
-                            <button type="button" onclick="setReportEndTimeOffset(20)" class="px-2 py-1 rounded-md text-[10px] font-bold border transition ${ci.selectedEndOffset === 20 ? 'bg-emerald-600 text-white border-emerald-600 shadow-2xs' : 'bg-white hover:bg-emerald-50 text-slate-700 border-slate-300'}">${ci.selectedEndOffset === 20 ? '✓ ' : ''}+20 dk</button>
-                            <button type="button" onclick="setReportEndTimeOffset(30)" class="px-2 py-1 rounded-md text-[10px] font-bold border transition ${ci.selectedEndOffset === 30 ? 'bg-emerald-600 text-white border-emerald-600 shadow-2xs' : 'bg-white hover:bg-emerald-50 text-slate-700 border-slate-300'}">${ci.selectedEndOffset === 30 ? '✓ ' : ''}+30 dk</button>
-                            <button type="button" onclick="setReportEndTimeOffset(60)" class="px-2 py-1 rounded-md text-[10px] font-bold border transition ${ci.selectedEndOffset === 60 ? 'bg-emerald-600 text-white border-emerald-600 shadow-2xs' : 'bg-white hover:bg-emerald-50 text-slate-700 border-slate-300'}">${ci.selectedEndOffset === 60 ? '✓ ' : ''}+1 Saat</button>
-                            <button type="button" onclick="setReportEndTimeNow()" class="px-2 py-1 rounded-md text-[10px] font-bold border transition ${ci.selectedEndOffset === 'now' ? 'bg-emerald-600 text-white border-emerald-600 shadow-2xs' : 'bg-sky-100 hover:bg-sky-200 text-sky-800 border-sky-200'}">${ci.selectedEndOffset === 'now' ? '✓ ' : ''}Şimdi</button>
+                            <span class="text-[10px] font-medium text-slate-400 mr-0.5">Bitiş:</span>
+                            <button type="button" onclick="setReportEndTimeOffset(20)" class="h-6 px-2 rounded text-[10px] font-semibold border transition ${ci.selectedEndOffset === 20 ? 'bg-slate-900 text-white border-slate-900' : 'bg-white hover:bg-slate-50 text-slate-600 border-slate-200'}">+20dk</button>
+                            <button type="button" onclick="setReportEndTimeOffset(30)" class="h-6 px-2 rounded text-[10px] font-semibold border transition ${ci.selectedEndOffset === 30 ? 'bg-slate-900 text-white border-slate-900' : 'bg-white hover:bg-slate-50 text-slate-600 border-slate-200'}">+30dk</button>
+                            <button type="button" onclick="setReportEndTimeOffset(60)" class="h-6 px-2 rounded text-[10px] font-semibold border transition ${ci.selectedEndOffset === 60 ? 'bg-slate-900 text-white border-slate-900' : 'bg-white hover:bg-slate-50 text-slate-600 border-slate-200'}">+1s</button>
+                            <button type="button" onclick="setReportEndTimeNow()" class="h-6 px-2 rounded text-[10px] font-semibold border transition ${ci.selectedEndOffset === 'now' ? 'bg-slate-900 text-white border-slate-900' : 'bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-200'}">Şimdi</button>
                         </div>
 
                         <div class="flex items-center gap-1.5">
-                            <label class="text-[10px] font-bold text-slate-600">Sonraki Kontrol:</label>
+                            <label class="text-[10px] font-medium text-slate-500">Sonraki:</label>
                             <input type="date" id="editorQuickNextDateInput" value="${escapeHtml(toIsoDate(AppState.currentFormData.nextInspectionDate || ci.nextControlDate) || '')}"
                                 onchange="updateReportNextDateManual(this.value)"
-                                class="border border-slate-300 rounded-lg px-2 py-1 text-[11px] font-semibold bg-white">
+                                class="h-7 border border-slate-200 rounded-md px-2 text-[11px] font-medium bg-white font-mono">
                         </div>
                     </div>
 
@@ -1096,40 +1050,36 @@ function renderSharedMeasuringDevicesSection(title = 'Ölçüm Aletleri Bilgiler
 
         <div class="bg-white rounded-xl border border-slate-200 overflow-hidden">
 
-            <div class="px-3.5 py-2.5 bg-slate-800 text-white font-bold text-xs flex items-center justify-between gap-2 flex-wrap">
+            <div class="px-3 py-2 bg-slate-50 border-b border-slate-200 text-slate-900 font-bold text-xs flex items-center justify-between gap-2 flex-wrap">
 
                 <span>${title} (${devices.length})</span>
 
-                <div class="flex items-center gap-1.5 flex-wrap">
+                <div class="flex items-center gap-1 flex-wrap">
                     ${hasCatalogUi ? `
                         <button type="button" onclick="syncSettingsDevicesToCurrentReportPrompt()"
-                            class="px-2 py-1 bg-amber-400 hover:bg-amber-300 active:scale-95 text-slate-950 font-bold rounded-lg text-[11px] flex items-center gap-1 shadow-2xs transition"
+                            class="h-7 px-2 bg-white hover:bg-slate-100 active:scale-95 text-slate-700 border border-slate-300 font-semibold rounded-lg text-[10px] flex items-center gap-1 transition"
                             title="Ayarlardaki üzerinizdeki cihazları bu rapora çek">
-                            <i class="fa-solid fa-arrows-rotate"></i>
-                            <span>Üzerimdekileri Çek</span>
+                            <i class="fa-solid fa-arrows-rotate text-slate-500"></i>
+                            <span>Üzerimdekiler</span>
                         </button>
                         <button type="button" onclick="openReportAddDeviceModal()"
-                            class="px-2 py-1 bg-sky-500 hover:bg-sky-400 active:scale-95 text-slate-950 font-bold rounded-lg text-[11px] flex items-center gap-1 shadow-2xs transition">
-                            <i class="fa-solid fa-list-check"></i>
-                            <span>${isLockedManaged ? 'Atanan Cihazlardan Ekle' : 'Havuzdan Ekle'}</span>
+                            class="h-7 px-2 bg-white hover:bg-slate-100 active:scale-95 text-slate-700 border border-slate-300 font-semibold rounded-lg text-[10px] flex items-center gap-1 transition">
+                            <i class="fa-solid fa-list-check text-slate-500"></i>
+                            <span>${isLockedManaged ? 'Atananlar' : 'Havuz'}</span>
                         </button>
                     ` : ''}
                     ${isLockedManaged ? '' : `
                         <button type="button" onclick="addManualMeasuringDeviceRow()"
-
-                            class="px-2 py-1 bg-emerald-500 hover:bg-emerald-600 active:scale-95 text-slate-950 font-bold rounded-lg text-[11px] flex items-center gap-1 shadow-2xs transition">
-
+                            class="h-7 px-2 bg-slate-900 hover:bg-slate-800 active:scale-95 text-white font-semibold rounded-lg text-[10px] flex items-center gap-1 transition">
                             <i class="fa-solid fa-plus"></i>
-
                             <span>Manuel</span>
-
                         </button>
                     `}
                 </div>
 
             </div>
 
-            <div class="p-3 space-y-2.5 text-xs">
+            <div class="p-2.5 space-y-2 text-xs">
 
                 ${cardsHtml}
 

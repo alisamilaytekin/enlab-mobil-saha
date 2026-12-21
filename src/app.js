@@ -8229,15 +8229,15 @@ function paintInspectionEditorUI() {
 
     container.innerHTML = `
 
-        <div class="max-w-2xl mx-auto space-y-3 pb-8">
+        <div class="max-w-2xl mx-auto space-y-2.5 pb-8">
 
-            <!-- SWISS PRECISION EDITOR HEADER (NO NESTED BOXES, 36-40PX TOUCH FLOOR) -->
+            <!-- COMPACT MINIMAL EDITOR HEADER -->
 
-            <div class="card-craft-white p-3 space-y-2.5">
+            <div class="bg-white rounded-xl border border-slate-200 p-2.5 space-y-2">
 
                 <div class="flex items-center justify-between gap-2">
 
-                    <button onclick="if(typeof flushPendingAutoSave==='function') flushPendingAutoSave(); navigateTo('work-order-details', {id: '${insp.work_order_id || 43129}'})" class="h-9 px-3 bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 font-bold text-xs rounded-xl shrink-0 transition border border-slate-200 flex items-center gap-1.5">
+                    <button onclick="if(typeof flushPendingAutoSave==='function') flushPendingAutoSave(); navigateTo('work-order-details', {id: '${insp.work_order_id || 43129}'})" class="h-8 px-2.5 bg-slate-100 hover:bg-slate-200/80 active:scale-95 text-slate-700 font-semibold text-xs rounded-lg shrink-0 transition flex items-center gap-1.5">
 
                         <i class="fa-solid fa-arrow-left text-[11px]"></i>
                         <span>Geri</span>
@@ -8246,23 +8246,23 @@ function paintInspectionEditorUI() {
 
                     <div class="flex items-center gap-1.5 shrink-0">
 
-                        <button onclick="document.getElementById('editorNotebookDrawer')?.classList.toggle('hidden')" class="h-9 px-2.5 bg-amber-50 hover:bg-amber-100 active:scale-95 text-amber-900 font-bold text-xs rounded-xl border border-amber-200 transition flex items-center gap-1" title="Saha Notları">
+                        <button onclick="document.getElementById('editorNotebookDrawer')?.classList.toggle('hidden')" class="h-8 px-2.5 bg-white hover:bg-slate-50 active:scale-95 text-slate-600 font-semibold text-xs rounded-lg border border-slate-200 transition flex items-center gap-1" title="Saha Notları">
 
-                            <i class="fa-solid fa-note-sticky text-amber-600"></i>
+                            <i class="fa-regular fa-note-sticky text-slate-500"></i>
                             <span class="hidden sm:inline">Notlar</span>
 
                         </button>
 
-                        <button onclick="saveCurrentInspection(true)" class="h-9 px-3.5 btn-craft-primary active:scale-95 text-white font-bold text-xs rounded-xl transition flex items-center gap-1.5">
+                        <button onclick="saveCurrentInspection(true)" class="h-8 px-3 bg-white hover:bg-slate-50 active:scale-95 text-slate-800 border border-slate-300 font-semibold text-xs rounded-lg transition flex items-center gap-1.5">
 
-                            <i class="fa-solid fa-floppy-disk"></i>
+                            <i class="fa-regular fa-floppy-disk text-slate-600"></i>
                             <span>Kaydet</span>
 
                         </button>
 
-                        <button onclick="printOfficialReport()" class="h-9 px-3.5 btn-craft-dark active:scale-95 text-amber-400 font-bold text-xs rounded-xl flex items-center gap-1.5 transition">
+                        <button onclick="printOfficialReport()" class="h-8 px-3 bg-slate-900 hover:bg-slate-800 active:scale-95 text-white font-semibold text-xs rounded-lg flex items-center gap-1.5 transition">
 
-                            <i class="fa-solid fa-file-pdf"></i>
+                            <i class="fa-regular fa-file-pdf text-rose-400"></i>
                             <span>PDF</span>
 
                         </button>
@@ -8271,36 +8271,25 @@ function paintInspectionEditorUI() {
 
                 </div>
 
-
-
                 <div class="pt-2 border-t border-slate-100 space-y-1.5">
 
-                    <div class="flex items-center justify-between gap-2 text-xs">
+                    <div class="flex items-center justify-between gap-2 text-[11px]">
 
-                        <div class="min-w-0 flex-1 flex items-center gap-1.5">
+                        <div class="min-w-0 flex-1 flex items-center gap-1.5 text-slate-600">
 
-                            <i class="fa-solid fa-building text-slate-400 text-[11px] shrink-0"></i>
-
-                            <span class="font-bold text-slate-700 truncate">${escapeHtml(insp.customer_name || 'Firma')}</span>
+                            <span class="font-semibold text-slate-800 truncate">${escapeHtml(insp.customer_name || 'Firma')}</span>
 
                         </div>
 
-                        <span class="px-2 py-0.5 bg-slate-100 border border-slate-200/80 text-slate-600 font-semibold text-[11px] rounded-md shrink-0">
+                        <span class="px-2 py-0.5 bg-slate-100 text-slate-600 font-medium text-[10px] rounded shrink-0">
                             ${getCleanTemplateTypeLabel(insp.template_id, insp.template_code)}
                         </span>
 
                     </div>
 
-                    <!-- TEMİZ EKİPMAN / PANO ADI GİRİŞİ -->
                     <div class="flex items-center gap-2">
 
-                        <label class="text-xs font-bold text-slate-700 shrink-0 flex items-center gap-1.5">
-
-                            <i class="fa-solid fa-bolt text-amber-500 text-xs"></i>
-
-                            <span>Pano / Ekipman:</span>
-
-                        </label>
+                        <label class="text-[11px] font-semibold text-slate-600 shrink-0">Pano / Ekipman</label>
 
                         <input type="text"
 
@@ -8310,7 +8299,7 @@ function paintInspectionEditorUI() {
 
                             oninput="updateInspectionName(this.value)"
 
-                            class="flex-1 min-w-0 h-9 bg-slate-50 border border-slate-300 rounded-xl px-3 text-xs font-bold text-slate-900 focus:bg-white focus:outline-none">
+                            class="flex-1 min-w-0 h-8 bg-slate-50 border border-slate-200 rounded-lg px-2.5 text-xs font-semibold text-slate-900 focus:bg-white focus:border-slate-400 focus:outline-none">
 
                     </div>
 
@@ -8689,179 +8678,144 @@ function renderSharedCompanyInfoSection() {
 
         <div class="bg-white rounded-xl border border-slate-200 overflow-hidden">
 
-            <div class="px-3.5 py-2.5 bg-slate-800 text-white font-bold text-xs flex items-center justify-between gap-2">
+            <div class="px-3 py-2 bg-slate-50 border-b border-slate-200 text-slate-900 font-bold text-xs flex items-center justify-between gap-2">
 
                 <span>1. Firma ve Rapor Bilgileri</span>
 
                 <div class="flex items-center gap-2">
-                    <span class="text-[11px] text-slate-300 font-mono hidden sm:inline">${escapeHtml(ci.reportNo || insp.report_no || '')}</span>
-                    ${hasFirmData ? `
+                    <span class="text-[11px] text-slate-400 font-mono hidden sm:inline">${escapeHtml(ci.reportNo || insp.report_no || '')}</span>
+                    ${hasFirmData && showFirmInputs ? `
                         <button type="button" onclick="toggleCompanyDetailsEdit()"
-                            class="px-2 py-0.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-100 text-[11px] font-bold flex items-center gap-1 transition">
-                            <i class="fa-solid ${showFirmInputs ? 'fa-chevron-up' : 'fa-pen'} text-[10px] text-sky-400"></i>
-                            <span>${showFirmInputs ? 'Firma Bilgilerini Gizle' : 'Firma Bilgilerini Düzenle'}</span>
+                            class="h-6 px-2 rounded-md bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-[10px] font-semibold flex items-center gap-1 transition">
+                            <i class="fa-solid fa-chevron-up text-[9px]"></i>
+                            <span>Gizle</span>
                         </button>
                     ` : ''}
                 </div>
 
             </div>
 
-            <div class="p-3.5 space-y-2.5 text-xs">
+            <div class="p-3 space-y-2.5 text-xs">
 
                 ${hasFirmData && !showFirmInputs ? `
-                    <!-- SADE FİRMA ÖZET KARTI (Kafa karıştıran 5 mükerrer kutu yerine tek satır özet) -->
-                    <div onclick="toggleCompanyDetailsEdit()" class="p-2.5 rounded-xl bg-slate-50 hover:bg-slate-100/80 border border-slate-200 cursor-pointer flex items-center justify-between gap-2 transition">
+                    <!-- SADE FİRMA ÖZET SATIRI -->
+                    <div onclick="toggleCompanyDetailsEdit()" class="p-2 rounded-lg bg-slate-50/80 hover:bg-slate-100/80 border border-slate-200/80 cursor-pointer flex items-center justify-between gap-2 transition">
                         <div class="min-w-0 flex-1 space-y-0.5">
-                            <div class="font-bold text-slate-900 truncate flex items-center gap-1.5">
-                                <i class="fa-solid fa-building text-sky-600 text-[11px]"></i>
+                            <div class="font-semibold text-slate-900 truncate flex items-center gap-1.5">
                                 <span>${escapeHtml(ci.firmName)}</span>
-                                ${ci.address ? `<span class="text-slate-400 font-normal">·</span><span class="text-slate-600 font-medium truncate">${escapeHtml(ci.address)}</span>` : ''}
+                                ${ci.address ? `<span class="text-slate-300 font-normal">·</span><span class="text-slate-500 font-normal truncate">${escapeHtml(ci.address)}</span>` : ''}
                             </div>
                             <div class="text-[10px] text-slate-500 flex items-center gap-2 flex-wrap font-mono">
-                                ${ci.isgKatipNo ? `<span>İSG-KATİP: <strong>${escapeHtml(ci.isgKatipNo)}</strong></span>` : ''}
-                                ${ci.sgkSicilNo ? `<span>SGK: <strong>${escapeHtml(ci.sgkSicilNo)}</strong></span>` : ''}
-                                ${ci.contactEmail ? `<span><i class="fa-regular fa-envelope mr-0.5"></i>${escapeHtml(ci.contactEmail)}</span>` : ''}
+                                ${ci.isgKatipNo ? `<span>İSG: <strong class="text-slate-700">${escapeHtml(ci.isgKatipNo)}</strong></span>` : ''}
+                                ${ci.sgkSicilNo ? `<span>SGK: <strong class="text-slate-700">${escapeHtml(ci.sgkSicilNo)}</strong></span>` : ''}
+                                ${ci.contactEmail ? `<span>${escapeHtml(ci.contactEmail)}</span>` : ''}
                             </div>
                         </div>
-                        <span class="px-2 py-1 rounded-lg bg-white border border-slate-200 text-slate-600 font-bold text-[10px] shrink-0">Düzenle ▾</span>
+                        <span class="px-2 py-1 rounded-md bg-white border border-slate-200 text-slate-600 font-semibold text-[10px] shrink-0">Düzenle</span>
                     </div>
                 ` : `
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 p-2.5 rounded-xl bg-slate-50/70 border border-slate-200">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 p-2.5 rounded-lg bg-slate-50/70 border border-slate-200">
                         <div class="sm:col-span-2">
-                            <label class="block font-bold text-slate-700 mb-1">Firma Adı</label>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-0.5">Firma Adı</label>
                             <input type="text" value="${escapeHtml(ci.firmName || '')}" placeholder=""
                                 oninput="AppState.currentFormData.companyInfo.firmName=this.value; triggerAutoSave();"
-                                class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 font-semibold bg-white">
+                                class="w-full h-8 border border-slate-200 rounded-lg px-2.5 font-semibold bg-white focus:border-slate-400 focus:outline-none">
                         </div>
 
                         <div class="sm:col-span-2">
-                            <label class="block font-bold text-slate-700 mb-1">Periyodik Kontrol Adresi</label>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-0.5">Periyodik Kontrol Adresi</label>
                             <input type="text" value="${escapeHtml(ci.address || '')}" placeholder=""
                                 oninput="AppState.currentFormData.companyInfo.address=this.value; triggerAutoSave();"
-                                class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white">
+                                class="w-full h-8 border border-slate-200 rounded-lg px-2.5 bg-white focus:border-slate-400 focus:outline-none">
                         </div>
 
                         <div>
-                            <label class="block font-bold text-slate-700 mb-1">İSG-KATİP Sözleşme ID</label>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-0.5">İSG-KATİP Sözleşme ID</label>
                             <input type="text" value="${escapeHtml(ci.isgKatipNo || '')}" placeholder=""
                                 oninput="AppState.currentFormData.companyInfo.isgKatipNo=this.value; triggerAutoSave();"
-                                class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white">
+                                class="w-full h-8 border border-slate-200 rounded-lg px-2.5 bg-white font-mono focus:border-slate-400 focus:outline-none">
                         </div>
 
                         <div>
-                            <label class="block font-bold text-slate-700 mb-1">SGK Sicil No</label>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-0.5">SGK Sicil No</label>
                             <input type="text" value="${escapeHtml(ci.sgkSicilNo || '')}" placeholder=""
                                 oninput="AppState.currentFormData.companyInfo.sgkSicilNo=this.value; triggerAutoSave();"
-                                class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white">
+                                class="w-full h-8 border border-slate-200 rounded-lg px-2.5 bg-white font-mono focus:border-slate-400 focus:outline-none">
                         </div>
 
                         <div class="sm:col-span-2">
-                            <label class="block font-bold text-slate-700 mb-1"><i class="fa-solid fa-envelope text-sky-600 mr-1"></i>Yetkili E-posta Adresi</label>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-0.5">Yetkili E-posta Adresi</label>
                             <input type="email" value="${escapeHtml(ci.contactEmail || '')}" placeholder="yetkili@firma.com"
                                 oninput="AppState.currentFormData.companyInfo.contactEmail=this.value; AppState.currentInspection.contact_email=this.value; if(AppState.currentInspection.work_order_id && typeof saveWorkOrderEmailRealtime==='function'){saveWorkOrderEmailRealtime(AppState.currentInspection.work_order_id, this.value);} triggerAutoSave();"
-                                class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white">
+                                class="w-full h-8 border border-slate-200 rounded-lg px-2.5 bg-white focus:border-slate-400 focus:outline-none">
                         </div>
                     </div>
                 `}
 
-                <div class="grid grid-cols-2 gap-2.5">
+                <div class="grid grid-cols-2 gap-2">
                     <div>
-                        <label class="block font-bold text-slate-700 mb-1">Seri No / Pano Kodu</label>
+                        <label class="block text-[11px] font-semibold text-slate-600 mb-0.5">Seri No / Pano Kodu</label>
                         <input type="text" value="${escapeHtml(ci.serialCode || '')}" placeholder="Örn: ADP-01"
                             oninput="AppState.currentFormData.companyInfo.serialCode=this.value; AppState.currentInspection.serial_no=this.value; triggerAutoSave();"
-                            class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white">
+                            class="w-full h-8 border border-slate-200 rounded-lg px-2.5 bg-white focus:border-slate-400 focus:outline-none">
                     </div>
 
                     <div>
-                        <label class="block font-bold text-slate-700 mb-1">Rapor No</label>
+                        <label class="block text-[11px] font-semibold text-slate-600 mb-0.5">Rapor No</label>
                         <input type="text" value="${escapeHtml(ci.reportNo || insp.report_no || '')}" placeholder=""
                             oninput="AppState.currentFormData.companyInfo.reportNo=this.value; AppState.currentInspection.report_no=this.value; triggerAutoSave();"
-                            class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 font-mono bg-white">
+                            class="w-full h-8 border border-slate-200 rounded-lg px-2.5 font-mono bg-white focus:border-slate-400 focus:outline-none">
                     </div>
                 </div>
 
-                <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
-
-                    <div class="flex items-center justify-between gap-2 flex-wrap">
-
-                        <span class="font-bold text-slate-800 text-xs flex items-center gap-1.5">
-
-                            <i class="fa-solid fa-clock text-sky-600"></i>
-
-                            <span>Kontrol Tarih &amp; Saati</span>
-
-                        </span>
-
-                        <span id="editorStartEndPreview" class="text-[11px] font-mono font-semibold text-sky-800 bg-white px-2 py-0.5 rounded border border-slate-200">${escapeHtml(ci.startEndTime || '-')}</span>
-
-                    </div>
+                <div class="pt-2 border-t border-slate-100 space-y-2">
 
                     <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
 
                         <div>
-
-                            <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Başlangıç Tarihi</label>
-
+                            <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Başlangıç Tarihi</label>
                             <input type="date" id="editorStartDateInput" value="${escapeHtml(toIsoDate(ci.controlStartDate || insp.inspection_date) || getLocalTodayIso())}"
-
                                 onchange="updateReportDateTimeField('startDate', this.value)"
-
-                                class="w-full border border-slate-300 rounded-lg px-2 py-1.5 text-xs font-semibold bg-white">
-
+                                class="w-full h-8 border border-slate-200 rounded-lg px-2 text-xs font-medium bg-white font-mono">
                         </div>
 
                         <div>
-
-                            <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Başlangıç Saati</label>
-
+                            <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Başlangıç Saati</label>
                             <input type="time" id="editorStartTimeInput" value="${escapeHtml(ci.controlStartTime || '')}"
-
                                 onchange="updateReportDateTimeField('startTime', this.value)"
-
-                                class="w-full border border-slate-300 rounded-lg px-2 py-1.5 text-xs font-semibold bg-white">
-
+                                class="w-full h-8 border border-slate-200 rounded-lg px-2 text-xs font-medium bg-white font-mono">
                         </div>
 
                         <div>
-
-                            <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Bitiş Tarihi</label>
-
+                            <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Bitiş Tarihi</label>
                             <input type="date" id="editorEndDateInput" value="${escapeHtml(toIsoDate(ci.controlEndDate || ci.controlStartDate || insp.inspection_date) || getLocalTodayIso())}"
-
                                 onchange="updateReportDateTimeField('endDate', this.value)"
-
-                                class="w-full border border-slate-300 rounded-lg px-2 py-1.5 text-xs font-semibold bg-white">
-
+                                class="w-full h-8 border border-slate-200 rounded-lg px-2 text-xs font-medium bg-white font-mono">
                         </div>
 
                         <div>
-
-                            <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Bitiş Saati</label>
-
+                            <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Bitiş Saati</label>
                             <input type="time" id="editorEndTimeInput" value="${escapeHtml(ci.controlEndTime || '')}"
-
                                 onchange="updateReportDateTimeField('endTime', this.value)"
-
-                                class="w-full border border-slate-300 rounded-lg px-2 py-1.5 text-xs font-semibold bg-white">
-
+                                class="w-full h-8 border border-slate-200 rounded-lg px-2 text-xs font-medium bg-white font-mono">
                         </div>
 
                     </div>
 
-                    <div class="flex items-center justify-between gap-2 pt-1 border-t border-slate-200/70 flex-wrap">
+                    <div class="flex items-center justify-between gap-2 flex-wrap">
                         <div class="flex items-center gap-1 flex-wrap">
-                            <span class="text-[10px] font-bold text-slate-500 mr-0.5">Hızlı Bitiş:</span>
-                            <button type="button" onclick="setReportEndTimeOffset(20)" class="px-2 py-1 rounded-md text-[10px] font-bold border transition ${ci.selectedEndOffset === 20 ? 'bg-emerald-600 text-white border-emerald-600 shadow-2xs' : 'bg-white hover:bg-emerald-50 text-slate-700 border-slate-300'}">${ci.selectedEndOffset === 20 ? '✓ ' : ''}+20 dk</button>
-                            <button type="button" onclick="setReportEndTimeOffset(30)" class="px-2 py-1 rounded-md text-[10px] font-bold border transition ${ci.selectedEndOffset === 30 ? 'bg-emerald-600 text-white border-emerald-600 shadow-2xs' : 'bg-white hover:bg-emerald-50 text-slate-700 border-slate-300'}">${ci.selectedEndOffset === 30 ? '✓ ' : ''}+30 dk</button>
-                            <button type="button" onclick="setReportEndTimeOffset(60)" class="px-2 py-1 rounded-md text-[10px] font-bold border transition ${ci.selectedEndOffset === 60 ? 'bg-emerald-600 text-white border-emerald-600 shadow-2xs' : 'bg-white hover:bg-emerald-50 text-slate-700 border-slate-300'}">${ci.selectedEndOffset === 60 ? '✓ ' : ''}+1 Saat</button>
-                            <button type="button" onclick="setReportEndTimeNow()" class="px-2 py-1 rounded-md text-[10px] font-bold border transition ${ci.selectedEndOffset === 'now' ? 'bg-emerald-600 text-white border-emerald-600 shadow-2xs' : 'bg-sky-100 hover:bg-sky-200 text-sky-800 border-sky-200'}">${ci.selectedEndOffset === 'now' ? '✓ ' : ''}Şimdi</button>
+                            <span class="text-[10px] font-medium text-slate-400 mr-0.5">Bitiş:</span>
+                            <button type="button" onclick="setReportEndTimeOffset(20)" class="h-6 px-2 rounded text-[10px] font-semibold border transition ${ci.selectedEndOffset === 20 ? 'bg-slate-900 text-white border-slate-900' : 'bg-white hover:bg-slate-50 text-slate-600 border-slate-200'}">+20dk</button>
+                            <button type="button" onclick="setReportEndTimeOffset(30)" class="h-6 px-2 rounded text-[10px] font-semibold border transition ${ci.selectedEndOffset === 30 ? 'bg-slate-900 text-white border-slate-900' : 'bg-white hover:bg-slate-50 text-slate-600 border-slate-200'}">+30dk</button>
+                            <button type="button" onclick="setReportEndTimeOffset(60)" class="h-6 px-2 rounded text-[10px] font-semibold border transition ${ci.selectedEndOffset === 60 ? 'bg-slate-900 text-white border-slate-900' : 'bg-white hover:bg-slate-50 text-slate-600 border-slate-200'}">+1s</button>
+                            <button type="button" onclick="setReportEndTimeNow()" class="h-6 px-2 rounded text-[10px] font-semibold border transition ${ci.selectedEndOffset === 'now' ? 'bg-slate-900 text-white border-slate-900' : 'bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-200'}">Şimdi</button>
                         </div>
 
                         <div class="flex items-center gap-1.5">
-                            <label class="text-[10px] font-bold text-slate-600">Sonraki Kontrol:</label>
+                            <label class="text-[10px] font-medium text-slate-500">Sonraki:</label>
                             <input type="date" id="editorQuickNextDateInput" value="${escapeHtml(toIsoDate(AppState.currentFormData.nextInspectionDate || ci.nextControlDate) || '')}"
                                 onchange="updateReportNextDateManual(this.value)"
-                                class="border border-slate-300 rounded-lg px-2 py-1 text-[11px] font-semibold bg-white">
+                                class="h-7 border border-slate-200 rounded-md px-2 text-[11px] font-medium bg-white font-mono">
                         </div>
                     </div>
 
@@ -9118,40 +9072,36 @@ function renderSharedMeasuringDevicesSection(title = 'Ölçüm Aletleri Bilgiler
 
         <div class="bg-white rounded-xl border border-slate-200 overflow-hidden">
 
-            <div class="px-3.5 py-2.5 bg-slate-800 text-white font-bold text-xs flex items-center justify-between gap-2 flex-wrap">
+            <div class="px-3 py-2 bg-slate-50 border-b border-slate-200 text-slate-900 font-bold text-xs flex items-center justify-between gap-2 flex-wrap">
 
                 <span>${title} (${devices.length})</span>
 
-                <div class="flex items-center gap-1.5 flex-wrap">
+                <div class="flex items-center gap-1 flex-wrap">
                     ${hasCatalogUi ? `
                         <button type="button" onclick="syncSettingsDevicesToCurrentReportPrompt()"
-                            class="px-2 py-1 bg-amber-400 hover:bg-amber-300 active:scale-95 text-slate-950 font-bold rounded-lg text-[11px] flex items-center gap-1 shadow-2xs transition"
+                            class="h-7 px-2 bg-white hover:bg-slate-100 active:scale-95 text-slate-700 border border-slate-300 font-semibold rounded-lg text-[10px] flex items-center gap-1 transition"
                             title="Ayarlardaki üzerinizdeki cihazları bu rapora çek">
-                            <i class="fa-solid fa-arrows-rotate"></i>
-                            <span>Üzerimdekileri Çek</span>
+                            <i class="fa-solid fa-arrows-rotate text-slate-500"></i>
+                            <span>Üzerimdekiler</span>
                         </button>
                         <button type="button" onclick="openReportAddDeviceModal()"
-                            class="px-2 py-1 bg-sky-500 hover:bg-sky-400 active:scale-95 text-slate-950 font-bold rounded-lg text-[11px] flex items-center gap-1 shadow-2xs transition">
-                            <i class="fa-solid fa-list-check"></i>
-                            <span>${isLockedManaged ? 'Atanan Cihazlardan Ekle' : 'Havuzdan Ekle'}</span>
+                            class="h-7 px-2 bg-white hover:bg-slate-100 active:scale-95 text-slate-700 border border-slate-300 font-semibold rounded-lg text-[10px] flex items-center gap-1 transition">
+                            <i class="fa-solid fa-list-check text-slate-500"></i>
+                            <span>${isLockedManaged ? 'Atananlar' : 'Havuz'}</span>
                         </button>
                     ` : ''}
                     ${isLockedManaged ? '' : `
                         <button type="button" onclick="addManualMeasuringDeviceRow()"
-
-                            class="px-2 py-1 bg-emerald-500 hover:bg-emerald-600 active:scale-95 text-slate-950 font-bold rounded-lg text-[11px] flex items-center gap-1 shadow-2xs transition">
-
+                            class="h-7 px-2 bg-slate-900 hover:bg-slate-800 active:scale-95 text-white font-semibold rounded-lg text-[10px] flex items-center gap-1 transition">
                             <i class="fa-solid fa-plus"></i>
-
                             <span>Manuel</span>
-
                         </button>
                     `}
                 </div>
 
             </div>
 
-            <div class="p-3 space-y-2.5 text-xs">
+            <div class="p-2.5 space-y-2 text-xs">
 
                 ${cardsHtml}
 
@@ -10260,46 +10210,38 @@ function renderElectrical2201Editor() {
     const linyeCount = (fd.tableRows?.topic_3_3 || []).filter(r => r && Object.values(r).some(v => String(v || '').trim())).length;
     const photoCount = (fd.photos || []).length;
 
-    // 5 Net, Mantıksal Sıralı Adım + Tümü (Stitch 2-satır numaralı stepper)
+    // 5 Net, Kompakt Adım + Tümü
     const steps = [
-        { num: '01', label: '1. Genel & Cihaz', short: 'Genel', id: 0, icon: 'fa-building-circle-check' },
-        { num: '02', label: `2. Gözle Kontrol${visualDefectCount > 0 ? ` (${visualDefectCount}✕)` : ''}`, short: visualDefectCount > 0 ? `Gözle (${visualDefectCount})` : 'Gözle', id: 2, icon: 'fa-eye', hasDefect: visualDefectCount > 0 },
-        { num: '03', label: `3. Ölçüm & Test${linyeCount > 0 ? ` (${linyeCount})` : ''}`, short: linyeCount > 0 ? `Ölçüm (${linyeCount})` : 'Ölçüm', id: 3, icon: 'fa-bolt-lightning' },
-        { num: '04', label: `4. Fotoğraf (${photoCount})`, short: `Foto (${photoCount})`, id: 4, icon: 'fa-camera' },
-        { num: '05', label: '5. Kusur & Sonuç', short: 'Sonuç', id: 5, icon: 'fa-file-signature', isBad: fd.overallResult === 'UYGUN DEĞİL' }
+        { short: 'Genel', id: 0 },
+        { short: visualDefectCount > 0 ? `Gözle (${visualDefectCount})` : 'Gözle', id: 2, hasDefect: visualDefectCount > 0 },
+        { short: linyeCount > 0 ? `Ölçüm (${linyeCount})` : 'Ölçüm', id: 3 },
+        { short: `Foto (${photoCount})`, id: 4 },
+        { short: 'Sonuç', id: 5, isBad: fd.overallResult === 'UYGUN DEĞİL' }
     ];
 
-
-
     const tabsHtml = `
-        <div class="sticky top-0 z-20 bg-white/95 backdrop-blur-md p-2 rounded-2xl border border-slate-200 shadow-sm space-y-1.5">
-            <div class="grid grid-cols-5 gap-1">
+        <div class="sticky top-0 z-20 bg-white/95 backdrop-blur-sm p-1 rounded-xl border border-slate-200 flex items-center gap-1">
+            <div class="grid grid-cols-5 gap-1 flex-1 min-w-0">
                 ${steps.map(s => {
                     const isActive = activeIdx === s.id;
-                    const defectStyle = s.hasDefect && !isActive ? 'bg-rose-50 text-rose-700 border border-rose-200' : '';
-                    const badResultStyle = s.isBad && !isActive ? 'bg-rose-50 text-rose-800 border border-rose-200' : '';
+                    const alertStyle = (s.hasDefect || s.isBad) && !isActive ? 'text-rose-700 bg-rose-50/80 hover:bg-rose-100/70' : '';
                     return `
                         <button type="button" onclick="AppState.showAllAreas = false; AppState.activeAreaIndex = ${s.id}; paintInspectionEditorUI(); document.getElementById('pageContent')?.scrollTo({top: 0, behavior: 'smooth'});"
-                            class="min-h-[44px] py-1.5 px-1 rounded-xl text-center truncate transition flex flex-col items-center justify-center gap-0.5 ${
+                            class="h-8 px-1 rounded-lg text-[11px] font-semibold text-center truncate transition flex items-center justify-center ${
                                 isActive
-                                    ? 'bg-slate-900 text-white shadow-xs'
-                                    : (defectStyle || badResultStyle || 'bg-slate-100/90 text-slate-700 hover:bg-slate-200/80 border border-slate-200/60')
+                                    ? 'bg-slate-900 text-white'
+                                    : (alertStyle || 'text-slate-600 hover:bg-slate-100')
                             }">
-                            <span class="font-mono text-[10px] font-bold leading-none tabular-nums ${isActive ? 'text-amber-400' : (s.hasDefect || s.isBad ? 'text-rose-600' : 'text-slate-400')}">${s.num}</span>
-                            <span class="text-[11px] font-bold truncate w-full leading-tight">${s.short}</span>
+                            <span class="truncate">${s.short}</span>
                         </button>
                     `;
                 }).join('')}
             </div>
-            <div class="flex items-center justify-between px-1 pt-0.5 text-[11px]">
-                <span class="font-bold text-slate-700 truncate flex items-center gap-1.5">
-                    ${activeIdx === -1 ? '<i class="fa-solid fa-layer-group text-sky-600"></i><span>Tüm Bölümler (1-11)</span>' : escapeHtml(steps.find(s => s.id === activeIdx)?.label || '')}
-                </span>
-                <button type="button" onclick="AppState.showAllAreas = ${activeIdx === -1 ? 'false' : 'true'}; paintInspectionEditorUI();"
-                    class="px-2.5 py-1 rounded-lg font-bold text-[10px] transition ${activeIdx === -1 ? 'bg-slate-900 text-amber-400' : 'bg-slate-100 hover:bg-slate-200 text-slate-600'}">
-                    ${activeIdx === -1 ? 'Adım Görünümü' : 'Tüm Bölümler (1-11)'}
-                </button>
-            </div>
+            <button type="button" onclick="AppState.showAllAreas = ${activeIdx === -1 ? 'false' : 'true'}; paintInspectionEditorUI();"
+                title="${activeIdx === -1 ? 'Adım Görünümü' : 'Tüm Bölümler (1-11)'}"
+                class="h-8 w-8 shrink-0 rounded-lg border flex items-center justify-center text-[11px] transition ${activeIdx === -1 ? 'bg-slate-900 text-white border-slate-900' : 'bg-slate-50 hover:bg-slate-100 text-slate-500 border-slate-200'}">
+                <i class="fa-solid fa-layer-group"></i>
+            </button>
         </div>
     `;
 
@@ -10335,7 +10277,7 @@ function renderElectrical2201Editor() {
 
     return `
 
-        <div class="space-y-3">
+        <div class="space-y-2.5">
 
             ${tabsHtml}
 
@@ -10368,54 +10310,54 @@ function renderElectrical2201AreaBlock(area, secNum) {
 
         <div class="bg-white rounded-xl border border-slate-200 overflow-hidden">
 
-            <div class="px-3.5 py-2.5 bg-slate-800 text-white font-bold text-xs flex items-center justify-between gap-2 flex-wrap">
+            <div class="px-3 py-2 bg-slate-50 border-b border-slate-200 text-slate-900 font-bold text-xs flex items-center justify-between gap-2 flex-wrap">
 
                 <span class="truncate">${secNum}. ${area.name}</span>
 
                 ${area.index === 0 ? `
                     <button type="button" onclick="applyElectrical2201StandardFieldDefaults()"
-                        class="px-2.5 py-1 active:scale-95 font-bold rounded-lg text-[11px] shrink-0 flex items-center gap-1 shadow-2xs transition ${
+                        class="h-7 px-2.5 active:scale-95 font-semibold rounded-lg text-[11px] shrink-0 flex items-center gap-1 border transition ${
                             AppState.currentFormData?._standard21Applied
-                                ? 'bg-emerald-600 hover:bg-emerald-500 text-white border border-emerald-400'
-                                : 'bg-amber-400 hover:bg-amber-300 text-slate-950'
+                                ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                : 'bg-white hover:bg-slate-100 text-slate-700 border-slate-300'
                         }"
                         title="Boş kalan standart şebeke, frekans, proje ve kontrol nedeni alanlarını tek tıkla doldur">
-                        <i class="fa-solid ${AppState.currentFormData?._standard21Applied ? 'fa-check' : 'fa-bolt'}"></i>
-                        <span>${AppState.currentFormData?._standard21Applied ? 'Standart Değerler Dolu' : 'Standart Değerleri Doldur'}</span>
+                        <i class="fa-solid ${AppState.currentFormData?._standard21Applied ? 'fa-check text-emerald-600' : 'fa-bolt text-slate-500'} text-[10px]"></i>
+                        <span>${AppState.currentFormData?._standard21Applied ? 'Standart Dolu' : 'Standart Doldur'}</span>
                     </button>
                 ` : ''}
 
-                ${area.index === 2 ? `<button onclick="markAllVisualChecksSuitable(false)" class="px-2.5 py-1 bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold rounded-lg text-[11px] shrink-0">Tümünü Uygun Yap (✓)</button>` : ''}
+                ${area.index === 2 ? `<button onclick="markAllVisualChecksSuitable(false)" class="h-7 px-2.5 bg-white hover:bg-emerald-50 text-emerald-700 border border-emerald-300 font-semibold rounded-lg text-[11px] shrink-0 transition">Tümünü Uygun Yap</button>` : ''}
 
             </div>
 
             ${area.index === 2 ? `
 
-                <div class="p-2.5 bg-slate-100 border-b border-slate-200 flex items-center justify-between gap-2 flex-wrap">
+                <div class="px-3 py-2 bg-white border-b border-slate-100 flex items-center justify-between gap-2 flex-wrap">
 
-                    <div class="relative flex-1 min-w-[200px]">
+                    <div class="relative flex-1 min-w-[180px]">
 
-                        <i class="fa-solid fa-magnifying-glass absolute left-3 top-2.5 text-slate-400 text-xs"></i>
+                        <i class="fa-solid fa-magnifying-glass absolute left-2.5 top-2.5 text-slate-400 text-[11px]"></i>
 
                         <input type="text" id="visualCheckSearchInput" value="${escapeHtml(AppState.visualSearchQuery || '')}"
 
                             oninput="AppState.visualSearchQuery=this.value; filterVisualCheckQuestionsLive(this.value);"
 
-                            placeholder="Maddelerde ara (Örn: kapak, kablo, etiket, yangın, zemin)..."
+                            placeholder="Maddelerde ara..."
 
-                            class="w-full h-9 bg-white border border-slate-300 rounded-xl pl-8 pr-3 text-xs font-medium focus:border-sky-500 focus:outline-none">
+                            class="w-full h-8 bg-slate-50 border border-slate-200 rounded-lg pl-8 pr-3 text-xs focus:bg-white focus:border-slate-400 focus:outline-none">
 
                     </div>
 
-                    <div class="text-[10px] font-bold text-slate-500 px-1">
-                        <span class="text-emerald-700">✓ Uygun</span> · <span class="text-rose-700">✕ Kusur</span> · <span class="text-slate-600">N Uyg.Yok</span> · <span class="text-amber-700">G Görülemedi</span>
+                    <div class="text-[10px] font-medium text-slate-400 px-0.5">
+                        <span class="text-emerald-700 font-semibold">✓</span> Uygun · <span class="text-rose-600 font-semibold">✕</span> Kusur · <span class="text-slate-600 font-semibold">N</span> Uyg.Yok · <span class="text-amber-600 font-semibold">G</span> Görülmedi
                     </div>
 
                 </div>
 
             ` : ''}
 
-            <div class="p-3 space-y-3">
+            <div class="${(area.index === 0 || area.index === 2 || area.index === 3) ? 'divide-y divide-slate-200' : 'p-2.5 space-y-2.5'}">
 
                 ${area.topics.map(topic => renderElectrical2201Topic(area, topic, secNum)).join('')}
 
@@ -10431,13 +10373,12 @@ function renderElectrical2201AreaBlock(area, secNum) {
 
 function renderElectrical2201Topic(area, topic, secNum) {
 
-    // 5.1 Pano Adı ve 6.2 Pano Adı alanları üstteki sarı Ekipman Adı kutusuyla otomatik senkron olduğundan ekranda tekrar gösterip kafa karıştırma
+    // 5.1 Pano Adı ve 6.2 Pano Adı alanları üstteki Ekipman Adı kutusuyla otomatik senkron
     if ((area.index === 2 && topic.index === 0) || (area.index === 3 && topic.index === 1)) {
         return '';
     }
 
     // Resmi Bakanlık PDF'i ile birebir uyumlu numaralandırma:
-    // Bölüm 6: 6.0 Ölçüm Metodu, 6.1 Pano Genel Ölçümleri, 6.1 Linye Tablosu, 6.2 Potansiyel Dengeleme, 6.3 Zemin İzolasyonu
     let subNum = `${secNum}.${topic.index + 1}`;
     if (area.index === 3) {
         if (topic.index === 0) subNum = '6.0';
@@ -10449,15 +10390,11 @@ function renderElectrical2201Topic(area, topic, secNum) {
 
     const tKey = `topic_${area.index}_${topic.index}`;
 
-
-
     if (topic.topicType === 'Table' && topic.tableType === 'FirstRow') {
 
         return renderDynamicTableTopic(area, topic, subNum, tKey);
 
     }
-
-
 
     if (topic.topicType === 'Table' && topic.tableType === 'FirstColumn') {
 
@@ -10476,46 +10413,43 @@ function renderElectrical2201Topic(area, topic, secNum) {
             const val = AppState.currentFormData.answers[qKey];
 
             const isDefect = (val === 'Uygun Değil' || val === 'Kısmen Uygun');
-            const isOk = (val === 'Uygun');
 
             const selectedDefect = AppState.currentFormData.itemDefectSelections && AppState.currentFormData.itemDefectSelections[qKey]?.sentence;
 
             const safeQTitle = escapeForJs(q.question);
 
-            // Tek dokunuşlu 4'lü buton grubu (Açılır menü yerine anında yeşil seçim!)
+            // Birleşik 4'lü segmented kontrol [✓|✕|N|G]
             const quickBtns = [
-                { v: 'Uygun', lbl: '✓', title: 'Uygun', activeCls: 'bg-emerald-600 text-white border-emerald-600 shadow-2xs' },
-                { v: 'Uygun Değil', lbl: '✕', title: 'Uygun Değil (Kusur Seç)', activeCls: 'bg-rose-600 text-white border-rose-600 shadow-2xs' },
-                { v: 'Uygulaması Yok', lbl: 'N', title: 'Uygulaması Yok', activeCls: 'bg-emerald-600 text-white border-emerald-600 shadow-2xs' },
-                { v: 'Görülemedi', lbl: 'G', title: 'Görülemedi', activeCls: 'bg-amber-500 text-slate-950 border-amber-500 shadow-2xs' }
+                { v: 'Uygun', lbl: '✓', title: 'Uygun', activeCls: 'bg-emerald-600 text-white' },
+                { v: 'Uygun Değil', lbl: '✕', title: 'Uygun Değil (Kusur Seç)', activeCls: 'bg-rose-600 text-white' },
+                { v: 'Uygulaması Yok', lbl: 'N', title: 'Uygulaması Yok', activeCls: 'bg-slate-700 text-white' },
+                { v: 'Görülemedi', lbl: 'G', title: 'Görülemedi', activeCls: 'bg-amber-500 text-slate-950' }
             ].map(b => {
                 const isSel = val === b.v;
                 return `
                     <button type="button" onclick="handleAnswerChange('${qKey}', '${b.v}', '${safeQTitle}')"
                         title="${b.title}"
-                        class="w-9 h-9 rounded-xl border text-xs font-black flex items-center justify-center transition active:scale-90 ${
-                            isSel ? b.activeCls : 'bg-white hover:bg-slate-100 text-slate-600 border-slate-300'
+                        class="w-8 h-8 text-[11px] font-bold flex items-center justify-center transition ${
+                            isSel ? b.activeCls : 'bg-white hover:bg-slate-50 text-slate-500'
                         }">
                         ${b.lbl}
                     </button>
                 `;
             }).join('');
 
-
-
             return `
 
-                <div class="border-b border-slate-100 last:border-b-0 ${isDefect ? 'bg-rose-50/40' : isOk ? 'bg-emerald-50/25' : ''}">
+                <div class="border-b border-slate-100 last:border-b-0 ${isDefect ? 'bg-rose-50/35' : ''}">
 
-                    <div class="p-2.5 flex items-center justify-between gap-2 text-xs">
+                    <div class="px-2.5 py-2 flex items-center justify-between gap-2 text-xs">
 
                         <div class="min-w-0 flex-1 text-slate-800 leading-snug">
 
-                            <strong class="text-slate-900 mr-1">${letters[qIdx] || (qIdx + 1)}.</strong>${q.question}
+                            <span class="font-semibold text-slate-400 mr-1">${letters[qIdx] || (qIdx + 1)}.</span>${q.question}
 
                         </div>
 
-                        <div class="flex items-center gap-1 shrink-0">
+                        <div class="inline-flex rounded-lg border border-slate-200 overflow-hidden divide-x divide-slate-200 shrink-0 bg-white">
                             ${quickBtns}
                         </div>
 
@@ -10523,27 +10457,15 @@ function renderElectrical2201Topic(area, topic, secNum) {
 
                     ${isDefect ? `
 
-                        <div class="mx-2.5 mb-2.5 p-2 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 text-xs flex items-center justify-between gap-2">
+                        <div class="mx-2.5 mb-2 px-2.5 py-1.5 rounded-lg bg-rose-50/90 border border-rose-200/80 text-rose-900 text-xs flex items-center justify-between gap-2">
 
-                            <div class="flex items-start gap-1.5 min-w-0">
-
-                                <i class="fa-solid fa-triangle-exclamation text-rose-600 mt-0.5 shrink-0 text-xs"></i>
-
-                                <div class="min-w-0">
-
-                                    <span class="font-medium text-slate-800 text-[11px] leading-snug block">${selectedDefect || 'Uygunsuzluk cümlesi seçilmedi'}</span>
-
-                                </div>
-
-                            </div>
+                            <span class="font-medium text-rose-900 text-[11px] leading-snug min-w-0 flex-1">${selectedDefect || 'Uygunsuzluk cümlesi seçilmedi'}</span>
 
                             <button type="button" onclick="openItemDefectPickerModal('${qKey}', '${safeQTitle}', 'answer')"
 
-                                class="px-2.5 py-1 bg-rose-600 hover:bg-rose-700 active:scale-95 text-white rounded-lg font-bold text-[11px] shrink-0 flex items-center gap-1 shadow-2xs transition-all">
+                                class="h-6 px-2 bg-white hover:bg-rose-100 text-rose-700 border border-rose-300 rounded-md font-semibold text-[10px] shrink-0 transition">
 
-                                <i class="fa-solid fa-list-check"></i>
-
-                                <span>${selectedDefect ? 'Değiştir' : 'Cümle Seç'}</span>
+                                ${selectedDefect ? 'Değiştir' : 'Seç'}
 
                             </button>
 
@@ -10557,13 +10479,11 @@ function renderElectrical2201Topic(area, topic, secNum) {
 
         }).join('');
 
-
-
         return `
 
-            <div class="border border-slate-200 rounded-xl overflow-hidden bg-white">
+            <div class="bg-white">
 
-                <div class="px-3 py-2 bg-slate-100 border-b border-slate-200 font-bold text-xs text-slate-800">
+                <div class="px-3 py-1.5 bg-slate-50/90 border-b border-slate-100 font-semibold text-[11px] text-slate-600 uppercase tracking-wide">
 
                     ${subNum}. ${topic.name}
 
@@ -10577,53 +10497,74 @@ function renderElectrical2201Topic(area, topic, secNum) {
 
     }
 
-    const colCount = Number(topic.columnCount) || 3;
+    const isFlatListTopic = (area.index === 0 && (topic.index === 0 || topic.index === 1)) || (area.index === 3 && (topic.index === 0 || topic.index === 2));
 
-    const gridCls = colCount === 1 ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-2';
-
-    // 2.1 Ekipman Bilgileri'nde Proje & Tek Hat Şeması kısa Var/Yok kartlarını mobilde yan yana göster (Stitch Screen 2)
     let questionsHtml = '';
-    if (area.index === 0 && topic.index === 0) {
+    if (isFlatListTopic) {
+        const isShortNumericQ = (q) => {
+            if (!q || q.type === 'MultipleChoice' || q.type === 'YesNo') return false;
+            const chipGuids = [
+                ELEC_21_GUIDS.GRID_VOLTAGE, ELEC_21_GUIDS.SUPPLY_VOLTAGE_KV,
+                ELEC_21_GUIDS.MAIN_BREAKER_TYPE, ELEC_21_GUIDS.MAIN_BREAKER_IN,
+                ELEC_21_GUIDS.MAIN_RCD_IN, ELEC_21_GUIDS.MAIN_RCD_TRIP_MA, ELEC_21_GUIDS.MAIN_RCD_TRIP_MS
+            ];
+            if (chipGuids.includes(q.guid)) return false;
+            const txt = (q.question || '').toLowerCase();
+            if (txt.includes('kullanım amacı') || txt.includes('enerji sağlayan')) return false;
+            return true;
+        };
         const rendered = [];
         for (let i = 0; i < topic.questions.length; i++) {
             const curQ = topic.questions[i];
             const nextQ = topic.questions[i + 1];
-            const isProjPair =
-                curQ && nextQ &&
-                ((curQ.guid === ELEC_21_GUIDS.PROJECT_EXISTS && nextQ.guid === ELEC_21_GUIDS.SINGLE_LINE_EXISTS) ||
-                 (curQ.guid === ELEC_21_GUIDS.SINGLE_LINE_EXISTS && nextQ.guid === ELEC_21_GUIDS.PROJECT_EXISTS));
-            if (isProjPair) {
+            if (isShortNumericQ(curQ) && isShortNumericQ(nextQ)) {
                 rendered.push(`
-                    <div class="sm:col-span-2 grid grid-cols-2 gap-2">
-                        ${renderElectrical2201QuestionInput(curQ, area.index, topic.index)}
-                        ${renderElectrical2201QuestionInput(nextQ, area.index, topic.index)}
+                    <div class="grid grid-cols-2 divide-x divide-slate-100">
+                        ${renderElectrical2201QuestionInput(curQ, area.index, topic.index, true)}
+                        ${renderElectrical2201QuestionInput(nextQ, area.index, topic.index, true)}
                     </div>
                 `);
                 i++;
             } else {
-                rendered.push(renderElectrical2201QuestionInput(curQ, area.index, topic.index));
+                rendered.push(renderElectrical2201QuestionInput(curQ, area.index, topic.index, true));
             }
         }
         questionsHtml = rendered.join('');
     } else {
-        questionsHtml = topic.questions.map(q => renderElectrical2201QuestionInput(q, area.index, topic.index)).join('');
+        questionsHtml = topic.questions.map(q => renderElectrical2201QuestionInput(q, area.index, topic.index, false)).join('');
     }
 
     const topicHeaderTitle = (area.index === 3 && topic.index === 3)
         ? '6.1. Linye Ölçüm ve Test Tablosu'
         : `${subNum}. ${topic.name}`;
 
+    if (isFlatListTopic) {
+        return `
+            <div class="bg-white">
+                <div class="px-3 py-1.5 bg-slate-50/90 border-b border-slate-100 font-semibold text-[11px] text-slate-600 uppercase tracking-wide">
+                    ${topicHeaderTitle}
+                </div>
+                <div class="divide-y divide-slate-100">
+                    ${questionsHtml}
+                </div>
+            </div>
+        `;
+    }
+
+    const colCount = Number(topic.columnCount) || 3;
+    const gridCls = colCount === 1 ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-2';
+
     return `
 
         <div class="border border-slate-200 rounded-xl overflow-hidden bg-white">
 
-            <div class="px-3 py-2 bg-slate-100 border-b border-slate-200 font-bold text-xs text-slate-800">
+            <div class="px-3 py-1.5 bg-slate-50 border-b border-slate-200 font-semibold text-[11px] text-slate-700">
 
                 ${topicHeaderTitle}
 
             </div>
 
-            <div class="p-3 grid ${gridCls} gap-2.5">
+            <div class="p-2.5 grid ${gridCls} gap-2">
 
                 ${questionsHtml}
 
@@ -10643,7 +10584,7 @@ const SAMPLE_PDF_DEFAULTS = {};
 
 
 
-function renderElectrical2201QuestionInput(q, areaIdx, topicIdx) {
+function renderElectrical2201QuestionInput(q, areaIdx, topicIdx, isFlatRow = false) {
 
     const fd = AppState.currentFormData;
 
@@ -10655,8 +10596,6 @@ function renderElectrical2201QuestionInput(q, areaIdx, topicIdx) {
 
     let val = fd.answers[qKey];
 
-
-
     if (val === undefined) {
 
         val = '';
@@ -10665,64 +10604,46 @@ function renderElectrical2201QuestionInput(q, areaIdx, topicIdx) {
 
     }
 
-
-
     if (q.type === 'YesNo') {
 
         const isDefect = (val === 'Uygun Değil' || val === 'Kısmen Uygun');
-        const isOk = (val === 'Uygun');
-
         const selectedDefect = fd.itemDefectSelections && fd.itemDefectSelections[qKey]?.sentence;
 
         const quickBtns = [
-            { v: 'Uygun', lbl: '✓', activeCls: 'bg-emerald-600 text-white border-emerald-600 shadow-2xs' },
-            { v: 'Uygun Değil', lbl: '✕', activeCls: 'bg-rose-600 text-white border-rose-600 shadow-2xs' },
-            { v: 'Uygulaması Yok', lbl: 'N', activeCls: 'bg-emerald-600 text-white border-emerald-600 shadow-2xs' },
-            { v: 'Görülemedi', lbl: 'G', activeCls: 'bg-amber-500 text-slate-950 border-amber-500 shadow-2xs' }
+            { v: 'Uygun', lbl: '✓', activeCls: 'bg-emerald-600 text-white' },
+            { v: 'Uygun Değil', lbl: '✕', activeCls: 'bg-rose-600 text-white' },
+            { v: 'Uygulaması Yok', lbl: 'N', activeCls: 'bg-slate-700 text-white' },
+            { v: 'Görülemedi', lbl: 'G', activeCls: 'bg-amber-500 text-slate-950' }
         ].map(b => `
             <button type="button" onclick="handleAnswerChange('${qKey}', '${b.v}', '${safeQTitle}')"
-                class="w-9 h-9 rounded-xl border text-xs font-black flex items-center justify-center transition active:scale-90 ${
-                    val === b.v ? b.activeCls : 'bg-white hover:bg-slate-100 text-slate-600 border-slate-300'
+                class="w-8 h-8 text-[11px] font-bold flex items-center justify-center transition ${
+                    val === b.v ? b.activeCls : 'bg-white hover:bg-slate-50 text-slate-500'
                 }">${b.lbl}</button>
         `).join('');
 
-
-
         return `
 
-            <div class="p-2.5 rounded-xl border ${isDefect ? 'border-rose-300 bg-rose-50/40' : isOk ? 'border-emerald-300 bg-emerald-50/30' : 'border-slate-200 bg-slate-50/50'} flex flex-col justify-between gap-2 transition-all">
+            <div class="${isFlatRow ? 'px-3 py-2' : 'p-2.5 rounded-lg border border-slate-200 bg-white'} ${isDefect ? 'bg-rose-50/35' : ''} space-y-1.5">
 
                 <div class="flex items-center justify-between gap-2">
 
-                    <label class="text-xs font-semibold text-slate-700 leading-snug">${cleanTitle}</label>
+                    <label class="text-xs font-medium text-slate-700 leading-snug">${cleanTitle}</label>
 
-                    <div class="flex items-center gap-1 shrink-0">${quickBtns}</div>
+                    <div class="inline-flex rounded-lg border border-slate-200 overflow-hidden divide-x divide-slate-200 shrink-0 bg-white">${quickBtns}</div>
 
                 </div>
 
                 ${isDefect ? `
 
-                    <div class="p-2 rounded-lg bg-rose-50 border border-rose-200 text-rose-900 text-xs flex items-center justify-between gap-2">
+                    <div class="px-2.5 py-1.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-900 text-xs flex items-center justify-between gap-2">
 
-                        <div class="flex items-start gap-1.5 min-w-0">
-
-                            <i class="fa-solid fa-triangle-exclamation text-rose-600 mt-0.5 shrink-0 text-xs"></i>
-
-                            <div class="min-w-0">
-
-                                <span class="font-medium text-slate-800 text-[11px] leading-snug block">${selectedDefect || 'Uygunsuzluk cümlesi seçilmedi'}</span>
-
-                            </div>
-
-                        </div>
+                        <span class="font-medium text-rose-900 text-[11px] leading-snug min-w-0 flex-1">${selectedDefect || 'Uygunsuzluk cümlesi seçilmedi'}</span>
 
                         <button type="button" onclick="openItemDefectPickerModal('${qKey}', '${safeQTitle}', 'answer')"
 
-                            class="px-2 py-1 bg-rose-600 hover:bg-rose-700 active:scale-95 text-white rounded-lg font-bold text-[10px] shrink-0 flex items-center gap-1 shadow-2xs transition-all">
+                            class="h-6 px-2 bg-white hover:bg-rose-100 text-rose-700 border border-rose-300 rounded-md font-semibold text-[10px] shrink-0 transition">
 
-                            <i class="fa-solid fa-list-check"></i>
-
-                            <span>${selectedDefect ? 'Değiştir' : 'Cümle Seç'}</span>
+                            ${selectedDefect ? 'Değiştir' : 'Seç'}
 
                         </button>
 
@@ -10736,106 +10657,100 @@ function renderElectrical2201QuestionInput(q, areaIdx, topicIdx) {
 
     }
 
-
-
     if (q.type === 'MultipleChoice' && Array.isArray(q.options) && q.options.length > 0) {
 
         const is22ProtectionItem = (areaIdx === 0 && topicIdx === 1 && q.options.includes('Uygunsuz'));
         const is22Defect = (areaIdx === 0 && topicIdx === 1 && val === 'Uygunsuz');
         const isRedWhenYok = (q.guid === ELEC_21_GUIDS.HAS_PROJECT || q.guid === ELEC_21_GUIDS.HAS_SINGLE_LINE);
         const isDangerSelected = is22Defect || (isRedWhenYok && String(val || '').toLowerCase() === 'yok');
-        const hasValidSelection = Boolean(val && !isDangerSelected);
-        const cardCls = isDangerSelected
-            ? 'border-rose-400 bg-rose-50/70'
-            : hasValidSelection
-                ? 'border-emerald-300 bg-emerald-50/30'
-                : 'border-slate-200 bg-slate-50/40';
+        const wrapCls = isFlatRow
+            ? `px-3 py-2 ${isDangerSelected ? 'bg-rose-50/40' : ''}`
+            : `p-2.5 rounded-lg border ${isDangerSelected ? 'border-rose-300 bg-rose-50/40' : 'border-slate-200 bg-white'}`;
 
-        // Özel 2 satırlı yerleşim: 2.1 Şebeke Tipi -> Üst satır: [TT] [TN-S], Alt satır sıkışık: [TN] [TN-CS] [TN-C] [IT]
+        // 2.1 Şebeke Tipi -> Tek satır 6'lı kompakt şerit
         if (q.guid === ELEC_21_GUIDS.NETWORK_TYPE) {
-            const topRow = ['TT', 'TN-S'];
-            const bottomRow = ['TN', 'TN-CS', 'TN-C', 'IT'];
-            const renderNetBtn = (opt, extraCls) => {
-                const isSel = String(val || '').toLowerCase() === String(opt).toLowerCase();
-                return `
-                    <button type="button" onclick="handleAnswerChange('${qKey}', '${escapeForJs(opt)}', '${safeQTitle}')"
-                        class="rounded-lg border font-bold text-center whitespace-nowrap transition active:scale-95 ${extraCls} ${
-                            isSel
-                                ? 'bg-emerald-600 text-white border-emerald-600 shadow-2xs'
-                                : 'bg-white hover:bg-slate-100 text-slate-700 border-slate-300'
-                        }">
-                        ${escapeHtml(opt)}
-                    </button>
-                `;
-            };
+            const opts = ['TT', 'TN-S', 'TN', 'TN-CS', 'TN-C', 'IT'];
             return `
-                <div class="p-2.5 rounded-lg border ${cardCls} flex flex-col justify-between gap-1.5 transition-colors">
-                    <label class="block text-[11px] font-bold text-slate-700 leading-snug">${cleanTitle}</label>
-                    <div class="space-y-1.5">
-                        <div class="grid grid-cols-2 gap-1.5">
-                            ${topRow.map(opt => renderNetBtn(opt, 'py-2 px-2 text-xs')).join('')}
-                        </div>
-                        <div class="grid grid-cols-4 gap-1">
-                            ${bottomRow.map(opt => renderNetBtn(opt, 'py-1 px-1 text-[10px]')).join('')}
-                        </div>
+                <div class="${wrapCls} space-y-1.5">
+                    <label class="block text-[11px] font-semibold text-slate-600 leading-snug">${cleanTitle}</label>
+                    <div class="grid grid-cols-6 gap-1">
+                        ${opts.map(opt => {
+                            const isSel = String(val || '').toLowerCase() === opt.toLowerCase();
+                            return `
+                                <button type="button" onclick="handleAnswerChange('${qKey}', '${escapeForJs(opt)}', '${safeQTitle}')"
+                                    class="h-7 rounded-md border text-[11px] font-semibold text-center whitespace-nowrap transition active:scale-95 ${
+                                        isSel ? 'bg-slate-900 text-white border-slate-900' : 'bg-white hover:bg-slate-50 text-slate-700 border-slate-200'
+                                    }">${escapeHtml(opt)}</button>
+                            `;
+                        }).join('')}
                     </div>
                 </div>
             `;
         }
 
-        // Özel 2 satırlı yerleşim: 2.1 Topraklayıcı Tipi -> Üst satır: [Temel] [Yüzeysel], Alt satır sıkışık: [Ring] [Derin] [Belirlenemedi]
+        // 2.1 Topraklayıcı Tipi
         if (q.guid === ELEC_21_GUIDS.GROUNDER_TYPE) {
-            const topRow = ['Temel', 'Yüzeysel'];
-            const bottomRow = [
-                { opt: 'Ring', flexCls: 'flex-1 min-w-0' },
-                { opt: 'Derin', flexCls: 'flex-1 min-w-0' },
-                { opt: 'Belirlenemedi', flexCls: 'flex-[1.85] min-w-0' }
-            ];
-            const renderGndBtn = (opt, extraCls) => {
-                const isSel = String(val || '').toLowerCase() === String(opt).toLowerCase();
-                return `
-                    <button type="button" onclick="handleAnswerChange('${qKey}', '${escapeForJs(opt)}', '${safeQTitle}')"
-                        class="rounded-lg border font-bold text-center whitespace-nowrap transition active:scale-95 ${extraCls} ${
-                            isSel
-                                ? 'bg-emerald-600 text-white border-emerald-600 shadow-2xs'
-                                : 'bg-white hover:bg-slate-100 text-slate-700 border-slate-300'
-                        }">
-                        ${escapeHtml(opt)}
-                    </button>
-                `;
-            };
+            const opts = ['Temel', 'Yüzeysel', 'Ring', 'Derin', 'Belirlenemedi'];
             return `
-                <div class="p-2.5 rounded-lg border ${cardCls} flex flex-col justify-between gap-1.5 transition-colors">
-                    <label class="block text-[11px] font-bold text-slate-700 leading-snug">${cleanTitle}</label>
-                    <div class="space-y-1.5">
-                        <div class="grid grid-cols-2 gap-1.5">
-                            ${topRow.map(opt => renderGndBtn(opt, 'py-2 px-2 text-xs')).join('')}
-                        </div>
-                        <div class="flex items-center gap-1">
-                            ${bottomRow.map(item => renderGndBtn(item.opt, `${item.flexCls} py-1.5 px-1 text-[10px]`)).join('')}
-                        </div>
+                <div class="${wrapCls} space-y-1.5">
+                    <label class="block text-[11px] font-semibold text-slate-600 leading-snug">${cleanTitle}</label>
+                    <div class="flex flex-wrap gap-1">
+                        ${opts.map(opt => {
+                            const isSel = String(val || '').toLowerCase() === opt.toLowerCase();
+                            return `
+                                <button type="button" onclick="handleAnswerChange('${qKey}', '${escapeForJs(opt)}', '${safeQTitle}')"
+                                    class="h-7 px-2.5 rounded-md border text-[11px] font-semibold whitespace-nowrap transition active:scale-95 ${
+                                        isSel ? 'bg-slate-900 text-white border-slate-900' : 'bg-white hover:bg-slate-50 text-slate-700 border-slate-200'
+                                    }">${escapeHtml(opt)}</button>
+                            `;
+                        }).join('')}
                     </div>
                 </div>
             `;
         }
 
-        // 2.2 Doğrudan dokunmaya karşı koruma önlemleri için sade 3'lü buton: [Var] [Yok] [Uygunsuz]
         const pillOptions = is22ProtectionItem ? ['Var', 'Yok', 'Uygunsuz'] : q.options;
 
-        // Tüm çoktan seçmeli soruları TEK DOKUNUŞLU PILL BUTON yap!
-        if (pillOptions.length <= 8) {
+        // İkili (Var/Yok, Evet/Hayır) veya 2.2 3'lü sorular -> Tek satırda kompakt inline segmented!
+        if (pillOptions.length === 2 || is22ProtectionItem) {
             const pillsHtml = pillOptions.map(opt => {
                 const isSel = (String(val || '').toLowerCase() === String(opt || '').toLowerCase())
                     || (is22ProtectionItem && opt === 'Var' && val === 'Uygun');
                 const isOptRed = (opt === 'Uygunsuz' || opt === 'Uygun Değil')
                     || (isRedWhenYok && String(opt || '').toLowerCase() === 'yok');
                 const activeCls = isOptRed
-                    ? 'bg-rose-600 text-white border-rose-600 shadow-2xs'
-                    : 'bg-emerald-600 text-white border-emerald-600 shadow-2xs';
+                    ? 'bg-rose-600 text-white'
+                    : (opt === 'Var' || opt === 'Evet' || opt === 'Periyodik Kontrol')
+                        ? 'bg-emerald-600 text-white'
+                        : 'bg-slate-900 text-white';
+                const shortOpt = opt === 'Periyodik Kontrol' ? 'Periyodik' : (opt === 'İlk Kontrol' ? 'İlk' : opt);
                 return `
                     <button type="button" onclick="handleAnswerChange('${qKey}', '${escapeForJs(opt)}', '${safeQTitle}')"
-                        class="flex-1 min-w-[54px] py-1.5 px-2 rounded-lg border text-[11px] font-bold text-center transition active:scale-95 ${
-                            isSel ? activeCls : 'bg-white hover:bg-slate-100 text-slate-700 border-slate-300'
+                        class="h-7 px-2.5 text-[11px] font-semibold whitespace-nowrap transition ${
+                            isSel ? activeCls : 'bg-white hover:bg-slate-50 text-slate-600'
+                        }">
+                        ${escapeHtml(shortOpt)}
+                    </button>
+                `;
+            }).join('');
+
+            return `
+                <div class="${wrapCls} flex items-center justify-between gap-2">
+                    <label class="text-xs font-medium text-slate-700 leading-snug min-w-0 flex-1">${cleanTitle}</label>
+                    <div class="inline-flex rounded-lg border border-slate-200 overflow-hidden divide-x divide-slate-200 shrink-0 bg-white">
+                        ${pillsHtml}
+                    </div>
+                </div>
+            `;
+        }
+
+        if (pillOptions.length <= 8) {
+            const pillsHtml = pillOptions.map(opt => {
+                const isSel = (String(val || '').toLowerCase() === String(opt || '').toLowerCase());
+                return `
+                    <button type="button" onclick="handleAnswerChange('${qKey}', '${escapeForJs(opt)}', '${safeQTitle}')"
+                        class="h-7 px-2.5 rounded-md border text-[11px] font-semibold text-center whitespace-nowrap transition active:scale-95 ${
+                            isSel ? 'bg-slate-900 text-white border-slate-900' : 'bg-white hover:bg-slate-50 text-slate-700 border-slate-200'
                         }">
                         ${escapeHtml(opt)}
                     </button>
@@ -10843,8 +10758,8 @@ function renderElectrical2201QuestionInput(q, areaIdx, topicIdx) {
             }).join('');
 
             return `
-                <div class="p-2.5 rounded-lg border ${cardCls} flex flex-col justify-between gap-1.5 transition-colors">
-                    <label class="block text-[11px] font-bold text-slate-700 leading-snug">${cleanTitle}</label>
+                <div class="${wrapCls} space-y-1.5">
+                    <label class="block text-[11px] font-semibold text-slate-600 leading-snug">${cleanTitle}</label>
                     <div class="flex flex-wrap gap-1">
                         ${pillsHtml}
                     </div>
@@ -10855,19 +10770,16 @@ function renderElectrical2201QuestionInput(q, areaIdx, topicIdx) {
         const hasValInOpts = !val || q.options.includes(val);
         const optsList = hasValInOpts ? q.options : [...q.options, val];
         const opts = optsList.map(o => `<option value="${escapeHtml(o)}" ${val === o ? 'selected' : ''}>${escapeHtml(o)}</option>`).join('');
-        const selCls = is22Defect
-            ? 'border-rose-400 bg-white text-rose-700 font-bold'
-            : 'border-slate-300 bg-white text-slate-900 font-semibold';
 
         return `
 
-            <div class="p-2.5 rounded-lg border ${cardCls} flex flex-col justify-between transition-colors">
+            <div class="${wrapCls} space-y-1">
 
-                <label class="block text-[11px] font-bold text-slate-700 mb-1 leading-snug">${cleanTitle}</label>
+                <label class="block text-[11px] font-semibold text-slate-600 leading-snug">${cleanTitle}</label>
 
                 <select onchange="handleAnswerChange('${qKey}', this.value, '${safeQTitle}')"
 
-                    class="w-full border rounded-lg px-2.5 py-1.5 text-xs ${selCls}">
+                    class="w-full h-8 border border-slate-200 rounded-lg px-2.5 text-xs bg-white text-slate-900 font-medium focus:border-slate-400 focus:outline-none">
 
                     <option value="">Seçiniz...</option>
 
@@ -10881,71 +10793,43 @@ function renderElectrical2201QuestionInput(q, areaIdx, topicIdx) {
 
     }
 
-    // 2.1 Seçilebilir Hızlı Seçenekli Metin Alanları (Gerilimler, Ana Kesici Tip/Akım, RCD Toroid, İş Emri Hafızalı RCD Açma Akım/Zamanı)
+    // 2.1 Hızlı Seçenekli Metin Alanları (Kompakt, dış yeşil çerçevesiz)
     const renderSelectableTextCard = (chips, opts = {}) => {
-        const hasVal = Boolean(String(val || '').trim());
-        const cardBorder = hasVal ? 'border-emerald-300 bg-emerald-50/25' : 'border-slate-200 bg-slate-50/40';
-        let chipsBlockHtml = '';
+        let chipsList = Array.isArray(chips) ? chips : [];
         if (opts.twoTier && Array.isArray(opts.topRow) && Array.isArray(opts.bottomRow)) {
-            const renderTierBtn = (opt, extraCls) => {
-                const isSel = String(val || '').trim().toLowerCase() === String(opt).trim().toLowerCase();
-                return `
-                    <button type="button" onclick="handleAnswerChange('${qKey}', '${escapeForJs(opt)}', '${safeQTitle}')"
-                        class="rounded-lg border font-bold text-center whitespace-nowrap transition active:scale-95 ${extraCls} ${
-                            isSel
-                                ? 'bg-emerald-600 text-white border-emerald-600 shadow-2xs'
-                                : 'bg-white hover:bg-slate-100 text-slate-700 border-slate-300'
-                        }">
-                        ${escapeHtml(opt)}
-                    </button>
-                `;
-            };
-            chipsBlockHtml = `
-                <div class="space-y-1">
-                    <div class="grid ${opts.topRow.length === 1 ? 'grid-cols-1' : 'grid-cols-2'} gap-1">
-                        ${opts.topRow.map(opt => renderTierBtn(opt, 'py-1.5 px-2 text-[11px]')).join('')}
-                    </div>
-                    <div class="grid grid-cols-${opts.bottomRow.length} gap-1">
-                        ${opts.bottomRow.map(opt => renderTierBtn(opt, 'py-1.5 px-1 text-[10px]')).join('')}
-                    </div>
-                </div>
-            `;
-        } else if (Array.isArray(chips) && chips.length > 0) {
-            chipsBlockHtml = `
-                <div class="flex flex-wrap gap-1">
-                    ${chips.map(opt => {
-                        const isSel = String(val || '').trim().toLowerCase() === String(opt).trim().toLowerCase();
-                        return `
-                            <button type="button" onclick="handleAnswerChange('${qKey}', '${escapeForJs(opt)}', '${safeQTitle}')"
-                                class="px-2 py-1 rounded-lg border text-[11px] font-bold whitespace-nowrap transition active:scale-95 ${
-                                    isSel
-                                        ? 'bg-emerald-600 text-white border-emerald-600 shadow-2xs'
-                                        : 'bg-white hover:bg-slate-100 text-slate-700 border-slate-300'
-                                }">
-                                ${escapeHtml(opt)}
-                            </button>
-                        `;
-                    }).join('')}
-                </div>
-            `;
+            chipsList = [...opts.topRow, ...opts.bottomRow];
         }
+        const chipsBlockHtml = chipsList.length > 0 ? `
+            <div class="flex items-center gap-1 overflow-x-auto no-scrollbar">
+                ${chipsList.map(opt => {
+                    const isSel = String(val || '').trim().toLowerCase() === String(opt).trim().toLowerCase();
+                    return `
+                        <button type="button" onclick="handleAnswerChange('${qKey}', '${escapeForJs(opt)}', '${safeQTitle}')"
+                            class="h-6 px-2 rounded-md border text-[11px] font-semibold whitespace-nowrap shrink-0 transition active:scale-95 ${
+                                isSel
+                                    ? 'bg-slate-900 text-white border-slate-900'
+                                    : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200'
+                            }">
+                            ${escapeHtml(opt)}
+                        </button>
+                    `;
+                }).join('')}
+            </div>
+        ` : '';
 
         const unitTagHtml = opts.unit
-            ? `<span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] font-mono font-semibold text-slate-400 pointer-events-none select-none">${escapeHtml(opts.unit)}</span>`
+            ? `<span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] font-mono font-medium text-slate-400 pointer-events-none select-none">${escapeHtml(opts.unit)}</span>`
             : '';
 
         return `
-            <div class="p-2.5 rounded-xl border ${cardBorder} flex flex-col justify-between gap-1.5 transition-colors">
-                <div class="flex items-center justify-between gap-1.5">
-                    <label class="block text-[11px] font-bold text-slate-700 leading-snug">${cleanTitle}</label>
-                    ${opts.badgeHtml || ''}
-                </div>
+            <div class="${isFlatRow ? 'px-3 py-2' : 'p-2.5 rounded-lg border border-slate-200 bg-white'} space-y-1.5">
+                <label class="block text-[11px] font-semibold text-slate-600 leading-snug">${cleanTitle}</label>
                 ${chipsBlockHtml}
                 <div class="relative">
                     <input type="text" data-qkey="${qKey}" value="${String(val || '').replace(/"/g, '&quot;')}"
                         oninput="handleAnswerInput('${qKey}', this.value)"
                         placeholder="${escapeHtml(opts.placeholder || 'Seçin veya yazın...')}"
-                        class="w-full h-9 border border-slate-300 bg-white rounded-lg px-2.5 ${opts.unit ? 'pr-16 font-mono tabular-nums' : ''} text-xs font-semibold text-slate-900 focus:border-sky-500 focus:outline-none">
+                        class="w-full h-8 border border-slate-200 bg-slate-50/60 focus:bg-white rounded-lg px-2.5 ${opts.unit ? 'pr-14 font-mono tabular-nums' : ''} text-xs font-medium text-slate-900 focus:border-slate-400 focus:outline-none">
                     ${unitTagHtml}
                 </div>
             </div>
@@ -10953,11 +10837,11 @@ function renderElectrical2201QuestionInput(q, areaIdx, topicIdx) {
     };
 
     if (q.guid === ELEC_21_GUIDS.GRID_VOLTAGE) {
-        return renderSelectableTextCard(['230/400', '400', '230', '400/690'], { placeholder: 'Örn: 230/400', unit: 'V' });
+        return renderSelectableTextCard(['230/400', '400', '230', '400/690'], { placeholder: '230/400', unit: 'V' });
     }
 
     if (q.guid === ELEC_21_GUIDS.SUPPLY_VOLTAGE_KV) {
-        return renderSelectableTextCard(['0,4/0,23', '0,4', '0,23', '15,8', '31,5', '34,5'], { placeholder: 'Örn: 0,4/0,23', unit: 'kV' });
+        return renderSelectableTextCard(['0,4/0,23', '0,4', '0,23', '15,8', '31,5', '34,5'], { placeholder: '0,4', unit: 'kV' });
     }
 
     if (q.guid === ELEC_21_GUIDS.MAIN_BREAKER_TYPE) {
@@ -10970,43 +10854,39 @@ function renderElectrical2201QuestionInput(q, areaIdx, topicIdx) {
     }
 
     if (q.guid === ELEC_21_GUIDS.MAIN_BREAKER_IN) {
-        return renderSelectableTextCard(['32', '40', '63', '80', '100', '125', '160', '250', '400', '630'], { placeholder: 'Nominal akım...', unit: 'A' });
+        return renderSelectableTextCard(['32', '40', '63', '80', '100', '125', '160', '250', '400', '630'], { placeholder: 'Nominal akım', unit: 'A' });
     }
 
     if (q.guid === ELEC_21_GUIDS.MAIN_RCD_IN) {
-        return renderSelectableTextCard(['Toroid', '40', '63', '100', '125', '-'], { placeholder: 'Örn: Toroid veya 63', unit: 'A' });
+        return renderSelectableTextCard(['Toroid', '40', '63', '100', '125', '-'], { placeholder: 'Toroid veya 63', unit: 'A' });
     }
 
     if (q.guid === ELEC_21_GUIDS.MAIN_RCD_TRIP_MA) {
         const woId = AppState.currentInspection?.work_order_id || AppState.currentWorkOrder?.id;
         const woMem = WorkOrderRcdMemoryManager.get(woId);
         const mergedMa = [...new Set([...(woMem.historyCurrentMa || []), '30', '300', '500', '1000'])];
-        const badgeHtml = `<span class="px-1.5 py-0.5 rounded bg-sky-50 border border-sky-200 text-sky-700 text-[9px] font-bold shrink-0" title="Bu iş emri için hafızada saklanır"><i class="fa-solid fa-bookmark mr-0.5"></i>İş Emri Hafızası</span>`;
-        return renderSelectableTextCard(mergedMa, { badgeHtml, placeholder: 'Açma akımı...', unit: 'mA (Δn)' });
+        return renderSelectableTextCard(mergedMa, { placeholder: 'Açma akımı', unit: 'mA' });
     }
 
     if (q.guid === ELEC_21_GUIDS.MAIN_RCD_TRIP_MS) {
         const woId = AppState.currentInspection?.work_order_id || AppState.currentWorkOrder?.id;
         const woMem = WorkOrderRcdMemoryManager.get(woId);
         const mergedMs = [...new Set([...(woMem.historyTimeMs || []), '25', '40', '150', '300'])];
-        const badgeHtml = `<span class="px-1.5 py-0.5 rounded bg-sky-50 border border-sky-200 text-sky-700 text-[9px] font-bold shrink-0" title="Bu iş emri için hafızada saklanır"><i class="fa-solid fa-bookmark mr-0.5"></i>İş Emri Hafızası</span>`;
-        return renderSelectableTextCard(mergedMs, { badgeHtml, placeholder: 'Açma zamanı...', unit: 'ms' });
+        return renderSelectableTextCard(mergedMs, { placeholder: 'Açma zamanı', unit: 'ms' });
     }
-
-
 
     const isVFF = q.guid === ELEC_61_GUIDS.V_FF;
     const is61XField = ELECTRICAL_61_X_DEFECTS.some(d => d.guid === q.guid);
     const isMarkedX = is61XField && isElectricalMarkedX(val);
-    const xInputCls = isMarkedX ? 'border-rose-400 bg-rose-50/50 text-rose-700 font-bold' : 'border-slate-300 bg-white font-medium';
+    const xInputCls = isMarkedX ? 'border-rose-400 bg-rose-50/50 text-rose-700 font-bold' : 'border-slate-200 bg-slate-50/60 focus:bg-white font-medium text-slate-900';
 
     return `
 
-        <div class="p-2.5 rounded-lg border ${isMarkedX ? 'border-rose-300 bg-rose-50/40' : 'border-slate-200 bg-slate-50/40'} flex flex-col justify-between">
+        <div class="${isFlatRow ? 'px-3 py-2' : 'p-2.5 rounded-lg border border-slate-200 bg-white'} ${isMarkedX ? 'bg-rose-50/35' : ''} flex flex-col justify-between">
 
-            <div class="flex items-center justify-between gap-2 mb-1">
-                <label class="block text-[11px] font-bold text-slate-700 leading-snug">${cleanTitle}</label>
-                ${isVFF ? `<button type="button" onclick="randomizeElectrical61Voltage()" class="px-2 py-0.5 rounded-md bg-sky-100 hover:bg-sky-200 active:scale-95 text-sky-800 text-[10px] font-bold shrink-0 transition" title="393-397 V arası rastgele seç"><i class="fa-solid fa-shuffle mr-1"></i>393-397</button>` : ''}
+            <div class="flex items-center justify-between gap-1.5 mb-1">
+                <label class="block text-[11px] font-semibold text-slate-600 leading-snug">${cleanTitle}</label>
+                ${isVFF ? `<button type="button" onclick="randomizeElectrical61Voltage()" class="h-5 px-1.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-600 text-[10px] font-mono font-semibold shrink-0 transition" title="393-397 V arası rastgele seç">393-397</button>` : ''}
             </div>
 
             <input type="text" data-qkey="${qKey}" value="${String(val || '').replace(/"/g, '&quot;')}"
@@ -11015,7 +10895,7 @@ function renderElectrical2201QuestionInput(q, areaIdx, topicIdx) {
 
                 placeholder=""
 
-                class="w-full border rounded-lg px-2.5 py-1.5 text-xs focus:border-sky-500 focus:outline-none ${xInputCls}">
+                class="w-full h-8 border ${xInputCls} rounded-lg px-2.5 text-xs focus:border-slate-400 focus:outline-none">
 
         </div>
 
@@ -11230,46 +11110,149 @@ function renderDynamicTableTopic(area, topic, subNum, tKey) {
     // Geniş ve ferah grid düzeni:
     let gridClass = 'grid-cols-1 sm:grid-cols-2 gap-3';
 
+    if (!AppState.expandedTableRows) AppState.expandedTableRows = {};
+    const isAccordionTable = (isSection64 || isSection65 || isSection66);
+    if (isAccordionTable && AppState.expandedTableRows[tKey] === undefined) {
+        // Tek boş satır varsa otomatik aç, dolu/çoklu satırlarda tümü kompakt kapalı başlasın
+        const onlyEmptyRow = rows.length === 1 && !Object.values(rows[0] || {}).some(v => String(v || '').trim());
+        AppState.expandedTableRows[tKey] = onlyEmptyRow ? 0 : null;
+    }
+    const expandedIdx = isAccordionTable ? AppState.expandedTableRows[tKey] : null;
+
     if (isSection64) {
-
-        gridClass = 'grid-cols-2 sm:grid-cols-4 gap-2';
-
+        gridClass = 'grid-cols-3 sm:grid-cols-4 gap-1.5';
     } else if (!isSection65) {
-
-        gridClass = 'grid-cols-1 sm:grid-cols-2 gap-2.5';
-
+        gridClass = 'grid-cols-2 gap-1.5';
     }
 
+    const panelIk3ForAccordion = isSection64
+        ? parseElectricalNumber(AppState.currentFormData?.answers?.[`q_${ELEC_61_GUIDS.IK3}`])
+        : NaN;
 
+    const getCompactFieldLabel = (q, fallbackLabel) => {
+        if (!isSection64) return fallbackLabel;
+        const t = q.question || '';
+        if (t.includes('Pano/Tablo')) return 'Linye / Pano Adı';
+        if (t.includes('Açma eğrisi')) return 'Eğri';
+        if (t.includes('Kutup')) return 'Kutup';
+        if (t.includes('Nominal akımı')) return 'In (A)';
+        if (t.includes('kesme')) return 'Icu (kA)';
+        if (t.includes('Faz kesiti')) return 'Faz (mm²)';
+        if (t.includes('N/PEN')) return 'N/PEN';
+        if (t.includes('PE Koruma')) return 'PE (mm²)';
+        if (t.includes('Yük/Tasarım') || t.includes('İşletme')) return 'Ib (A)';
+        if (t.includes('taşıma')) return 'Iz (A)';
+        if (t.includes('IΔ') || t.includes('açma akımı')) return 'IΔ (mA)';
+        if (t.includes('TΔ') || t.includes('açma süresi')) return 'TΔ (ms)';
+        return fallbackLabel;
+    };
+
+    const getRowSummaryParts = (rowObj, rIdx) => {
+        const lastQ = topic.questions[topic.questions.length - 1];
+        const rawRes = (lastQ && lastQ.type === 'YesNo') ? String(rowObj[lastQ.guid] || '').trim() : '';
+        let coordFail = false;
+
+        if (isSection64) {
+            const name = String(rowObj['405e297d-cea7-45ec-9c1e-6e2116cfb541'] || '').trim() || `Linye #${rIdx + 1}`;
+            const curve = String(rowObj['7f4bdff7-97bd-47dd-8151-7eacc32f5d8e'] || '').trim();
+            const poles = String(rowObj['8c397b2d-a229-4bc9-b4ff-5fc78dd5a102'] || '').trim();
+            const inA = String(rowObj['bd17d9ca-3087-4406-9f16-867d10642df6'] || '').trim();
+            const icu = String(rowObj['ee0ef618-52cb-4dd9-9361-15200dcee077'] || '').trim();
+            const phase = String(rowObj['8e43f81a-34b3-4c8e-9baf-e4161f5ba11e'] || '').trim();
+            const ib = String(rowObj['16c7e5ea-b08e-4d33-b9f1-49c4ae6c1437'] || '').trim();
+            const iz = String(rowObj['d3bb692d-56ca-4b1b-b609-81198be785b0'] || '').trim();
+
+            const nIn = parseElectricalNumber(inA);
+            const nIcu = parseElectricalNumber(icu);
+            const nIb = parseElectricalNumber(ib);
+            const nIz = parseElectricalNumber(iz);
+            if ((Number.isFinite(nIn) && Number.isFinite(nIz) && nIn > nIz) ||
+                (Number.isFinite(nIb) && Number.isFinite(nIn) && nIb > nIn) ||
+                (Number.isFinite(panelIk3ForAccordion) && Number.isFinite(nIcu) && panelIk3ForAccordion > nIcu)) {
+                coordFail = true;
+            }
+
+            const chips = [];
+            if (curve || poles) chips.push(`${curve}${poles ? (curve ? ' ' : '') + poles + 'P' : ''}`);
+            if (inA) chips.push(`${inA}A`);
+            if (phase) chips.push(`${phase}mm²`);
+            if (ib || iz) chips.push(`${ib || '-'}/${iz || '-'}A`);
+            return { title: name, meta: chips.join(' · '), status: coordFail ? 'Uygun Değil' : rawRes, coordFail };
+        }
+        if (isSection65) {
+            const name = String(rowObj['2f743a60-497c-41bc-84aa-a499220310a3'] || '').trim() || `Satır #${rIdx + 1}`;
+            const sec = String(rowObj[topic.questions[1]?.guid] || '').trim();
+            const cont = String(rowObj[topic.questions[2]?.guid] || '').trim();
+            const meta = [sec ? `${sec}mm²` : '', cont ? `${cont}Ω` : ''].filter(Boolean).join(' · ');
+            return { title: name, meta, status: rawRes, coordFail: false };
+        }
+        if (isSection66) {
+            const name = String(rowObj['d0096971-113c-4f4c-ac4e-31ba59227c0b'] || '').trim() || `Satır #${rIdx + 1}`;
+            const w = String(rowObj[topic.questions[1]?.guid] || '').trim();
+            const l = String(rowObj[topic.questions[2]?.guid] || '').trim();
+            const r = String(rowObj[topic.questions[3]?.guid] || '').trim();
+            const meta = [(w && l) ? `${w}×${l}m` : '', r ? `${r}kΩ` : ''].filter(Boolean).join(' · ');
+            return { title: name, meta, status: rawRes, coordFail: false };
+        }
+        const firstVal = String(rowObj[topic.questions[0]?.guid] || '').trim() || `Satır #${rIdx + 1}`;
+        return { title: firstVal, meta: '', status: rawRes, coordFail: false };
+    };
 
     const cardsHtml = rows.map((rowObj, rIdx) => {
 
+        const summary = getRowSummaryParts(rowObj, rIdx);
+        const isExpanded = !isAccordionTable || (expandedIdx === rIdx);
+
+        const isStatusBad = summary.status === 'Uygun Değil' || summary.status === 'X' || summary.coordFail;
+        const isStatusOk = !isStatusBad && (summary.status === 'Uygun' || summary.status === '✓');
+        const isStatusNa = !isStatusBad && (summary.status === 'Uygulaması Yok' || summary.status === 'N');
+
+        const statusBadgeHtml = isStatusBad
+            ? `<span class="w-5 h-5 rounded-md bg-rose-100 text-rose-700 font-bold text-[10px] inline-flex items-center justify-center shrink-0">✕</span>`
+            : isStatusOk
+                ? `<span class="w-5 h-5 rounded-md bg-emerald-100 text-emerald-700 font-bold text-[10px] inline-flex items-center justify-center shrink-0">✓</span>`
+                : isStatusNa
+                    ? `<span class="w-5 h-5 rounded-md bg-slate-200 text-slate-600 font-bold text-[10px] inline-flex items-center justify-center shrink-0">N</span>`
+                    : `<span class="w-5 h-5 rounded-md bg-slate-100 text-slate-400 font-bold text-[10px] inline-flex items-center justify-center shrink-0">-</span>`;
+
+        // KAPALI KOMPAKT SATIR (~44px): Yüzlerce linye tek bakışta taranır, dokununca sadece bu açılır!
+        if (isAccordionTable && !isExpanded) {
+            return `
+                <div onclick="toggleTopicTableRowExpand('${tKey}', ${rIdx})"
+                    class="px-3 py-2 flex items-center gap-2 cursor-pointer hover:bg-slate-50 active:bg-slate-100 transition ${isStatusBad ? 'bg-rose-50/40' : 'bg-white'}">
+                    <span class="font-mono text-[11px] font-semibold text-slate-400 w-6 shrink-0 tabular-nums">#${rIdx + 1}</span>
+                    <div class="min-w-0 flex-1">
+                        <div class="flex items-baseline gap-1.5 min-w-0">
+                            <span class="font-semibold text-xs ${isStatusBad ? 'text-rose-900' : 'text-slate-900'} truncate">${escapeHtml(summary.title)}</span>
+                            ${summary.meta ? `<span class="font-mono text-[10px] text-slate-500 truncate">${escapeHtml(summary.meta)}</span>` : ''}
+                        </div>
+                    </div>
+                    ${statusBadgeHtml}
+                    <i class="fa-solid fa-chevron-down text-[10px] text-slate-400 shrink-0 ml-0.5"></i>
+                </div>
+            `;
+        }
+
         const linyeQuickPresetBar = isSection64 ? `
-            <div class="p-2 rounded-lg bg-white border border-slate-200 space-y-1">
-                <div class="text-[10px] font-bold text-slate-600 flex items-center justify-between">
-                    <span><i class="fa-solid fa-bolt text-amber-500 mr-1"></i>Tek Dokunuşla Linye Doldur (In / Kesit / Iz / RCD):</span>
-                    <span class="text-slate-400 font-normal">Seçip değiştirebilirsiniz</span>
-                </div>
-                <div class="flex items-center gap-1 overflow-x-auto py-0.5 no-scrollbar">
-                    ${QUICK_LINYE_PRESETS.map((pr, pIdx) => {
-                        const isPresetActive = (
-                            String(rowObj['7f4bdff7-97bd-47dd-8151-7eacc32f5d8e'] || '').trim() === pr.curve &&
-                            String(rowObj['8c397b2d-a229-4bc9-b4ff-5fc78dd5a102'] || '').trim() === pr.poles &&
-                            String(rowObj['bd17d9ca-3087-4406-9f16-867d10642df6'] || '').trim() === pr.inAmp &&
-                            String(rowObj['8e43f81a-34b3-4c8e-9baf-e4161f5ba11e'] || '').trim() === pr.phase
-                        );
-                        return `
-                            <button type="button" onclick="applyQuickLinyePreset(${rIdx}, ${pIdx})"
-                                class="px-2 py-1 rounded-md active:scale-95 font-mono font-bold text-[10px] border shrink-0 transition ${
-                                    isPresetActive
-                                        ? 'bg-emerald-600 text-white border-emerald-600 shadow-2xs'
-                                        : 'bg-slate-100 hover:bg-emerald-50 hover:text-emerald-800 text-slate-800 border-slate-200'
-                                }">
-                                ${isPresetActive ? '✓ ' : ''}${pr.label}
-                            </button>
-                        `;
-                    }).join('')}
-                </div>
+            <div class="flex items-center gap-1 overflow-x-auto py-0.5 no-scrollbar">
+                ${QUICK_LINYE_PRESETS.map((pr, pIdx) => {
+                    const isPresetActive = (
+                        String(rowObj['7f4bdff7-97bd-47dd-8151-7eacc32f5d8e'] || '').trim() === pr.curve &&
+                        String(rowObj['8c397b2d-a229-4bc9-b4ff-5fc78dd5a102'] || '').trim() === pr.poles &&
+                        String(rowObj['bd17d9ca-3087-4406-9f16-867d10642df6'] || '').trim() === pr.inAmp &&
+                        String(rowObj['8e43f81a-34b3-4c8e-9baf-e4161f5ba11e'] || '').trim() === pr.phase
+                    );
+                    return `
+                        <button type="button" onclick="applyQuickLinyePreset(${rIdx}, ${pIdx})"
+                            class="h-6 px-2 rounded-md active:scale-95 font-mono font-semibold text-[10px] border shrink-0 transition ${
+                                isPresetActive
+                                    ? 'bg-slate-900 text-white border-slate-900'
+                                    : 'bg-white hover:bg-slate-100 text-slate-700 border-slate-200'
+                            }">
+                            ${pr.label}
+                        </button>
+                    `;
+                }).join('')}
             </div>
         ` : '';
 
@@ -11277,21 +11260,21 @@ function renderDynamicTableTopic(area, topic, subNum, tKey) {
 
             const cellVal = rowObj[q.guid] ?? '';
 
-            const labelText = getShortTopicQuestionLabel(area.index, topic.index, q.question);
+            const labelText = getCompactFieldLabel(q, getShortTopicQuestionLabel(area.index, topic.index, q.question));
 
             if (q.type === 'YesNo') {
 
                 const rowStatusBtns = [
-                    { v: 'Uygun', match: ['Uygun', '✓'], lbl: '✓ Uygun', activeCls: 'bg-emerald-600 text-white border-emerald-600 shadow-2xs' },
-                    { v: 'Uygun Değil', match: ['Uygun Değil', 'X'], lbl: '✕ Uygun Değil', activeCls: 'bg-rose-600 text-white border-rose-600 shadow-2xs' },
-                    { v: 'Uygulaması Yok', match: ['Uygulaması Yok', 'N'], lbl: 'N Uyg. Yok', activeCls: 'bg-emerald-600 text-white border-emerald-600 shadow-2xs' }
+                    { v: 'Uygun', match: ['Uygun', '✓'], lbl: '✓ Uygun', activeCls: 'bg-emerald-600 text-white' },
+                    { v: 'Uygun Değil', match: ['Uygun Değil', 'X'], lbl: '✕ Uygun Değil', activeCls: 'bg-rose-600 text-white' },
+                    { v: 'Uygulaması Yok', match: ['Uygulaması Yok', 'N'], lbl: 'N Uyg. Yok', activeCls: 'bg-slate-700 text-white' }
                 ].map(b => {
                     const isSel = b.match.includes(cellVal);
                     return `
                         <button type="button"
                             onclick="handleTopicTableCell('${tKey}', ${rIdx}, '${q.guid}', '${b.v}'); paintInspectionEditorUI();"
-                            class="flex-1 py-1.5 px-2 rounded-lg border text-[11px] font-bold text-center transition active:scale-95 ${
-                                isSel ? b.activeCls : 'bg-white hover:bg-slate-100 text-slate-700 border-slate-300'
+                            class="flex-1 h-8 px-2 text-[11px] font-semibold text-center transition ${
+                                isSel ? b.activeCls : 'bg-white hover:bg-slate-50 text-slate-600'
                             }">
                             ${b.lbl}
                         </button>
@@ -11299,42 +11282,34 @@ function renderDynamicTableTopic(area, topic, subNum, tKey) {
                 }).join('');
 
                 return `
-
-                    <div class="col-span-full">
-
-                        <label class="block text-[11px] font-bold text-slate-700 mb-1 leading-snug break-words">${labelText}</label>
-
-                        <div class="flex items-center gap-1.5">
+                    <div class="col-span-full pt-1">
+                        <div class="flex rounded-lg border border-slate-200 overflow-hidden divide-x divide-slate-200 bg-white">
                             ${rowStatusBtns}
                         </div>
-
                     </div>
-
                 `;
 
             }
 
-            // Section 6.4 Pano Adı or Section 6.5 long questions take full width
-
             const spanClass = (qIdx === 0 || isSection65) ? 'col-span-full' : '';
             const isXTableCell = (tKey === 'topic_3_3' || tKey === 'topic_3_4' || tKey === 'topic_3_5') && isElectricalMarkedX(cellVal);
             const cellCls = isLockedThermal
-                ? 'border-slate-300 bg-slate-100 text-slate-700 font-medium'
+                ? 'border-slate-200 bg-slate-100 text-slate-600 font-medium'
                 : isXTableCell
                     ? 'border-rose-400 bg-rose-50/60 text-rose-700 font-bold'
-                    : 'border-slate-300 bg-white font-medium';
+                    : 'border-slate-200 bg-white font-medium text-slate-900';
 
             return `
 
                 <div class="${spanClass}">
 
-                    <label class="block text-[11px] font-bold text-slate-700 mb-1 leading-snug break-words">${labelText}</label>
+                    <label class="block text-[10px] font-semibold text-slate-500 mb-0.5 leading-tight truncate">${labelText}</label>
 
                     <input type="text" data-table-cell="${tKey}_${rIdx}_${q.guid}" value="${String(cellVal).replace(/"/g, '&quot;')}" ${isLockedThermal ? 'readonly' : ''}
 
                         oninput="handleTopicTableCell('${tKey}', ${rIdx}, '${q.guid}', this.value)"
 
-                        class="w-full border rounded-lg px-2.5 py-1.5 text-xs ${cellCls} focus:border-sky-500 focus:outline-none shadow-2xs">
+                        class="w-full h-8 border rounded-lg px-2 text-xs ${qIdx > 0 ? 'font-mono tabular-nums' : ''} ${cellCls} focus:border-slate-400 focus:outline-none">
 
                 </div>
 
@@ -11342,37 +11317,70 @@ function renderDynamicTableTopic(area, topic, subNum, tKey) {
 
         }).join('');
 
-
+        if (isAccordionTable) {
+            const hasNextRow = (rIdx + 1 < rows.length);
+            return `
+                <div class="bg-slate-50/90 border-y border-slate-200 first:border-t-0">
+                    <div onclick="toggleTopicTableRowExpand('${tKey}', ${rIdx})"
+                        class="px-3 py-2 flex items-center justify-between gap-2 cursor-pointer border-b border-slate-200/80 bg-white">
+                        <div class="flex items-center gap-2 min-w-0 flex-1">
+                            <span class="font-mono text-[11px] font-bold text-slate-900 shrink-0">#${rIdx + 1}</span>
+                            <span class="font-bold text-xs text-slate-900 truncate">${escapeHtml(summary.title)}</span>
+                            ${statusBadgeHtml}
+                        </div>
+                        <div class="flex items-center gap-1 shrink-0" onclick="event.stopPropagation()">
+                            <button type="button" onclick="duplicateSpecificTopicRow('${tKey}', ${rIdx})" class="h-6 px-2 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 rounded-md text-[10px] font-semibold flex items-center gap-1">
+                                <i class="fa-regular fa-copy text-[10px]"></i>
+                                <span>Kopyala</span>
+                            </button>
+                            <button type="button" onclick="removeTopicTableRow('${tKey}', ${rIdx})" class="h-6 px-2 bg-white hover:bg-rose-50 text-rose-600 border border-slate-200 rounded-md text-[10px] font-semibold">
+                                Sil
+                            </button>
+                            <button type="button" onclick="toggleTopicTableRowExpand('${tKey}', ${rIdx})" class="h-6 w-6 flex items-center justify-center text-slate-400 hover:text-slate-700">
+                                <i class="fa-solid fa-chevron-up text-[10px]"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="p-2.5 space-y-2">
+                        ${linyeQuickPresetBar}
+                        <div class="grid ${gridClass}">
+                            ${fieldsHtml}
+                        </div>
+                        ${hasNextRow ? `
+                            <div class="flex justify-end pt-0.5">
+                                <button type="button" onclick="toggleTopicTableRowExpand('${tKey}', ${rIdx + 1})"
+                                    class="h-7 px-2.5 rounded-md bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-[11px] font-semibold flex items-center gap-1 transition">
+                                    <span>Sonraki (#${rIdx + 2})</span>
+                                    <i class="fa-solid fa-arrow-right text-[10px]"></i>
+                                </button>
+                            </div>
+                        ` : ''}
+                    </div>
+                </div>
+            `;
+        }
 
         return `
 
-            <div class="p-3 rounded-xl border border-slate-200 bg-slate-50 space-y-2">
+            <div class="p-2.5 rounded-lg border border-slate-200 bg-slate-50/70 space-y-2">
 
                 <div class="flex items-center justify-between border-b border-slate-200 pb-1.5 gap-2">
 
-                    <span class="font-bold text-xs text-slate-800">${isSection64 ? `Linye #${rIdx + 1}` : `Satır #${rIdx + 1}`}</span>
+                    <span class="font-bold text-xs text-slate-800">Satır #${rIdx + 1}</span>
 
-                    <div class="flex items-center gap-1.5">
+                    <div class="flex items-center gap-1">
 
-                        <button onclick="duplicateSpecificTopicRow('${tKey}', ${rIdx})" class="px-2 py-1 bg-sky-100 active:bg-sky-200 text-sky-800 rounded-lg text-[11px] font-bold flex items-center gap-1">
-
-                            <i class="fa-solid fa-copy"></i>
-
-                            <span>Kopyala</span>
-
+                        <button onclick="duplicateSpecificTopicRow('${tKey}', ${rIdx})" class="h-6 px-2 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 rounded-md text-[10px] font-semibold">
+                            Kopyala
                         </button>
 
-                        <button onclick="removeTopicTableRow('${tKey}', ${rIdx})" class="px-2 py-1 bg-rose-50 active:bg-rose-100 text-rose-600 rounded-lg text-[11px] font-semibold">
-
-                            <i class="fa-solid fa-trash-can mr-1"></i>Sil
-
+                        <button onclick="removeTopicTableRow('${tKey}', ${rIdx})" class="h-6 px-2 bg-white hover:bg-rose-50 text-rose-600 border border-slate-200 rounded-md text-[10px] font-semibold">
+                            Sil
                         </button>
 
                     </div>
 
                 </div>
-
-                ${linyeQuickPresetBar}
 
                 <div class="grid ${gridClass}">
 
@@ -11400,36 +11408,34 @@ function renderDynamicTableTopic(area, topic, subNum, tKey) {
         showBodyRows = !hasThermalSelected || Boolean(AppState.showThermalManualDetail);
 
         const activeLabelHtml = isNotApp
-            ? `<span class="px-2.5 py-1 rounded-full bg-slate-200 text-slate-700 font-bold text-[11px]">Uygulaması Yok</span>`
+            ? `<span class="text-xs font-medium text-slate-500">Uygulaması Yok</span>`
             : firstVal
-                ? `<span class="px-2.5 py-1 rounded-full bg-orange-100 text-orange-900 border border-orange-300 font-bold text-[11px] truncate max-w-[220px]"><i class="fa-solid fa-temperature-half mr-1"></i>${escapeHtml(firstVal)}${serialVal ? ` (SN: ${escapeHtml(serialVal)})` : ''}</span>`
-                : `<span class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 border border-amber-300 font-bold text-[11px]">Termal kamera seçilmedi</span>`;
+                ? `<span class="text-xs font-semibold text-slate-900 truncate">${escapeHtml(firstVal)}${serialVal ? ` <span class="font-mono text-[11px] font-normal text-slate-500">(${escapeHtml(serialVal)})</span>` : ''}</span>`
+                : `<span class="text-xs font-medium text-amber-700">Termal kamera seçilmedi</span>`;
 
         thermalToolbarHtml = `
-            <div class="px-3.5 py-2.5 bg-orange-50/70 ${showBodyRows ? 'border-b border-orange-200' : ''} flex items-center justify-between gap-2 flex-wrap">
-                <div onclick="toggleThermalManualDetail()" class="flex items-center gap-1.5 min-w-0 cursor-pointer">
+            <div class="px-3 py-2 bg-white ${showBodyRows ? 'border-b border-slate-100' : ''} flex items-center justify-between gap-2 flex-wrap">
+                <div onclick="toggleThermalManualDetail()" class="flex items-center gap-1.5 min-w-0 cursor-pointer flex-1">
                     ${activeLabelHtml}
                 </div>
-                <div class="flex items-center gap-1.5 flex-wrap">
+                <div class="flex items-center gap-1 shrink-0">
                     <button type="button" onclick="toggleThermalManualDetail()"
-                        class="px-2 py-1 bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 font-bold rounded-lg text-[10px] transition">
-                        ${showBodyRows ? 'Gizle ▴' : 'Detay ▾'}
+                        class="h-7 px-2 bg-white hover:bg-slate-100 text-slate-600 border border-slate-200 font-semibold rounded-md text-[10px] transition">
+                        ${showBodyRows ? 'Gizle' : 'Detay'}
                     </button>
                     ${mgr ? `
                         <button type="button" onclick="openReportThermalSwapModal()"
-                            class="px-2.5 py-1 bg-sky-600 hover:bg-sky-700 active:scale-95 text-white font-bold rounded-lg text-[10px] flex items-center gap-1 shadow-2xs transition">
-                            <i class="fa-solid fa-right-left"></i>
-                            <span>Değiştir</span>
+                            class="h-7 px-2 bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 font-semibold rounded-md text-[10px] transition">
+                            Değiştir
                         </button>
                     ` : ''}
                     <button type="button" onclick="setThermalCameraNotApplicable('${tKey}')"
-                        class="px-2 py-1 active:scale-95 border font-bold rounded-lg text-[10px] flex items-center gap-1 transition ${
+                        class="h-7 px-2 border font-semibold rounded-md text-[10px] transition ${
                             isNotApp
-                                ? 'bg-emerald-600 text-white border-emerald-600 shadow-2xs'
-                                : 'bg-white hover:bg-slate-100 text-slate-700 border-slate-300'
+                                ? 'bg-slate-900 text-white border-slate-900'
+                                : 'bg-white hover:bg-slate-100 text-slate-600 border-slate-200'
                         }">
-                        <i class="fa-solid ${isNotApp ? 'fa-check' : 'fa-ban text-slate-500'}"></i>
-                        <span>Uyg. Yok</span>
+                        Uyg. Yok
                     </button>
                 </div>
             </div>
@@ -11437,7 +11443,7 @@ function renderDynamicTableTopic(area, topic, subNum, tKey) {
     }
 
     const displayHeaderTitle = isSection64
-        ? '6.1. Linye Ölçüm ve Test Tablosu'
+        ? `6.1. Linye Ölçüm ve Test Tablosu (${rows.length})`
         : `${subNum}. ${topic.name}`;
 
     const sec65FirstRes = isSection65 && rows[0] ? (rows[0]['b21fd22e-6cd7-431c-8949-b67fdc46613c'] || '') : '';
@@ -11452,27 +11458,27 @@ function renderDynamicTableTopic(area, topic, subNum, tKey) {
     const isSec66NaActive = isSection66 && sec66FirstRes === 'Uygulaması Yok';
 
     const quickTableActionBtns = isSection65 ? `
-        <button type="button" onclick="applyQuickPotentialEquipotentialPreset('standard')" class="h-8 px-2.5 border font-bold rounded-lg text-[11px] shrink-0 shadow-2xs transition flex items-center gap-1 ${isSec65StandardActive ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-amber-400 hover:bg-amber-300 text-slate-950 border-amber-500'}"><i class="fa-solid ${isSec65StandardActive ? 'fa-check' : 'fa-bolt'} text-[10px]"></i>Standart Doldur</button>
-        <button type="button" onclick="applyQuickPotentialEquipotentialPreset('na')" class="h-8 px-2.5 border font-bold rounded-lg text-[11px] shrink-0 transition ${isSec65NaActive ? 'bg-emerald-600 text-white border-emerald-600 shadow-2xs' : 'bg-white hover:bg-slate-100 text-slate-700 border-slate-300'}">${isSec65NaActive ? '✓ ' : 'N '}Uyg. Yok</button>
+        <button type="button" onclick="applyQuickPotentialEquipotentialPreset('standard')" class="h-7 px-2 border font-semibold rounded-md text-[10px] shrink-0 transition ${isSec65StandardActive ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white hover:bg-slate-100 text-slate-700 border-slate-300'}">Standart</button>
+        <button type="button" onclick="applyQuickPotentialEquipotentialPreset('na')" class="h-7 px-2 border font-semibold rounded-md text-[10px] shrink-0 transition ${isSec65NaActive ? 'bg-slate-900 text-white border-slate-900' : 'bg-white hover:bg-slate-100 text-slate-600 border-slate-200'}">Uyg. Yok</button>
     ` : isSection66 ? `
-        <button type="button" onclick="applyQuickFloorInsulationPreset('standard')" class="h-8 px-2.5 border font-bold rounded-lg text-[11px] shrink-0 shadow-2xs transition flex items-center gap-1 ${isSec66StandardActive ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-amber-400 hover:bg-amber-300 text-slate-950 border-amber-500'}"><i class="fa-solid ${isSec66StandardActive ? 'fa-check' : 'fa-bolt'} text-[10px]"></i>Standart Halı</button>
-        <button type="button" onclick="applyQuickFloorInsulationPreset('missing')" class="h-8 px-2.5 border font-bold rounded-lg text-[11px] shrink-0 transition ${isSec66MissingActive ? 'bg-rose-600 text-white border-rose-600 shadow-2xs' : 'bg-rose-100 hover:bg-rose-200 text-rose-800 border-rose-300'}">✕ Halı Yok</button>
-        <button type="button" onclick="applyQuickFloorInsulationPreset('na')" class="h-8 px-2.5 border font-bold rounded-lg text-[11px] shrink-0 transition ${isSec66NaActive ? 'bg-emerald-600 text-white border-emerald-600 shadow-2xs' : 'bg-white hover:bg-slate-100 text-slate-700 border-slate-300'}">${isSec66NaActive ? '✓ ' : 'N '}Uyg. Yok</button>
+        <button type="button" onclick="applyQuickFloorInsulationPreset('standard')" class="h-7 px-2 border font-semibold rounded-md text-[10px] shrink-0 transition ${isSec66StandardActive ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white hover:bg-slate-100 text-slate-700 border-slate-300'}">Standart</button>
+        <button type="button" onclick="applyQuickFloorInsulationPreset('missing')" class="h-7 px-2 border font-semibold rounded-md text-[10px] shrink-0 transition ${isSec66MissingActive ? 'bg-rose-600 text-white border-rose-600' : 'bg-white hover:bg-rose-50 text-rose-700 border-rose-200'}">Halı Yok</button>
+        <button type="button" onclick="applyQuickFloorInsulationPreset('na')" class="h-7 px-2 border font-semibold rounded-md text-[10px] shrink-0 transition ${isSec66NaActive ? 'bg-slate-900 text-white border-slate-900' : 'bg-white hover:bg-slate-100 text-slate-600 border-slate-200'}">Uyg. Yok</button>
     ` : '';
 
     return `
 
-        <div class="border border-slate-200 rounded-xl overflow-hidden bg-white shadow-2xs">
+        <div class="${isAccordionTable ? 'bg-white' : 'border border-slate-200 rounded-xl overflow-hidden bg-white'}">
 
-            <div class="px-3.5 py-2.5 bg-slate-100 border-b border-slate-200 flex items-center justify-between gap-2 flex-wrap">
+            <div class="px-3 py-2 bg-slate-50/90 border-b border-slate-200 flex items-center justify-between gap-2 flex-wrap">
 
-                <div class="font-bold text-xs text-slate-900 leading-snug flex-1 min-w-[160px]">${displayHeaderTitle}</div>
+                <div class="font-semibold text-[11px] text-slate-700 uppercase tracking-wide leading-snug flex-1 min-w-[140px]">${displayHeaderTitle}</div>
 
-                <div class="flex items-center gap-1.5 flex-wrap">
+                <div class="flex items-center gap-1 flex-wrap">
                     ${quickTableActionBtns}
                     ${isLockedThermal || isThermalSection ? '' : `
-                        <button onclick="addTopicTableRow('${tKey}', ${area.index}, ${topic.index})" class="px-2.5 py-1 bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold rounded-lg text-[11px] shrink-0 shadow-2xs">
-                            + Satır Ekle
+                        <button onclick="addTopicTableRow('${tKey}', ${area.index}, ${topic.index})" class="h-7 px-2.5 bg-slate-900 hover:bg-slate-800 active:scale-95 text-white font-semibold rounded-md text-[10px] shrink-0 transition">
+                            + Ekle
                         </button>
                     `}
                 </div>
@@ -11481,8 +11487,12 @@ function renderDynamicTableTopic(area, topic, subNum, tKey) {
 
             ${thermalToolbarHtml}
 
-            ${!showBodyRows ? '' : `
-                <div class="p-3 space-y-3">
+            ${!showBodyRows ? '' : isAccordionTable ? `
+                <div class="divide-y divide-slate-100">
+                    ${cardsHtml}
+                </div>
+            ` : `
+                <div class="p-2.5 space-y-2">
                     ${cardsHtml}
                 </div>
             `}
@@ -11493,7 +11503,12 @@ function renderDynamicTableTopic(area, topic, subNum, tKey) {
 
 }
 
-
+function toggleTopicTableRowExpand(tKey, rowIndex) {
+    if (!AppState.expandedTableRows) AppState.expandedTableRows = {};
+    AppState.expandedTableRows[tKey] = (AppState.expandedTableRows[tKey] === rowIndex) ? null : rowIndex;
+    paintInspectionEditorUI();
+}
+window.toggleTopicTableRowExpand = toggleTopicTableRowExpand;
 
 function createDefaultTopicRow(area, topic, rowNum) {
 
@@ -11509,8 +11524,6 @@ function createDefaultTopicRow(area, topic, rowNum) {
 
 }
 
-
-
 function duplicateSpecificTopicRow(tKey, rowIndex) {
 
     const rows = AppState.currentFormData.tableRows[tKey] || [];
@@ -11522,6 +11535,9 @@ function duplicateSpecificTopicRow(tKey, rowIndex) {
     rows.push(copy);
 
     AppState.currentFormData.tableRows[tKey] = rows;
+
+    if (!AppState.expandedTableRows) AppState.expandedTableRows = {};
+    AppState.expandedTableRows[tKey] = rows.length - 1;
 
     triggerAutoSave();
 
@@ -11700,13 +11716,14 @@ function addTopicTableRow(tKey, areaIdx, topicIdx) {
 
     AppState.currentFormData.tableRows[tKey] = rows;
 
+    if (!AppState.expandedTableRows) AppState.expandedTableRows = {};
+    AppState.expandedTableRows[tKey] = rows.length - 1;
+
     triggerAutoSave();
 
     paintInspectionEditorUI();
 
 }
-
-
 
 function cloneLastTopicTableRow(tKey, areaIdx, topicIdx) {
 
@@ -11718,13 +11735,14 @@ function cloneLastTopicTableRow(tKey, areaIdx, topicIdx) {
 
     rows.push(copy);
 
+    if (!AppState.expandedTableRows) AppState.expandedTableRows = {};
+    AppState.expandedTableRows[tKey] = rows.length - 1;
+
     triggerAutoSave();
 
     paintInspectionEditorUI();
 
 }
-
-
 
 function removeTopicTableRow(tKey, rowIndex) {
 
@@ -11733,6 +11751,11 @@ function removeTopicTableRow(tKey, rowIndex) {
     if (rows.length <= 1) return showToast('En az 1 ölçüm satırı kalmalıdır', 'warning');
 
     rows.splice(rowIndex, 1);
+
+    if (AppState.expandedTableRows && AppState.expandedTableRows[tKey] !== undefined && AppState.expandedTableRows[tKey] !== null) {
+        if (AppState.expandedTableRows[tKey] === rowIndex) AppState.expandedTableRows[tKey] = null;
+        else if (AppState.expandedTableRows[tKey] > rowIndex) AppState.expandedTableRows[tKey]--;
+    }
 
     triggerAutoSave();
 
@@ -13317,25 +13340,19 @@ function renderPhotoSectionUI() {
 
     return `
 
-        <div class="bg-white rounded-xl border border-slate-200 overflow-hidden space-y-3 p-3.5 text-xs">
+        <div class="bg-white rounded-xl border border-slate-200 overflow-hidden text-xs">
 
-            <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+            <div class="px-3 py-2 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2">
 
-                <div class="flex items-center gap-2">
-
-                    <i class="fa-solid fa-camera text-sky-600 text-sm"></i>
-
-                    <span class="font-bold text-slate-900">8. EKİPMAN FOTOĞRAFLARI (${photos.length})</span>
-
-                </div>
+                <span class="font-bold text-slate-900">8. Ekipman Fotoğrafları (${photos.length})</span>
 
                 ${photos.length > 0 ? `
 
-                    <button onclick="saveAllPhotosToGallery()" class="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-lg flex items-center gap-1 shadow-2xs">
+                    <button onclick="saveAllPhotosToGallery()" class="h-7 px-2.5 bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 font-semibold text-[11px] rounded-lg flex items-center gap-1 transition">
 
-                        <i class="fa-solid fa-cloud-arrow-down"></i>
+                        <i class="fa-solid fa-cloud-arrow-down text-slate-500"></i>
 
-                        <span>Tümünü Galeriye Kaydet</span>
+                        <span>Galeriye Kaydet</span>
 
                     </button>
 
@@ -13343,15 +13360,15 @@ function renderPhotoSectionUI() {
 
             </div>
 
-
+            <div class="p-3 space-y-2.5">
 
             <!-- Upload / Camera Buttons -->
 
             <div class="grid grid-cols-2 gap-2">
 
-                <label class="flex items-center justify-center gap-1.5 p-2.5 rounded-xl border-2 border-dashed border-sky-400 bg-sky-50 text-sky-800 font-bold text-xs cursor-pointer active:bg-sky-100 transition text-center">
+                <label class="flex items-center justify-center gap-1.5 h-9 px-3 rounded-lg border border-slate-900 bg-slate-900 text-white font-semibold text-xs cursor-pointer active:scale-95 transition text-center">
 
-                    <i class="fa-solid fa-camera text-base"></i>
+                    <i class="fa-solid fa-camera text-xs"></i>
 
                     <span>Kamera ile Çek</span>
 
@@ -13359,9 +13376,9 @@ function renderPhotoSectionUI() {
 
                 </label>
 
-                <label class="flex items-center justify-center gap-1.5 p-2.5 rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 text-slate-700 font-bold text-xs cursor-pointer active:bg-slate-100 transition text-center">
+                <label class="flex items-center justify-center gap-1.5 h-9 px-3 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-xs cursor-pointer active:scale-95 transition text-center">
 
-                    <i class="fa-regular fa-images text-base"></i>
+                    <i class="fa-regular fa-images text-xs"></i>
 
                     <span>Galeriden Seç</span>
 
@@ -13437,6 +13454,8 @@ function renderPhotoSectionUI() {
                 </div>
 
             `}
+
+            </div>
 
         </div>
 
@@ -16710,33 +16729,33 @@ function renderEvaluationAndFooterSection() {
 
     return `
 
-        <div class="bg-white rounded-xl border border-slate-200 overflow-hidden space-y-3 p-3.5 text-xs">
+        <div class="bg-white rounded-xl border border-slate-200 overflow-hidden text-xs">
 
-            <div class="flex flex-wrap items-center justify-between border-b border-slate-100 pb-2 gap-2">
+            <div class="px-3 py-2 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
 
-                <span class="font-black text-xs text-slate-800 uppercase tracking-wide">7-10. KUSUR, NOT VE SONUÇ</span>
+                <span class="font-bold text-xs text-slate-900">7–10. Kusur, Not ve Sonuç</span>
 
                 <div class="flex items-center gap-1.5">
 
                     <button type="button" onclick="openNonConformityPickerModal()"
 
-                        class="px-3 py-1.5 bg-sky-600 hover:bg-sky-700 active:scale-95 text-white font-bold rounded-xl text-xs flex items-center gap-1.5 shadow-2xs transition-all">
+                        class="h-7 px-2.5 bg-slate-900 hover:bg-slate-800 active:scale-95 text-white font-semibold rounded-lg text-[11px] flex items-center gap-1 transition">
 
-                        <i class="fa-solid fa-list-check"></i>
+                        <i class="fa-solid fa-list-check text-[10px]"></i>
 
-                        <span>Uygunsuzluk Seç / Ekle</span>
+                        <span>Kusur Ekle</span>
 
                     </button>
 
                     <button type="button" onclick="autoCompileDefectNotes()"
 
-                        class="px-2.5 py-1.5 bg-amber-500 hover:bg-amber-600 active:scale-95 text-slate-950 font-bold rounded-xl text-xs flex items-center gap-1 shadow-2xs transition-all"
+                        class="h-7 px-2.5 bg-white hover:bg-slate-100 active:scale-95 text-slate-700 border border-slate-300 font-semibold rounded-lg text-[11px] flex items-center gap-1 transition"
 
                         title="Formdaki uygunsuzlukları otomatik derle">
 
-                        <i class="fa-solid fa-wand-magic-sparkles"></i>
+                        <i class="fa-solid fa-arrows-rotate text-[10px] text-slate-500"></i>
 
-                        <span>Otomatik Derle</span>
+                        <span>Derle</span>
 
                     </button>
 
@@ -16744,23 +16763,19 @@ function renderEvaluationAndFooterSection() {
 
             </div>
 
-
+            <div class="p-3 space-y-3">
 
             <div>
 
                 <div class="flex items-center justify-between mb-1">
 
-                    <div class="flex items-center gap-2">
-
-                        <label class="block font-bold text-slate-800">7. KUSUR AÇIKLAMALARI / UYGUNSUZLUKLAR</label>
-
-                    </div>
+                    <label class="block text-[11px] font-semibold text-slate-700">7. Kusur Açıklamaları / Uygunsuzluklar</label>
 
                     ${fd.defectNotes ? `
 
                         <button type="button" onclick="if(confirm('Kusur açıklamalarını temizlemek istediğinize emin misiniz?')){ AppState.currentFormData.defectNotes=''; triggerAutoSave(); paintInspectionEditorUI(); }"
 
-                            class="text-[11px] text-rose-600 hover:underline font-semibold">
+                            class="text-[11px] text-rose-600 hover:underline font-medium">
 
                             Temizle
 
@@ -16776,15 +16791,13 @@ function renderEvaluationAndFooterSection() {
 
                     placeholder="Gözle kontrol ve ölçümlerde işaretlenen kusurlar buraya otomatik eklenir..."
 
-                    class="w-full border border-slate-300 rounded-xl p-2.5 text-slate-800 leading-relaxed focus:border-sky-500 focus:outline-none font-medium">${fd.defectNotes || ''}</textarea>
+                    class="w-full border border-slate-200 rounded-lg p-2.5 text-slate-800 leading-relaxed focus:border-slate-400 focus:outline-none bg-slate-50/50 focus:bg-white">${fd.defectNotes || ''}</textarea>
 
             </div>
 
-
-
             <div>
 
-                <label class="block font-bold text-slate-800 mb-1">9. NOTLAR (Proje Bilgileri & Saha Notları - İsteğe Bağlı)</label>
+                <label class="block text-[11px] font-semibold text-slate-700 mb-1">9. Notlar (İsteğe Bağlı)</label>
 
                 <textarea rows="2"
 
@@ -16792,62 +16805,60 @@ function renderEvaluationAndFooterSection() {
 
                     placeholder="Boş bırakılırsa 2.1'deki Proje / Tek Hat Şeması seçiminize göre otomatik standart not yazılır..."
 
-                    class="w-full border border-slate-300 rounded-xl p-2.5 text-slate-700 focus:border-sky-500 focus:outline-none">${fd.generalNotes || ''}</textarea>
+                    class="w-full border border-slate-200 rounded-lg p-2 text-slate-700 focus:border-slate-400 focus:outline-none bg-slate-50/50 focus:bg-white">${fd.generalNotes || ''}</textarea>
 
             </div>
 
-
-
-            <div class="space-y-2.5 pt-1">
+            <div class="space-y-2 pt-1 border-t border-slate-100">
 
                 <div>
 
-                    <label class="block font-bold text-slate-800 mb-1.5">10. SONUÇ VE KANAAT</label>
+                    <label class="block text-[11px] font-semibold text-slate-700 mb-1.5">10. Sonuç ve Kanaat</label>
 
                     <div class="grid grid-cols-2 gap-2">
                         <button type="button"
                             onclick="AppState.currentFormData.overallResult='UYGUN'; if(AppState.currentInspection) AppState.currentInspection.result_status='UYGUN'; triggerAutoSave(); paintInspectionEditorUI();"
-                            class="py-2.5 px-3 rounded-xl border-2 font-black text-xs flex items-center justify-center gap-1.5 transition-all active:scale-95 ${
+                            class="h-9 px-3 rounded-lg border font-bold text-xs flex items-center justify-center gap-1.5 transition active:scale-95 ${
                                 isSuitable
-                                    ? 'border-emerald-600 bg-emerald-600 text-white shadow-2xs'
-                                    : 'border-slate-200 bg-white text-slate-600 hover:border-emerald-300'
+                                    ? 'border-emerald-600 bg-emerald-600 text-white'
+                                    : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
                             }">
-                            <i class="fa-solid fa-circle-check"></i>
-                            <span>✓ UYGUN</span>
+                            <i class="fa-solid fa-check"></i>
+                            <span>UYGUN</span>
                         </button>
                         <button type="button"
                             onclick="AppState.currentFormData.overallResult='UYGUN DEĞİL'; if(AppState.currentInspection) AppState.currentInspection.result_status='UYGUN DEĞİL'; triggerAutoSave(); paintInspectionEditorUI();"
-                            class="py-2.5 px-3 rounded-xl border-2 font-black text-xs flex items-center justify-center gap-1.5 transition-all active:scale-95 ${
+                            class="h-9 px-3 rounded-lg border font-bold text-xs flex items-center justify-center gap-1.5 transition active:scale-95 ${
                                 !isSuitable
-                                    ? 'border-rose-600 bg-rose-600 text-white shadow-2xs'
-                                    : 'border-slate-200 bg-white text-slate-600 hover:border-rose-300'
+                                    ? 'border-rose-600 bg-rose-600 text-white'
+                                    : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
                             }">
-                            <i class="fa-solid fa-circle-xmark"></i>
-                            <span>✕ UYGUN DEĞİL</span>
+                            <i class="fa-solid fa-xmark"></i>
+                            <span>UYGUN DEĞİL</span>
                         </button>
                     </div>
 
                 </div>
 
                 ${(!isSuitable && is2201) ? `
-                    <div class="p-2.5 rounded-xl bg-rose-50/70 border border-rose-200 space-y-1.5">
-                        <label class="block text-[11px] font-bold text-rose-900">TS HD 60364 Kusur / Risk Sınıfı (PDF Sonuç Cümlesi)</label>
+                    <div class="p-2 rounded-lg bg-rose-50/50 border border-rose-200/80 space-y-1.5">
+                        <label class="block text-[11px] font-semibold text-rose-900">TS HD 60364 Kusur Sınıfı</label>
                         <div class="grid grid-cols-3 gap-1.5">
                             ${[
-                                { code: 'C1', title: 'C1 • Tehlike Mevcut', sub: 'Derhal düzeltilmeli' },
-                                { code: 'C2', title: 'C2 • Potansiyel Tehlike', sub: 'Acil düzeltilmeli' },
-                                { code: 'C3', title: 'C3 • İyileştirme', sub: 'İyileştirme önerilir' }
+                                { code: 'C1', title: 'C1 · Tehlike', sub: 'Derhal düzeltilmeli' },
+                                { code: 'C2', title: 'C2 · Acil', sub: 'Potansiyel tehlike' },
+                                { code: 'C3', title: 'C3 · Öneri', sub: 'İyileştirme önerilir' }
                             ].map(g => {
                                 const isSel = grade === g.code;
                                 return `
                                     <button type="button"
                                         onclick="AppState.currentFormData.defectGrade='${g.code}'; triggerAutoSave(); paintInspectionEditorUI();"
-                                        class="p-2 rounded-lg border text-left transition-all active:scale-95 ${
+                                        class="p-2 rounded-lg border text-left transition active:scale-95 ${
                                             isSel
-                                                ? 'border-rose-600 bg-rose-600 text-white shadow-2xs'
-                                                : 'border-rose-200 bg-white text-slate-700 hover:bg-rose-50'
+                                                ? 'border-rose-600 bg-rose-600 text-white'
+                                                : 'border-slate-200 bg-white text-slate-700 hover:bg-rose-50'
                                         }">
-                                        <div class="font-black text-[11px] leading-tight">${g.title}</div>
+                                        <div class="font-bold text-[11px] leading-tight">${g.title}</div>
                                         <div class="text-[10px] ${isSel ? 'text-rose-100' : 'text-slate-400'} mt-0.5">${g.sub}</div>
                                     </button>
                                 `;
@@ -16856,47 +16867,45 @@ function renderEvaluationAndFooterSection() {
                     </div>
                 ` : ''}
 
-                <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-[11px] text-slate-600">
+                <div class="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-[11px] text-slate-600">
                     <div class="flex flex-wrap items-center gap-x-3 gap-y-0.5">
-                        <span><i class="fa-regular fa-calendar-check text-sky-600 mr-1"></i>Kontrol Tarihi: <strong class="text-slate-800">${escapeHtml(rptDateDisp)}</strong></span>
-                        <span><i class="fa-solid fa-calendar-plus text-emerald-600 mr-1"></i>Sonraki Kontrol: <strong class="text-slate-800">${escapeHtml(nextDateDisp)}</strong></span>
+                        <span>Kontrol: <strong class="text-slate-800 font-mono">${escapeHtml(rptDateDisp)}</strong></span>
+                        <span>Sonraki: <strong class="text-slate-800 font-mono">${escapeHtml(nextDateDisp)}</strong></span>
                     </div>
                     <button type="button"
-                        onclick="AppState.activeEditorSection=0; AppState.activeSpecTab=0; AppState.activeGenTab=0; paintInspectionEditorUI(); window.scrollTo({top:0,behavior:'smooth'});"
-                        class="text-sky-600 hover:underline font-bold shrink-0 ml-2">
-                        1. Adımda Düzenle
+                        onclick="AppState.activeAreaIndex=0; AppState.activeEditorSection=0; AppState.activeSpecTab=0; AppState.activeGenTab=0; paintInspectionEditorUI(); document.getElementById('pageContent')?.scrollTo({top:0,behavior:'smooth'});"
+                        class="text-slate-700 hover:text-slate-900 underline font-semibold shrink-0 ml-2">
+                        Düzenle
                     </button>
                 </div>
 
             </div>
 
-
-
             <!-- DYNAMIC COLOR CONCLUDING SENTENCE -->
 
-            <div id="editorConcludingSentence" class="p-3 rounded-xl ${bannerCls} font-bold text-xs leading-relaxed transition-all">
+            <div id="editorConcludingSentence" class="p-2.5 rounded-lg border ${isSuitable ? 'bg-emerald-50/70 border-emerald-300 text-emerald-900' : 'bg-rose-50/70 border-rose-300 text-rose-900'} font-medium text-[11px] leading-relaxed">
 
                 ${concludingSentence}
 
             </div>
 
-
-
             <div class="pt-2 border-t border-slate-100 flex items-center justify-end gap-2">
 
-                <button onclick="saveCurrentInspection(true)" class="px-4 py-2.5 bg-sky-600 text-white font-bold text-xs rounded-xl shadow-2xs">
+                <button onclick="saveCurrentInspection(true)" class="h-9 px-4 bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 font-semibold text-xs rounded-lg transition">
 
                     Kaydet
 
                 </button>
 
-                <button onclick="printOfficialReport()" class="px-4 py-2.5 bg-slate-900 text-amber-400 font-black text-xs rounded-xl flex items-center gap-1.5 shadow-2xs">
+                <button onclick="printOfficialReport()" class="h-9 px-4 bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs rounded-lg flex items-center gap-1.5 transition">
 
-                    <i class="fa-solid fa-file-pdf"></i>
+                    <i class="fa-regular fa-file-pdf text-rose-400"></i>
 
                     <span>A4 PDF Çıktı Al</span>
 
                 </button>
+
+            </div>
 
             </div>
 
@@ -33720,11 +33729,11 @@ function updateHeaderUserWidget() {
 
             <button onclick="navigateTo('${isSettings ? 'home' : 'settings'}')"
 
-                class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-200 border border-slate-700 text-xs font-bold flex items-center gap-1.5 transition cursor-pointer"
+                class="h-7 px-2.5 rounded-lg bg-slate-100 hover:bg-slate-200/80 active:scale-95 text-slate-700 border border-slate-200/80 text-[11px] font-semibold flex items-center gap-1.5 transition cursor-pointer"
 
                 title="${isSettings ? 'Ana Sayfaya Dön' : 'Uygulama, Şirket ve Rapor Ayarları'}">
 
-                <i class="fa-solid ${isSettings ? 'fa-arrow-left text-sky-400' : 'fa-gear text-amber-400'}"></i>
+                <i class="fa-solid ${isSettings ? 'fa-arrow-left text-slate-600' : 'fa-gear text-slate-500'} text-[11px]"></i>
 
                 <span>${isSettings ? 'Geri' : 'Ayarlar'}</span>
 
@@ -33736,9 +33745,9 @@ function updateHeaderUserWidget() {
 
         el.innerHTML = `
 
-            <button onclick="renderAuthScreen('login')" class="px-2 py-1 rounded-lg bg-sky-600 text-[11px] hover:bg-sky-500 active:scale-95 text-white text-xs font-bold flex items-center gap-1 transition">
+            <button onclick="renderAuthScreen('login')" class="h-7 px-2.5 rounded-lg bg-slate-900 hover:bg-slate-800 active:scale-95 text-white text-[11px] font-semibold flex items-center gap-1 transition">
 
-                <i class="fa-solid fa-right-to-bracket"></i>
+                <i class="fa-solid fa-right-to-bracket text-[10px]"></i>
 
                 <span>Giriş</span>
 

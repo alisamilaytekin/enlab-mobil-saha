@@ -1454,25 +1454,19 @@ function renderPhotoSectionUI() {
 
     return `
 
-        <div class="bg-white rounded-xl border border-slate-200 overflow-hidden space-y-3 p-3.5 text-xs">
+        <div class="bg-white rounded-xl border border-slate-200 overflow-hidden text-xs">
 
-            <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+            <div class="px-3 py-2 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2">
 
-                <div class="flex items-center gap-2">
-
-                    <i class="fa-solid fa-camera text-sky-600 text-sm"></i>
-
-                    <span class="font-bold text-slate-900">8. EKİPMAN FOTOĞRAFLARI (${photos.length})</span>
-
-                </div>
+                <span class="font-bold text-slate-900">8. Ekipman Fotoğrafları (${photos.length})</span>
 
                 ${photos.length > 0 ? `
 
-                    <button onclick="saveAllPhotosToGallery()" class="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-lg flex items-center gap-1 shadow-2xs">
+                    <button onclick="saveAllPhotosToGallery()" class="h-7 px-2.5 bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 font-semibold text-[11px] rounded-lg flex items-center gap-1 transition">
 
-                        <i class="fa-solid fa-cloud-arrow-down"></i>
+                        <i class="fa-solid fa-cloud-arrow-down text-slate-500"></i>
 
-                        <span>Tümünü Galeriye Kaydet</span>
+                        <span>Galeriye Kaydet</span>
 
                     </button>
 
@@ -1480,15 +1474,15 @@ function renderPhotoSectionUI() {
 
             </div>
 
-
+            <div class="p-3 space-y-2.5">
 
             <!-- Upload / Camera Buttons -->
 
             <div class="grid grid-cols-2 gap-2">
 
-                <label class="flex items-center justify-center gap-1.5 p-2.5 rounded-xl border-2 border-dashed border-sky-400 bg-sky-50 text-sky-800 font-bold text-xs cursor-pointer active:bg-sky-100 transition text-center">
+                <label class="flex items-center justify-center gap-1.5 h-9 px-3 rounded-lg border border-slate-900 bg-slate-900 text-white font-semibold text-xs cursor-pointer active:scale-95 transition text-center">
 
-                    <i class="fa-solid fa-camera text-base"></i>
+                    <i class="fa-solid fa-camera text-xs"></i>
 
                     <span>Kamera ile Çek</span>
 
@@ -1496,9 +1490,9 @@ function renderPhotoSectionUI() {
 
                 </label>
 
-                <label class="flex items-center justify-center gap-1.5 p-2.5 rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 text-slate-700 font-bold text-xs cursor-pointer active:bg-slate-100 transition text-center">
+                <label class="flex items-center justify-center gap-1.5 h-9 px-3 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-xs cursor-pointer active:scale-95 transition text-center">
 
-                    <i class="fa-regular fa-images text-base"></i>
+                    <i class="fa-regular fa-images text-xs"></i>
 
                     <span>Galeriden Seç</span>
 
@@ -1574,6 +1568,8 @@ function renderPhotoSectionUI() {
                 </div>
 
             `}
+
+            </div>
 
         </div>
 
