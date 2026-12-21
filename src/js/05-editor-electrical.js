@@ -1100,7 +1100,7 @@ function renderElectrical2201Editor() {
 
     return `
 
-        <div class="space-y-2.5">
+        <div class="space-y-5">
 
             ${tabsHtml}
 
@@ -1131,11 +1131,14 @@ function renderElectrical2201AreaBlock(area, secNum) {
 
     return `
 
-        <div class="bg-white rounded-xl border border-slate-300/90 overflow-hidden">
+        <div class="bg-white rounded-xl border border-slate-300 shadow-xs overflow-hidden">
 
-            <div class="px-3 py-2 bg-slate-200/75 border-b border-slate-300 border-l-[3px] border-l-slate-900 text-slate-900 font-bold text-xs flex items-center justify-between gap-2 flex-wrap">
+            <div class="px-3 py-2.5 bg-slate-200/80 border-b border-slate-300 text-slate-900 font-bold text-xs flex items-center justify-between gap-2 flex-wrap">
 
-                <span class="truncate">${secNum}. ${area.name}</span>
+                <div class="flex items-center gap-2 min-w-0 flex-1">
+                    <span class="px-1.5 py-0.5 rounded bg-slate-900 text-white font-mono text-[10px] font-bold leading-none shrink-0">${secNum}</span>
+                    <span class="truncate">${area.name}</span>
+                </div>
 
                 ${area.index === 0 ? `
                     <button type="button" onclick="applyElectrical2201StandardFieldDefaults()"
@@ -1180,7 +1183,7 @@ function renderElectrical2201AreaBlock(area, secNum) {
 
             ` : ''}
 
-            <div class="${(area.index === 0 || area.index === 2 || area.index === 3) ? 'divide-y divide-slate-300' : 'p-2.5 space-y-2.5'}">
+            <div class="${(area.index === 0 || area.index === 2 || area.index === 3) ? 'bg-slate-200/70 space-y-3' : 'p-2.5 space-y-2.5'}">
 
                 ${area.topics.map(topic => renderElectrical2201Topic(area, topic, secNum)).join('')}
 
@@ -1304,11 +1307,12 @@ function renderElectrical2201Topic(area, topic, secNum) {
 
         return `
 
-            <div class="bg-white">
+            <div class="bg-white border-y border-slate-300/90 first:border-t-0 last:border-b-0">
 
-                <div class="px-3 py-1.5 bg-slate-100 border-b border-slate-300/80 font-bold text-[11px] text-slate-800 uppercase tracking-wide">
+                <div class="px-3 py-2 bg-slate-100 border-b border-slate-300/80 font-bold text-[11px] text-slate-800 uppercase tracking-wide flex items-center gap-1.5">
 
-                    ${subNum}. ${topic.name}
+                    <span class="px-1.5 py-0.5 rounded bg-white border border-slate-300 text-slate-800 font-mono text-[10px] font-bold leading-none shrink-0">${subNum}</span>
+                    <span class="leading-snug">${topic.name}</span>
 
                 </div>
 
@@ -1358,14 +1362,15 @@ function renderElectrical2201Topic(area, topic, secNum) {
     }
 
     const topicHeaderTitle = (area.index === 3 && topic.index === 3)
-        ? '6.1. Linye Ölçüm ve Test Tablosu'
-        : `${subNum}. ${topic.name}`;
+        ? 'Linye Ölçüm ve Test Tablosu'
+        : topic.name;
 
     if (isFlatListTopic) {
         return `
-            <div class="bg-white">
-                <div class="px-3 py-1.5 bg-slate-100 border-b border-slate-300/80 font-bold text-[11px] text-slate-800 uppercase tracking-wide">
-                    ${topicHeaderTitle}
+            <div class="bg-white border-y border-slate-300/90 first:border-t-0 last:border-b-0">
+                <div class="px-3 py-2 bg-slate-100 border-b border-slate-300/80 font-bold text-[11px] text-slate-800 uppercase tracking-wide flex items-center gap-1.5">
+                    <span class="px-1.5 py-0.5 rounded bg-white border border-slate-300 text-slate-800 font-mono text-[10px] font-bold leading-none shrink-0">${subNum}</span>
+                    <span class="leading-snug">${topicHeaderTitle}</span>
                 </div>
                 <div class="divide-y divide-slate-200">
                     ${questionsHtml}
@@ -2266,8 +2271,8 @@ function renderDynamicTableTopic(area, topic, subNum, tKey) {
     }
 
     const displayHeaderTitle = isSection64
-        ? `6.1. Linye Ölçüm ve Test Tablosu (${rows.length})`
-        : `${subNum}. ${topic.name}`;
+        ? `Linye Ölçüm ve Test Tablosu (${rows.length})`
+        : topic.name;
 
     const sec65FirstRes = isSection65 && rows[0] ? (rows[0]['b21fd22e-6cd7-431c-8949-b67fdc46613c'] || '') : '';
     const sec65FirstName = isSection65 && rows[0] ? (rows[0]['2f743a60-497c-41bc-84aa-a499220310a3'] || '') : '';
@@ -2291,11 +2296,14 @@ function renderDynamicTableTopic(area, topic, subNum, tKey) {
 
     return `
 
-        <div class="${isAccordionTable ? 'bg-white' : 'border border-slate-200 rounded-xl overflow-hidden bg-white'}">
+        <div class="${isAccordionTable ? 'bg-white border-y border-slate-300/90 first:border-t-0 last:border-b-0' : 'border border-slate-300/90 rounded-xl overflow-hidden bg-white'}">
 
             <div class="px-3 py-2 bg-slate-100 border-b border-slate-300/80 flex items-center justify-between gap-2 flex-wrap">
 
-                <div class="font-bold text-[11px] text-slate-800 uppercase tracking-wide leading-snug flex-1 min-w-[140px]">${displayHeaderTitle}</div>
+                <div class="font-bold text-[11px] text-slate-800 uppercase tracking-wide leading-snug flex-1 min-w-[140px] flex items-center gap-1.5">
+                    <span class="px-1.5 py-0.5 rounded bg-white border border-slate-300 text-slate-800 font-mono text-[10px] font-bold leading-none shrink-0">${subNum}</span>
+                    <span>${displayHeaderTitle}</span>
+                </div>
 
                 <div class="flex items-center gap-1 flex-wrap">
                     ${quickTableActionBtns}

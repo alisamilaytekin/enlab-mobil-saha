@@ -654,11 +654,14 @@ function renderSharedCompanyInfoSection() {
 
     return `
 
-        <div class="bg-white rounded-xl border border-slate-300/90 overflow-hidden">
+        <div class="bg-white rounded-xl border border-slate-300 shadow-xs overflow-hidden">
 
-            <div class="px-3 py-2 bg-slate-200/75 border-b border-slate-300 border-l-[3px] border-l-slate-900 text-slate-900 font-bold text-xs flex items-center justify-between gap-2">
+            <div class="px-3 py-2.5 bg-slate-200/80 border-b border-slate-300 text-slate-900 font-bold text-xs flex items-center justify-between gap-2">
 
-                <span>1. Firma ve Rapor Bilgileri</span>
+                <div class="flex items-center gap-2 min-w-0">
+                    <span class="px-1.5 py-0.5 rounded bg-slate-900 text-white font-mono text-[10px] font-bold leading-none shrink-0">1</span>
+                    <span class="truncate">Firma ve Rapor Bilgileri</span>
+                </div>
 
                 <div class="flex items-center gap-2">
                     <span class="text-[11px] text-slate-400 font-mono hidden sm:inline">${escapeHtml(ci.reportNo || insp.report_no || '')}</span>
@@ -1048,11 +1051,14 @@ function renderSharedMeasuringDevicesSection(title = 'Ölçüm Aletleri Bilgiler
 
     return `
 
-        <div class="bg-white rounded-xl border border-slate-300/90 overflow-hidden">
+        <div class="bg-white rounded-xl border border-slate-300 shadow-xs overflow-hidden">
 
-            <div class="px-3 py-2 bg-slate-200/75 border-b border-slate-300 border-l-[3px] border-l-slate-900 text-slate-900 font-bold text-xs flex items-center justify-between gap-2 flex-wrap">
+            <div class="px-3 py-2.5 bg-slate-200/80 border-b border-slate-300 text-slate-900 font-bold text-xs flex items-center justify-between gap-2 flex-wrap">
 
-                <span>${title} (${devices.length})</span>
+                <div class="flex items-center gap-2 min-w-0">
+                    <span class="px-1.5 py-0.5 rounded bg-slate-900 text-white font-mono text-[10px] font-bold leading-none shrink-0">4</span>
+                    <span class="truncate">${escapeHtml(title.replace(/^4\.\s*/, ''))} (${devices.length})</span>
+                </div>
 
                 <div class="flex items-center gap-1 flex-wrap">
                     ${hasCatalogUi ? `

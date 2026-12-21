@@ -1454,11 +1454,14 @@ function renderPhotoSectionUI() {
 
     return `
 
-        <div class="bg-white rounded-xl border border-slate-300/90 overflow-hidden text-xs">
+        <div class="bg-white rounded-xl border border-slate-300 shadow-xs overflow-hidden text-xs">
 
-            <div class="px-3 py-2 bg-slate-200/75 border-b border-slate-300 border-l-[3px] border-l-slate-900 flex items-center justify-between gap-2">
+            <div class="px-3 py-2.5 bg-slate-200/80 border-b border-slate-300 flex items-center justify-between gap-2">
 
-                <span class="font-bold text-slate-900">8. Ekipman Fotoğrafları (${photos.length})</span>
+                <div class="flex items-center gap-2 min-w-0">
+                    <span class="px-1.5 py-0.5 rounded bg-slate-900 text-white font-mono text-[10px] font-bold leading-none shrink-0">8</span>
+                    <span class="font-bold text-slate-900 truncate">Ekipman Fotoğrafları (${photos.length})</span>
+                </div>
 
                 ${photos.length > 0 ? `
 
