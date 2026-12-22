@@ -2485,27 +2485,37 @@ function renderDynamicTableTopic(area, topic, subNum, tKey) {
 
     const summaries = rows.map((rowObj, rIdx) => getRowSummaryParts(rowObj, rIdx));
 
-    // Aynı özellikteki ardışık 3+ kapalı satırı grupla (çoklu seçim kapalıyken)
+    // Aynı özellikteki ardışık 3+ satırı grupla (çoklu seçim kapalıyken)
     const groupMap = {};
+    const expandedGroupStart = {};
+    const expandedGroupEnd = {};
+    const expandedGroupMembers = new Set();
     const skipIndices = new Set();
     if (isSection64 && !isMultiSelect) {
         let i = 0;
         while (i < rows.length) {
             const s = summaries[i];
-            const isExp = (expandedIdx === i);
-            if (!isExp && s.title && s.meta) {
+            if (s.title && s.meta) {
                 const sig = `${s.title}|||${s.meta}|||${s.status}`;
                 let j = i + 1;
-                while (j < rows.length && expandedIdx !== j) {
+                while (j < rows.length) {
                     const sj = summaries[j];
                     if (`${sj.title}|||${sj.meta}|||${sj.status}` === sig) j++;
                     else break;
                 }
                 const runLen = j - i;
-                const gKey = `${tKey}_g_${i}_${j - 1}`;
-                if (runLen >= 3 && !AppState.expandedLinyeGroups[gKey]) {
-                    groupMap[i] = { start: i, end: j - 1, count: runLen, summary: s, gKey };
-                    for (let k = i + 1; k < j; k++) skipIndices.add(k);
+                if (runLen >= 3) {
+                    const gKey = `${tKey}_g_${i}_${j - 1}`;
+                    const hasExpandedChild = (expandedIdx !== null && expandedIdx >= i && expandedIdx < j);
+                    const grpObj = { start: i, end: j - 1, count: runLen, summary: s, gKey };
+                    if (AppState.expandedLinyeGroups[gKey] || hasExpandedChild) {
+                        expandedGroupStart[i] = grpObj;
+                        expandedGroupEnd[j - 1] = grpObj;
+                        for (let k = i; k < j; k++) expandedGroupMembers.add(k);
+                    } else {
+                        groupMap[i] = grpObj;
+                        for (let k = i + 1; k < j; k++) skipIndices.add(k);
+                    }
                 }
                 i = j;
             } else {
@@ -2529,7 +2539,7 @@ function renderDynamicTableTopic(area, topic, subNum, tKey) {
                     ? `<span class="w-5 h-5 rounded-md bg-emerald-100 text-emerald-700 font-bold text-[10px] inline-flex items-center justify-center shrink-0">✓</span>`
                     : `<span class="w-5 h-5 rounded-md bg-slate-100 text-slate-500 font-bold text-[10px] inline-flex items-center justify-center shrink-0">-</span>`;
             return `
-                <div onclick="toggleLinyeGroupExpand('${grp.gKey}')"
+                <div onclick="toggleLinyeGroupExpand('${grp.gKey}', '${tKey}', ${grp.start}, ${grp.end})"
                     class="px-3 py-2.5 flex items-center gap-2 cursor-pointer hover:bg-slate-100/80 active:bg-slate-100 transition ${gBad ? 'bg-rose-50/40' : 'bg-slate-50/60'}">
                     <span class="font-mono text-[11px] font-bold text-slate-700 shrink-0 tabular-nums">#${grp.start + 1}–#${grp.end + 1}</span>
                     <div class="min-w-0 flex-1">
@@ -2544,6 +2554,33 @@ function renderDynamicTableTopic(area, topic, subNum, tKey) {
                 </div>
             `;
         }
+
+        const expGrpStart = expandedGroupStart[rIdx];
+        const expGrpEnd = expandedGroupEnd[rIdx];
+        const isInExpandedGroup = expandedGroupMembers.has(rIdx);
+
+        const expGroupHeaderHtml = expGrpStart ? `
+            <div onclick="toggleLinyeGroupExpand('${expGrpStart.gKey}', '${tKey}', ${expGrpStart.start}, ${expGrpStart.end})"
+                class="px-3 py-2 flex items-center gap-2 cursor-pointer bg-slate-100/80 hover:bg-slate-200/70 active:bg-slate-200/80 border-l-2 border-slate-900 transition">
+                <span class="font-mono text-[11px] font-bold text-slate-800 shrink-0 tabular-nums">#${expGrpStart.start + 1}–#${expGrpStart.end + 1}</span>
+                <div class="min-w-0 flex-1 flex items-baseline gap-1.5">
+                    <span class="font-bold text-xs text-slate-900 truncate">${escapeHtml(expGrpStart.summary.title)}</span>
+                    <span class="px-1.5 py-0.5 rounded bg-slate-900 text-white font-mono text-[10px] font-bold shrink-0">×${expGrpStart.count}</span>
+                </div>
+                <span class="inline-flex items-center gap-1 text-[10px] font-semibold text-slate-600 shrink-0" title="Grubu daralt">
+                    <span>Daralt</span>
+                    <i class="fa-solid fa-angles-up text-[10px]"></i>
+                </span>
+            </div>
+        ` : '';
+
+        const expGroupFooterHtml = (expGrpEnd && expGrpEnd.count >= 6) ? `
+            <div onclick="toggleLinyeGroupExpand('${expGrpEnd.gKey}', '${tKey}', ${expGrpEnd.start}, ${expGrpEnd.end})"
+                class="px-3 py-1.5 flex items-center justify-center gap-1.5 cursor-pointer bg-slate-50 hover:bg-slate-100 active:bg-slate-200/70 text-[11px] font-semibold text-slate-600 border-l-2 border-slate-300 transition">
+                <i class="fa-solid fa-angles-up text-[10px]"></i>
+                <span>#${expGrpEnd.start + 1}–#${expGrpEnd.end + 1} grubunu daralt (×${expGrpEnd.count})</span>
+            </div>
+        ` : '';
 
         const summary = summaries[rIdx];
         const ev = summary.evalInfo;
@@ -2569,8 +2606,9 @@ function renderDynamicTableTopic(area, topic, subNum, tKey) {
         if (isAccordionTable && !isExpanded) {
             const isChecked = isMultiSelect && AppState.selectedLinyeRows.includes(rIdx);
             return `
+                ${expGroupHeaderHtml}
                 <div onclick="${isMultiSelect ? `toggleLinyeRowSelect(${rIdx})` : `toggleTopicTableRowExpand('${tKey}', ${rIdx})`}"
-                    class="px-3 py-2 flex items-center gap-2 cursor-pointer hover:bg-slate-50 active:bg-slate-100 transition ${isChecked ? 'bg-sky-50/70' : (isStatusBad ? 'bg-rose-50/40' : 'bg-white')}">
+                    class="px-3 py-2 flex items-center gap-2 cursor-pointer hover:bg-slate-50 active:bg-slate-100 transition ${isInExpandedGroup ? 'border-l-2 border-slate-300' : ''} ${isChecked ? 'bg-sky-50/70' : (isStatusBad ? 'bg-rose-50/40' : 'bg-white')}">
                     ${isMultiSelect ? `
                         <input type="checkbox" ${isChecked ? 'checked' : ''} onclick="event.stopPropagation(); toggleLinyeRowSelect(${rIdx});"
                             class="w-4 h-4 rounded border-slate-400 accent-slate-900 shrink-0">
@@ -2586,6 +2624,7 @@ function renderDynamicTableTopic(area, topic, subNum, tKey) {
                     ${statusBadgeHtml}
                     ${isMultiSelect ? '' : `<i class="fa-solid fa-chevron-down text-[10px] text-slate-500 shrink-0 ml-0.5"></i>`}
                 </div>
+                ${expGroupFooterHtml}
             `;
         }
 
@@ -2696,7 +2735,8 @@ function renderDynamicTableTopic(area, topic, subNum, tKey) {
         if (isAccordionTable) {
             const hasNextRow = (rIdx + 1 < rows.length);
             return `
-                <div class="bg-slate-50/90 border-y border-slate-200 first:border-t-0">
+                ${expGroupHeaderHtml}
+                <div class="bg-slate-50/90 border-y border-slate-200 first:border-t-0 ${isInExpandedGroup ? 'border-l-2 border-l-slate-400' : ''}">
                     <div onclick="toggleTopicTableRowExpand('${tKey}', ${rIdx})"
                         class="px-3 py-2 flex items-center justify-between gap-2 cursor-pointer border-b border-slate-200/80 bg-white">
                         <div class="flex items-center gap-1.5 min-w-0 flex-1">
@@ -2740,6 +2780,7 @@ function renderDynamicTableTopic(area, topic, subNum, tKey) {
                         ` : ''}
                     </div>
                 </div>
+                ${expGroupFooterHtml}
             `;
         }
 
@@ -2885,6 +2926,14 @@ function renderDynamicTableTopic(area, topic, subNum, tKey) {
                             ${isMultiSelect ? 'Seçim Açık' : 'Seç'}
                         </button>
                     ` : ''}
+                    ${isSection64 ? `
+                        <button type="button" onclick="openLinyeGroupBuilderModal('${tKey}')"
+                            class="h-7 px-2.5 bg-white hover:bg-slate-100 active:scale-95 text-slate-900 border border-slate-300 font-semibold rounded-md text-[11px] shrink-0 transition inline-flex items-center gap-1"
+                            title="Şalter + KAKR + Sigorta seti oluştur">
+                            <i class="fa-solid fa-layer-group text-[10px]"></i>
+                            <span>+ Grup</span>
+                        </button>
+                    ` : ''}
                     ${isLockedThermal || isThermalSection ? '' : `
                         <button type="button" onclick="addTopicTableRow('${tKey}', ${area.index}, ${topic.index})" class="h-7 px-2.5 bg-slate-900 hover:bg-slate-800 active:scale-95 text-white font-semibold rounded-md text-[11px] shrink-0 transition">
                             + Ekle
@@ -2920,9 +2969,26 @@ function toggleTopicTableRowExpand(tKey, rowIndex) {
 }
 window.toggleTopicTableRowExpand = toggleTopicTableRowExpand;
 
-function toggleLinyeGroupExpand(groupKey) {
+function toggleLinyeGroupExpand(groupKey, tKey, startIdx, endIdx) {
     if (!AppState.expandedLinyeGroups) AppState.expandedLinyeGroups = {};
-    AppState.expandedLinyeGroups[groupKey] = !AppState.expandedLinyeGroups[groupKey];
+    const expRow = (tKey && AppState.expandedTableRows) ? AppState.expandedTableRows[tKey] : null;
+    const hasExpandedChild = (
+        typeof startIdx === 'number' &&
+        typeof endIdx === 'number' &&
+        expRow !== null &&
+        expRow !== undefined &&
+        expRow >= startIdx &&
+        expRow <= endIdx
+    );
+    const isCurrentlyOpen = Boolean(AppState.expandedLinyeGroups[groupKey]) || hasExpandedChild;
+    if (isCurrentlyOpen) {
+        delete AppState.expandedLinyeGroups[groupKey];
+        if (hasExpandedChild) {
+            AppState.expandedTableRows[tKey] = null;
+        }
+    } else {
+        AppState.expandedLinyeGroups[groupKey] = true;
+    }
     paintInspectionEditorUI();
 }
 window.toggleLinyeGroupExpand = toggleLinyeGroupExpand;
@@ -3459,6 +3525,672 @@ function autofillThermalCamera(tKey) {
 }
 
 
+
+// ============================================================================
+// PANO GRUP KURUCU (6.1 LİNYE SET / BLOK OLUŞTURUCU)
+// ============================================================================
+
+const LINYE_GROUP_CUSTOM_SETS_KEY = 'enlab_linye_custom_sets_v1';
+
+const LINYE_GROUP_PREFIX_CHIPS = ['Ayd', 'Priz', 'Klima', 'UPS', 'Makine', 'Kat', 'Ana'];
+
+const LINYE_FEEDER_PRESETS = [
+    { id: 'mcb_3p_c25', label: '3P C25 (4mm²)', curve: 'C', poles: '3', inAmp: '25', icu: '10', phase: '4', npen: '4', pe: '4', ib: '20', iz: '36', rcdI: '-', rcdT: '-', rcdMatch: 'rccb_4p_25_30' },
+    { id: 'mcb_3p_c32', label: '3P C32 (6mm²)', curve: 'C', poles: '3', inAmp: '32', icu: '10', phase: '6', npen: '6', pe: '6', ib: '26', iz: '46', rcdI: '-', rcdT: '-', rcdMatch: 'rccb_4p_40_30' },
+    { id: 'mcb_3p_c40', label: '3P C40 (10mm²)', curve: 'C', poles: '3', inAmp: '40', icu: '10', phase: '10', npen: '10', pe: '10', ib: '32', iz: '63', rcdI: '-', rcdT: '-', rcdMatch: 'rccb_4p_40_30' },
+    { id: 'mcb_3p_c63', label: '3P C63 (16mm²)', curve: 'C', poles: '3', inAmp: '63', icu: '10', phase: '16', npen: '16', pe: '16', ib: '50', iz: '85', rcdI: '-', rcdT: '-', rcdMatch: 'rccb_4p_63_30' },
+    { id: 'mcb_1p_c25', label: '1P C25 (4mm²)', curve: 'C', poles: '1', inAmp: '25', icu: '6', phase: '4', npen: '4', pe: '4', ib: '20', iz: '36', rcdI: '-', rcdT: '-', rcdMatch: 'rccb_2p_25_30' },
+    { id: 'mcb_1p_c32', label: '1P C32 (6mm²)', curve: 'C', poles: '1', inAmp: '32', icu: '6', phase: '6', npen: '6', pe: '6', ib: '25', iz: '46', rcdI: '-', rcdT: '-', rcdMatch: 'rccb_2p_40_30' },
+    { id: 'tms_3p_100', label: 'TMŞ 100A (35mm²)', curve: 'Tmş', poles: '3', inAmp: '100', icu: '25', phase: '35', npen: '35', pe: '16', ib: '80', iz: '138', rcdI: '-', rcdT: '-', isTms: true },
+    { id: 'tms_3p_160', label: 'TMŞ 160A (50mm²)', curve: 'Tmş', poles: '3', inAmp: '160', icu: '25', phase: '50', npen: '50', pe: '25', ib: '130', iz: '168', rcdI: '-', rcdT: '-', isTms: true },
+    { id: 'tms_3p_250', label: 'TMŞ 250A (70mm²)', curve: 'Tmş', poles: '3', inAmp: '250', icu: '36', phase: '70', npen: '70', pe: '35', ib: '200', iz: '213', rcdI: '-', rcdT: '-', isTms: true },
+    { id: 'tms_3p_400', label: 'TMŞ 400A (120mm²)', curve: 'Tmş', poles: '3', inAmp: '400', icu: '36', phase: '120', npen: '120', pe: '70', ib: '280', iz: '299', rcdI: '-', rcdT: '-', isTms: true }
+];
+
+const LINYE_RCD_PRESETS = [
+    { id: 'rccb_4p_25_30', label: '4P 25A 30mA (4mm²)', curve: 'Rccb', poles: '4', inAmp: '25', icu: '10', phase: '4', npen: '4', pe: '4', ib: '20', iz: '36', rcdI: '30', rcdT: '25' },
+    { id: 'rccb_4p_40_30', label: '4P 40A 30mA (10mm²)', curve: 'Rccb', poles: '4', inAmp: '40', icu: '10', phase: '10', npen: '10', pe: '10', ib: '32', iz: '63', rcdI: '30', rcdT: '25' },
+    { id: 'rccb_4p_63_30', label: '4P 63A 30mA (16mm²)', curve: 'Rccb', poles: '4', inAmp: '63', icu: '10', phase: '16', npen: '16', pe: '16', ib: '50', iz: '85', rcdI: '30', rcdT: '25' },
+    { id: 'rccb_4p_63_300', label: '4P 63A 300mA (16mm²)', curve: 'Rccb', poles: '4', inAmp: '63', icu: '10', phase: '16', npen: '16', pe: '16', ib: '50', iz: '85', rcdI: '300', rcdT: '35' },
+    { id: 'rccb_4p_100_300', label: '4P 100A 300mA (35mm²)', curve: 'Rccb', poles: '4', inAmp: '100', icu: '10', phase: '35', npen: '35', pe: '16', ib: '80', iz: '138', rcdI: '300', rcdT: '35' },
+    { id: 'rccb_2p_25_30', label: '2P 25A 30mA (4mm²)', curve: 'Rccb', poles: '2', inAmp: '25', icu: '6', phase: '4', npen: '4', pe: '4', ib: '20', iz: '36', rcdI: '30', rcdT: '25' },
+    { id: 'rccb_2p_40_30', label: '2P 40A 30mA (6mm²)', curve: 'Rccb', poles: '2', inAmp: '40', icu: '6', phase: '6', npen: '6', pe: '6', ib: '32', iz: '46', rcdI: '30', rcdT: '25' }
+];
+
+const LINYE_EXIT_PRESETS = [
+    { id: 'mcb_1p_b10', label: '1P B10 (1,5mm²)', curve: 'B', poles: '1', inAmp: '10', icu: '6', phase: '1,5', npen: '1,5', pe: '1,5', ib: '8', iz: '19,5' },
+    { id: 'mcb_1p_b16', label: '1P B16 (2,5mm²)', curve: 'B', poles: '1', inAmp: '16', icu: '6', phase: '2,5', npen: '2,5', pe: '2,5', ib: '12', iz: '27' },
+    { id: 'mcb_1p_c10', label: '1P C10 (1,5mm²)', curve: 'C', poles: '1', inAmp: '10', icu: '6', phase: '1,5', npen: '1,5', pe: '1,5', ib: '8', iz: '19,5' },
+    { id: 'mcb_1p_c16', label: '1P C16 (2,5mm²)', curve: 'C', poles: '1', inAmp: '16', icu: '6', phase: '2,5', npen: '2,5', pe: '2,5', ib: '12', iz: '27' },
+    { id: 'mcb_1p_c20', label: '1P C20 (4mm²)', curve: 'C', poles: '1', inAmp: '20', icu: '6', phase: '4', npen: '4', pe: '4', ib: '16', iz: '36' },
+    { id: 'mcb_1p_c25', label: '1P C25 (4mm²)', curve: 'C', poles: '1', inAmp: '25', icu: '6', phase: '4', npen: '4', pe: '4', ib: '20', iz: '36' },
+    { id: 'mcb_1p_c32', label: '1P C32 (6mm²)', curve: 'C', poles: '1', inAmp: '32', icu: '6', phase: '6', npen: '6', pe: '6', ib: '25', iz: '46' },
+    { id: 'mcb_3p_c16', label: '3P C16 (2,5mm²)', curve: 'C', poles: '3', inAmp: '16', icu: '10', phase: '2,5', npen: '2,5', pe: '2,5', ib: '12', iz: '27' },
+    { id: 'mcb_3p_c25', label: '3P C25 (4mm²)', curve: 'C', poles: '3', inAmp: '25', icu: '10', phase: '4', npen: '4', pe: '4', ib: '20', iz: '36' },
+    { id: 'mcb_3p_c32', label: '3P C32 (6mm²)', curve: 'C', poles: '3', inAmp: '32', icu: '10', phase: '6', npen: '6', pe: '6', ib: '26', iz: '46' },
+    { id: 'mcb_3p_c40', label: '3P C40 (10mm²)', curve: 'C', poles: '3', inAmp: '40', icu: '10', phase: '10', npen: '10', pe: '10', ib: '32', iz: '63' }
+];
+
+const LINYE_GROUP_BUILTIN_TEMPLATES = [
+    {
+        id: 'full_set',
+        label: 'Şalter + KAKR + Sigorta',
+        config: {
+            prefix: 'Ayd',
+            autoNum: false,
+            feederEnabled: true,
+            feederName: 'besleme',
+            feederPresetId: 'mcb_3p_c25',
+            rcdEnabled: true,
+            rcdName: 'kakr',
+            rcdPresetId: 'rccb_4p_25_30',
+            exits: [{ presetId: 'mcb_1p_c16', suffix: 'sigorta', count: 10 }]
+        }
+    },
+    {
+        id: 'rcd_only',
+        label: 'KAKR + Sigorta',
+        config: {
+            prefix: 'Priz',
+            autoNum: false,
+            feederEnabled: false,
+            feederName: 'besleme',
+            feederPresetId: 'mcb_3p_c25',
+            rcdEnabled: true,
+            rcdName: 'kakr',
+            rcdPresetId: 'rccb_4p_25_30',
+            exits: [{ presetId: 'mcb_1p_c16', suffix: 'sigorta', count: 10 }]
+        }
+    },
+    {
+        id: 'feeder_only',
+        label: 'Şalter + Sigorta',
+        config: {
+            prefix: 'Klima',
+            autoNum: false,
+            feederEnabled: true,
+            feederName: 'besleme',
+            feederPresetId: 'mcb_3p_c32',
+            rcdEnabled: false,
+            rcdName: 'kakr',
+            rcdPresetId: 'rccb_4p_40_30',
+            exits: [{ presetId: 'mcb_1p_c20', suffix: 'sigorta', count: 6 }]
+        }
+    },
+    {
+        id: 'main_tms',
+        label: 'Ana TMŞ',
+        config: {
+            prefix: 'Ana',
+            autoNum: false,
+            feederEnabled: true,
+            feederName: 'şalter',
+            feederPresetId: 'tms_3p_250',
+            rcdEnabled: false,
+            rcdName: 'kakr',
+            rcdPresetId: 'rccb_4p_100_300',
+            exits: []
+        }
+    },
+    {
+        id: 'exits_only',
+        label: 'Sadece Sigortalar',
+        config: {
+            prefix: 'Ayd',
+            autoNum: false,
+            feederEnabled: false,
+            feederName: 'besleme',
+            feederPresetId: 'mcb_3p_c25',
+            rcdEnabled: false,
+            rcdName: 'kakr',
+            rcdPresetId: 'rccb_4p_25_30',
+            exits: [{ presetId: 'mcb_1p_c16', suffix: 'sigorta', count: 10 }]
+        }
+    }
+];
+
+function getSavedLinyeGroupSets() {
+    try {
+        const raw = localStorage.getItem(LINYE_GROUP_CUSTOM_SETS_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+    } catch (e) {
+        return [];
+    }
+}
+
+function saveCustomLinyeGroupSetsList(list) {
+    try {
+        localStorage.setItem(LINYE_GROUP_CUSTOM_SETS_KEY, JSON.stringify(list));
+    } catch (e) { /* storage full */ }
+}
+
+function buildLinyeRowObject(name, spec, rcdOverride = null) {
+    const rcdI = rcdOverride ? rcdOverride.rcdI : (spec.rcdI ?? '-');
+    const rcdT = rcdOverride ? rcdOverride.rcdT : (spec.rcdT ?? '-');
+    return {
+        '405e297d-cea7-45ec-9c1e-6e2116cfb541': name,
+        '7f4bdff7-97bd-47dd-8151-7eacc32f5d8e': spec.curve || '',
+        '8c397b2d-a229-4bc9-b4ff-5fc78dd5a102': spec.poles || '',
+        'bd17d9ca-3087-4406-9f16-867d10642df6': spec.inAmp || '',
+        'ee0ef618-52cb-4dd9-9361-15200dcee077': spec.icu || '',
+        '8e43f81a-34b3-4c8e-9baf-e4161f5ba11e': spec.phase || '',
+        '07697e7d-212a-4c84-be0e-fd64e539b5b0': spec.npen || '',
+        'e16540f3-b6b7-486a-8f40-2722add48bb7': spec.pe || '',
+        '16c7e5ea-b08e-4d33-b9f1-49c4ae6c1437': spec.ib || '',
+        'd3bb692d-56ca-4b1b-b609-81198be785b0': spec.iz || '',
+        'e42d31e0-dbc3-4e34-88c2-5e95f8e85636': rcdI,
+        '016eca98-d8f9-4a4d-bdfd-36160d324726': rcdT,
+        '241bf571-43dd-46d1-836d-ecdff0c7acd2': 'Uygun'
+    };
+}
+
+function combineLinyePartName(prefix, suffix) {
+    const p = String(prefix || '').trim();
+    const s = String(suffix || '').trim();
+    if (p && s) return `${p} ${s}`;
+    return p || s || 'Linye';
+}
+
+function computeLinyeGroupPreview(st) {
+    const parts = [];
+    let total = 0;
+    if (st.feederEnabled) {
+        const fSpec = LINYE_FEEDER_PRESETS.find(x => x.id === st.feederPresetId) || LINYE_FEEDER_PRESETS[0];
+        parts.push({ label: `1× ${combineLinyePartName(st.prefix, st.feederName)}`, meta: `${fSpec.curve} ${fSpec.poles}P ${fSpec.inAmp}A`, count: 1 });
+        total += 1;
+    }
+    if (st.rcdEnabled) {
+        const rSpec = LINYE_RCD_PRESETS.find(x => x.id === st.rcdPresetId) || LINYE_RCD_PRESETS[0];
+        parts.push({ label: `1× ${combineLinyePartName(st.prefix, st.rcdName)}`, meta: `${rSpec.poles}P ${rSpec.inAmp}A ${rSpec.rcdI}mA`, count: 1 });
+        total += 1;
+    }
+    (st.exits || []).forEach(ex => {
+        const cnt = Math.max(0, Math.min(100, parseInt(ex.count, 10) || 0));
+        if (cnt <= 0) return;
+        const eSpec = LINYE_EXIT_PRESETS.find(x => x.id === ex.presetId) || LINYE_EXIT_PRESETS[3];
+        parts.push({ label: `${cnt}× ${combineLinyePartName(st.prefix, ex.suffix)}`, meta: `${eSpec.poles}P ${eSpec.curve}${eSpec.inAmp}A`, count: cnt });
+        total += cnt;
+    });
+    return { parts, total };
+}
+
+function generateLinyeGroupRows(st) {
+    const rows = [];
+    const rSpec = st.rcdEnabled ? (LINYE_RCD_PRESETS.find(x => x.id === st.rcdPresetId) || LINYE_RCD_PRESETS[0]) : null;
+    if (st.feederEnabled) {
+        const fSpec = LINYE_FEEDER_PRESETS.find(x => x.id === st.feederPresetId) || LINYE_FEEDER_PRESETS[0];
+        rows.push(buildLinyeRowObject(combineLinyePartName(st.prefix, st.feederName), fSpec));
+    }
+    if (st.rcdEnabled && rSpec) {
+        rows.push(buildLinyeRowObject(combineLinyePartName(st.prefix, st.rcdName), rSpec));
+    }
+    const exitRcdOverride = rSpec ? { rcdI: rSpec.rcdI, rcdT: rSpec.rcdT } : { rcdI: '-', rcdT: '-' };
+    (st.exits || []).forEach(ex => {
+        const cnt = Math.max(0, Math.min(100, parseInt(ex.count, 10) || 0));
+        if (cnt <= 0) return;
+        const eSpec = LINYE_EXIT_PRESETS.find(x => x.id === ex.presetId) || LINYE_EXIT_PRESETS[3];
+        const baseLabel = combineLinyePartName(st.prefix, ex.suffix);
+        for (let i = 0; i < cnt; i++) {
+            const rowName = st.autoNum ? `${baseLabel} ${i + 1}` : baseLabel;
+            rows.push(buildLinyeRowObject(rowName, eSpec, exitRcdOverride));
+        }
+    });
+    return rows;
+}
+
+function getDefaultLinyeGroupBuilderState(tKey = 'topic_3_3') {
+    const base = JSON.parse(JSON.stringify(LINYE_GROUP_BUILTIN_TEMPLATES[0].config));
+    return Object.assign({ tKey }, base);
+}
+
+function openLinyeGroupBuilderModal(tKey = 'topic_3_3') {
+    if (!AppState.linyeGroupBuilder) {
+        AppState.linyeGroupBuilder = getDefaultLinyeGroupBuilderState(tKey);
+    } else {
+        AppState.linyeGroupBuilder.tKey = tKey;
+    }
+    renderLinyeGroupBuilderModal(true);
+}
+window.openLinyeGroupBuilderModal = openLinyeGroupBuilderModal;
+
+function updateLinyeGroupPreviewOnly() {
+    const st = AppState.linyeGroupBuilder;
+    if (!st) return;
+    const prev = computeLinyeGroupPreview(st);
+    const stripEl = document.getElementById('lgbPreviewStrip');
+    if (stripEl) {
+        stripEl.innerHTML = prev.total === 0
+            ? `<span class="text-rose-600 font-semibold">En az 1 bileşen veya çıkış seçin.</span>`
+            : `<div class="flex items-center gap-1.5 flex-wrap">
+                    <span class="px-1.5 py-0.5 rounded bg-slate-900 text-white font-mono text-[10px] font-bold shrink-0">${prev.total} satır</span>
+                    ${prev.parts.map(p => `<span class="px-1.5 py-0.5 rounded bg-white border border-slate-200 text-slate-800 text-[10px] font-semibold">${escapeHtml(p.label)} <span class="font-mono text-slate-500">(${escapeHtml(p.meta)})</span></span>`).join('')}
+               </div>`;
+    }
+    const addBtn = document.getElementById('lgbSubmitBtn');
+    const addMoreBtn = document.getElementById('lgbSubmitMoreBtn');
+    if (addBtn) {
+        addBtn.disabled = prev.total === 0;
+        addBtn.textContent = prev.total > 0 ? `Ekle (${prev.total})` : 'Ekle';
+    }
+    if (addMoreBtn) {
+        addMoreBtn.disabled = prev.total === 0;
+    }
+}
+
+function renderLinyeGroupBuilderModal(useOpenModal = false) {
+    const st = AppState.linyeGroupBuilder;
+    if (!st) return;
+    const savedSets = getSavedLinyeGroupSets();
+    const prev = computeLinyeGroupPreview(st);
+
+    const bodyHtml = `
+        <div class="space-y-3 text-xs">
+            <!-- 1) HAZIR KOMBINASYONLAR & KAYITLI SETLER -->
+            <div class="space-y-1.5">
+                <div class="text-[10px] font-bold uppercase tracking-wide text-slate-500">Hızlı Kombinasyonlar</div>
+                <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
+                    ${LINYE_GROUP_BUILTIN_TEMPLATES.map(tpl => `
+                        <button type="button" onclick="applyLinyeGroupBuiltinTemplate('${tpl.id}')"
+                            class="h-7 px-2.5 rounded-lg bg-slate-50 hover:bg-slate-100 active:scale-95 text-slate-800 border border-slate-300 text-[11px] font-semibold shrink-0 transition">
+                            ${escapeHtml(tpl.label)}
+                        </button>
+                    `).join('')}
+                </div>
+                ${savedSets.length ? `
+                    <div class="flex items-center gap-1.5 flex-wrap pt-0.5">
+                        <span class="text-[10px] font-semibold text-slate-500">Setlerim:</span>
+                        ${savedSets.map((cs, idx) => `
+                            <span class="inline-flex items-center rounded-lg border border-slate-300 bg-white overflow-hidden">
+                                <button type="button" onclick="applySavedLinyeGroupSet(${idx})"
+                                    class="h-6 px-2 text-[10px] font-semibold text-slate-800 hover:bg-slate-100 transition">
+                                    ${escapeHtml(cs.name)}
+                                </button>
+                                <button type="button" onclick="deleteSavedLinyeGroupSet(${idx})" title="Seti sil"
+                                    class="h-6 px-1.5 text-[10px] text-slate-400 hover:text-rose-600 hover:bg-rose-50 border-l border-slate-200 transition">
+                                    ×
+                                </button>
+                            </span>
+                        `).join('')}
+                    </div>
+                ` : ''}
+            </div>
+
+            <!-- 2) GRUP ÖN EKİ -->
+            <div class="p-2.5 rounded-xl border border-slate-200 bg-slate-50/70 space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-[11px] font-bold text-slate-900">Grup Adı / Ön Ek</span>
+                    <label class="inline-flex items-center gap-1.5 text-[10px] font-semibold text-slate-600 cursor-pointer select-none">
+                        <input type="checkbox" ${st.autoNum ? 'checked' : ''} onchange="setLinyeGroupBuilderField('autoNum', this.checked, true)"
+                            class="w-3.5 h-3.5 accent-slate-900 rounded">
+                        <span>Numaralandır (1, 2, 3)</span>
+                    </label>
+                </div>
+                <div class="flex items-center gap-1 flex-wrap">
+                    ${LINYE_GROUP_PREFIX_CHIPS.map(chip => {
+                        const active = String(st.prefix || '').trim().toLowerCase() === chip.toLowerCase();
+                        return `
+                            <button type="button" onclick="selectLinyeGroupPrefix('${chip}')"
+                                class="h-6 px-2 rounded-md text-[10px] font-semibold border transition ${
+                                    active
+                                        ? 'bg-slate-900 text-white border-slate-900'
+                                        : 'bg-white hover:bg-slate-100 text-slate-700 border-slate-300'
+                                }">
+                                ${chip}
+                            </button>
+                        `;
+                    }).join('')}
+                </div>
+                <input type="text" value="${escapeHtml(st.prefix || '')}" placeholder="Örn: Ayd, Priz, Kat-1 Ayd, Ana..."
+                    oninput="setLinyeGroupBuilderField('prefix', this.value, false)"
+                    class="w-full h-8 border border-slate-300 rounded-lg px-2.5 text-xs font-semibold bg-white text-slate-900 focus:border-slate-500 focus:outline-none">
+            </div>
+
+            <!-- 3) GRUP ŞALTERİ / ANA ŞALTER -->
+            <div class="p-2.5 rounded-xl border ${st.feederEnabled ? 'border-slate-300 bg-white' : 'border-slate-200 bg-slate-50/50'} space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                    <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+                        <input type="checkbox" ${st.feederEnabled ? 'checked' : ''} onchange="setLinyeGroupBuilderField('feederEnabled', this.checked, true)"
+                            class="w-4 h-4 accent-slate-900 rounded">
+                        <span class="font-bold text-xs text-slate-900">Grup Şalteri / Ana Şalter</span>
+                    </label>
+                    ${st.feederEnabled ? `
+                        <input type="text" value="${escapeHtml(st.feederName || '')}" placeholder="besleme"
+                            oninput="setLinyeGroupBuilderField('feederName', this.value, false)"
+                            class="w-28 h-7 border border-slate-300 rounded-md px-2 text-[11px] font-medium bg-white text-slate-800 focus:border-slate-500 focus:outline-none">
+                    ` : `<span class="text-[10px] text-slate-500">Kapalı (şaltersiz)</span>`}
+                </div>
+                ${st.feederEnabled ? `
+                    <div class="flex items-center gap-1 flex-wrap">
+                        ${LINYE_FEEDER_PRESETS.map(p => {
+                            const active = st.feederPresetId === p.id;
+                            return `
+                                <button type="button" onclick="selectLinyeGroupFeederPreset('${p.id}')"
+                                    class="h-6 px-2 rounded-md font-mono text-[10px] font-semibold border transition ${
+                                        active
+                                            ? 'bg-slate-900 text-white border-slate-900'
+                                            : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200'
+                                    }">
+                                    ${p.label}
+                                </button>
+                            `;
+                        }).join('')}
+                    </div>
+                ` : ''}
+            </div>
+
+            <!-- 4) KAÇAK AKIM (KAKR / RCCB) -->
+            <div class="p-2.5 rounded-xl border ${st.rcdEnabled ? 'border-slate-300 bg-white' : 'border-slate-200 bg-slate-50/50'} space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                    <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+                        <input type="checkbox" ${st.rcdEnabled ? 'checked' : ''} onchange="setLinyeGroupBuilderField('rcdEnabled', this.checked, true)"
+                            class="w-4 h-4 accent-slate-900 rounded">
+                        <span class="font-bold text-xs text-slate-900">Kaçak Akım (KAKR)</span>
+                    </label>
+                    ${st.rcdEnabled ? `
+                        <input type="text" value="${escapeHtml(st.rcdName || '')}" placeholder="kakr"
+                            oninput="setLinyeGroupBuilderField('rcdName', this.value, false)"
+                            class="w-28 h-7 border border-slate-300 rounded-md px-2 text-[11px] font-medium bg-white text-slate-800 focus:border-slate-500 focus:outline-none">
+                    ` : `<span class="text-[10px] text-slate-500">Kapalı (KAKR yok)</span>`}
+                </div>
+                ${st.rcdEnabled ? `
+                    <div class="flex items-center gap-1 flex-wrap">
+                        ${LINYE_RCD_PRESETS.map(p => {
+                            const active = st.rcdPresetId === p.id;
+                            return `
+                                <button type="button" onclick="selectLinyeGroupRcdPreset('${p.id}')"
+                                    class="h-6 px-2 rounded-md font-mono text-[10px] font-semibold border transition ${
+                                        active
+                                            ? 'bg-slate-900 text-white border-slate-900'
+                                            : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200'
+                                    }">
+                                    ${p.label}
+                                </button>
+                            `;
+                        }).join('')}
+                    </div>
+                ` : ''}
+            </div>
+
+            <!-- 5) ÇIKIŞ SİGORTALARI -->
+            <div class="p-2.5 rounded-xl border border-slate-300 bg-white space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="font-bold text-xs text-slate-900">Çıkış Sigortaları</span>
+                    <button type="button" onclick="addLinyeGroupExitLine()"
+                        class="h-6 px-2 rounded-md bg-slate-100 hover:bg-slate-200/80 text-slate-800 border border-slate-300 text-[10px] font-semibold transition">
+                        + Farklı Çıkış Ekle
+                    </button>
+                </div>
+                ${(!st.exits || st.exits.length === 0) ? `
+                    <div class="text-[11px] text-slate-500 py-1">Çıkış sigortası yok (yalnızca üst şalter/KAKR eklenir).</div>
+                ` : `
+                    <div class="space-y-2">
+                        ${st.exits.map((ex, eIdx) => `
+                            <div class="p-2 rounded-lg border border-slate-200 bg-slate-50/70 space-y-1.5">
+                                <div class="flex items-center gap-1.5">
+                                    <select onchange="updateLinyeGroupExit(${eIdx}, 'presetId', this.value, true)"
+                                        class="flex-1 h-7 border border-slate-300 rounded-md px-1.5 text-[11px] font-mono font-semibold bg-white text-slate-900 focus:outline-none">
+                                        ${LINYE_EXIT_PRESETS.map(ep => `
+                                            <option value="${ep.id}" ${ex.presetId === ep.id ? 'selected' : ''}>${ep.label}</option>
+                                        `).join('')}
+                                    </select>
+                                    <input type="text" value="${escapeHtml(ex.suffix || '')}" placeholder="sigorta"
+                                        oninput="updateLinyeGroupExit(${eIdx}, 'suffix', this.value, false)"
+                                        class="w-24 h-7 border border-slate-300 rounded-md px-2 text-[11px] font-medium bg-white text-slate-800 focus:outline-none">
+                                    <button type="button" onclick="removeLinyeGroupExitLine(${eIdx})" title="Bu çıkışı kaldır"
+                                        class="h-7 w-7 rounded-md bg-white hover:bg-rose-50 text-rose-600 border border-slate-200 text-xs font-bold shrink-0">
+                                        ×
+                                    </button>
+                                </div>
+                                <div class="flex items-center justify-between gap-2 flex-wrap">
+                                    <div class="flex items-center gap-1">
+                                        <button type="button" onclick="stepLinyeGroupExitCount(${eIdx}, -1)"
+                                            class="h-7 w-8 rounded-md bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 font-bold text-xs active:scale-95">−</button>
+                                        <input type="number" min="1" max="100" value="${ex.count}"
+                                            oninput="updateLinyeGroupExit(${eIdx}, 'count', Math.max(0, Math.min(100, parseInt(this.value || '0', 10) || 0)), false)"
+                                            class="w-14 h-7 border border-slate-300 rounded-md text-center font-mono font-bold text-xs bg-white text-slate-900">
+                                        <button type="button" onclick="stepLinyeGroupExitCount(${eIdx}, 1)"
+                                            class="h-7 w-8 rounded-md bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 font-bold text-xs active:scale-95">+</button>
+                                    </div>
+                                    <div class="flex items-center gap-1">
+                                        <button type="button" onclick="stepLinyeGroupExitCount(${eIdx}, 5)"
+                                            class="h-7 px-2 rounded-md bg-white hover:bg-slate-100 border border-slate-300 font-mono text-[10px] font-semibold text-slate-700 active:scale-95">+5</button>
+                                        <button type="button" onclick="stepLinyeGroupExitCount(${eIdx}, 10)"
+                                            class="h-7 px-2 rounded-md bg-white hover:bg-slate-100 border border-slate-300 font-mono text-[10px] font-semibold text-slate-700 active:scale-95">+10</button>
+                                    </div>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                `}
+            </div>
+
+            <!-- 6) CANLI ÖNİZLEME -->
+            <div id="lgbPreviewStrip" class="p-2.5 rounded-xl border border-slate-200 bg-slate-50 text-[11px]">
+                ${prev.total === 0
+                    ? `<span class="text-rose-600 font-semibold">En az 1 bileşen veya çıkış seçin.</span>`
+                    : `<div class="flex items-center gap-1.5 flex-wrap">
+                            <span class="px-1.5 py-0.5 rounded bg-slate-900 text-white font-mono text-[10px] font-bold shrink-0">${prev.total} satır</span>
+                            ${prev.parts.map(p => `<span class="px-1.5 py-0.5 rounded bg-white border border-slate-200 text-slate-800 text-[10px] font-semibold">${escapeHtml(p.label)} <span class="font-mono text-slate-500">(${escapeHtml(p.meta)})</span></span>`).join('')}
+                       </div>`
+                }
+            </div>
+        </div>
+    `;
+
+    const footerHtml = `
+        <div class="w-full flex items-center justify-between gap-2 flex-wrap">
+            <button type="button" onclick="saveCurrentLinyeGroupSet()"
+                class="h-8 px-2.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 font-semibold text-[11px] inline-flex items-center gap-1 transition"
+                title="Bu kombinasyonu daha sonra tek tıkla kullanmak için kaydet">
+                <i class="fa-regular fa-bookmark text-[10px]"></i>
+                <span>Set Kaydet</span>
+            </button>
+            <div class="flex items-center gap-1.5">
+                <button id="lgbSubmitMoreBtn" type="button" onclick="applyLinyeGroupBuilder(true)" ${prev.total === 0 ? 'disabled' : ''}
+                    class="h-8 px-2.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-slate-900 font-semibold text-[11px] disabled:opacity-40 transition">
+                    Ekle + Yeni
+                </button>
+                <button id="lgbSubmitBtn" type="button" onclick="applyLinyeGroupBuilder(false)" ${prev.total === 0 ? 'disabled' : ''}
+                    class="h-8 px-3.5 rounded-lg bg-slate-900 hover:bg-slate-800 active:scale-95 text-white font-bold text-xs disabled:opacity-40 transition">
+                    ${prev.total > 0 ? `Ekle (${prev.total})` : 'Ekle'}
+                </button>
+            </div>
+        </div>
+    `;
+
+    if (useOpenModal) {
+        openModal('Pano Grup Kurucu', bodyHtml, footerHtml);
+    } else {
+        const bodyEl = document.getElementById('modalBody');
+        const footerEl = document.getElementById('modalFooter');
+        if (bodyEl) bodyEl.innerHTML = bodyHtml;
+        if (footerEl) footerEl.innerHTML = footerHtml;
+    }
+}
+
+function applyLinyeGroupBuiltinTemplate(tplId) {
+    const tpl = LINYE_GROUP_BUILTIN_TEMPLATES.find(t => t.id === tplId);
+    if (!tpl || !AppState.linyeGroupBuilder) return;
+    const tKey = AppState.linyeGroupBuilder.tKey || 'topic_3_3';
+    AppState.linyeGroupBuilder = Object.assign({ tKey }, JSON.parse(JSON.stringify(tpl.config)));
+    renderLinyeGroupBuilderModal(false);
+}
+window.applyLinyeGroupBuiltinTemplate = applyLinyeGroupBuiltinTemplate;
+
+function selectLinyeGroupPrefix(chip) {
+    const st = AppState.linyeGroupBuilder;
+    if (!st) return;
+    st.prefix = chip;
+    if (chip === 'Ana') {
+        st.feederName = 'şalter';
+    } else if (st.feederName === 'şalter') {
+        const fSpec = LINYE_FEEDER_PRESETS.find(x => x.id === st.feederPresetId);
+        if (!fSpec || !fSpec.isTms) st.feederName = 'besleme';
+    }
+    renderLinyeGroupBuilderModal(false);
+}
+window.selectLinyeGroupPrefix = selectLinyeGroupPrefix;
+
+function setLinyeGroupBuilderField(field, value, rerender = false) {
+    const st = AppState.linyeGroupBuilder;
+    if (!st) return;
+    st[field] = value;
+    if (rerender) renderLinyeGroupBuilderModal(false);
+    else updateLinyeGroupPreviewOnly();
+}
+window.setLinyeGroupBuilderField = setLinyeGroupBuilderField;
+
+function selectLinyeGroupFeederPreset(presetId) {
+    const st = AppState.linyeGroupBuilder;
+    if (!st) return;
+    st.feederPresetId = presetId;
+    const fSpec = LINYE_FEEDER_PRESETS.find(x => x.id === presetId);
+    if (fSpec) {
+        if (fSpec.isTms && st.feederName === 'besleme') st.feederName = 'şalter';
+        if (!fSpec.isTms && st.feederName === 'şalter' && st.prefix !== 'Ana') st.feederName = 'besleme';
+        if (st.rcdEnabled && fSpec.rcdMatch) {
+            st.rcdPresetId = fSpec.rcdMatch;
+        }
+    }
+    renderLinyeGroupBuilderModal(false);
+}
+window.selectLinyeGroupFeederPreset = selectLinyeGroupFeederPreset;
+
+function selectLinyeGroupRcdPreset(presetId) {
+    const st = AppState.linyeGroupBuilder;
+    if (!st) return;
+    st.rcdPresetId = presetId;
+    renderLinyeGroupBuilderModal(false);
+}
+window.selectLinyeGroupRcdPreset = selectLinyeGroupRcdPreset;
+
+function addLinyeGroupExitLine() {
+    const st = AppState.linyeGroupBuilder;
+    if (!st) return;
+    if (!Array.isArray(st.exits)) st.exits = [];
+    const defaultPreset = st.exits.length === 0 ? 'mcb_1p_c16' : 'mcb_1p_b10';
+    st.exits.push({ presetId: defaultPreset, suffix: 'sigorta', count: 4 });
+    renderLinyeGroupBuilderModal(false);
+}
+window.addLinyeGroupExitLine = addLinyeGroupExitLine;
+
+function removeLinyeGroupExitLine(eIdx) {
+    const st = AppState.linyeGroupBuilder;
+    if (!st || !Array.isArray(st.exits)) return;
+    st.exits.splice(eIdx, 1);
+    renderLinyeGroupBuilderModal(false);
+}
+window.removeLinyeGroupExitLine = removeLinyeGroupExitLine;
+
+function updateLinyeGroupExit(eIdx, field, value, rerender = false) {
+    const st = AppState.linyeGroupBuilder;
+    if (!st || !st.exits || !st.exits[eIdx]) return;
+    st.exits[eIdx][field] = value;
+    if (rerender) renderLinyeGroupBuilderModal(false);
+    else updateLinyeGroupPreviewOnly();
+}
+window.updateLinyeGroupExit = updateLinyeGroupExit;
+
+function stepLinyeGroupExitCount(eIdx, delta) {
+    const st = AppState.linyeGroupBuilder;
+    if (!st || !st.exits || !st.exits[eIdx]) return;
+    const cur = parseInt(st.exits[eIdx].count, 10) || 0;
+    st.exits[eIdx].count = Math.max(1, Math.min(100, cur + delta));
+    renderLinyeGroupBuilderModal(false);
+}
+window.stepLinyeGroupExitCount = stepLinyeGroupExitCount;
+
+function saveCurrentLinyeGroupSet() {
+    const st = AppState.linyeGroupBuilder;
+    if (!st) return;
+    const prev = computeLinyeGroupPreview(st);
+    if (prev.total === 0) {
+        showToast('Kaydetmek için en az 1 bileşen seçin', 'error');
+        return;
+    }
+    const suggested = `${String(st.prefix || 'Grup').trim()} (${prev.total})`;
+    const name = window.prompt('Bu set için kısa bir ad yazın:', suggested);
+    if (!name || !name.trim()) return;
+    const list = getSavedLinyeGroupSets();
+    const cfg = JSON.parse(JSON.stringify(st));
+    delete cfg.tKey;
+    list.unshift({ name: name.trim().slice(0, 32), config: cfg });
+    if (list.length > 12) list.length = 12;
+    saveCustomLinyeGroupSetsList(list);
+    renderLinyeGroupBuilderModal(false);
+    showToast(`"${name.trim()}" seti kaydedildi`);
+}
+window.saveCurrentLinyeGroupSet = saveCurrentLinyeGroupSet;
+
+function applySavedLinyeGroupSet(idx) {
+    const list = getSavedLinyeGroupSets();
+    const item = list[idx];
+    if (!item || !item.config || !AppState.linyeGroupBuilder) return;
+    const tKey = AppState.linyeGroupBuilder.tKey || 'topic_3_3';
+    AppState.linyeGroupBuilder = Object.assign({ tKey }, JSON.parse(JSON.stringify(item.config)));
+    renderLinyeGroupBuilderModal(false);
+}
+window.applySavedLinyeGroupSet = applySavedLinyeGroupSet;
+
+function deleteSavedLinyeGroupSet(idx) {
+    const list = getSavedLinyeGroupSets();
+    if (idx < 0 || idx >= list.length) return;
+    list.splice(idx, 1);
+    saveCustomLinyeGroupSetsList(list);
+    renderLinyeGroupBuilderModal(false);
+}
+window.deleteSavedLinyeGroupSet = deleteSavedLinyeGroupSet;
+
+function applyLinyeGroupBuilder(keepOpen = false) {
+    const st = AppState.linyeGroupBuilder;
+    const fd = AppState.currentFormData;
+    if (!st || !fd) return;
+    const tKey = st.tKey || 'topic_3_3';
+    const newRows = generateLinyeGroupRows(st);
+    if (!newRows.length) return;
+
+    if (!fd.tableRows) fd.tableRows = {};
+    if (!Array.isArray(fd.tableRows[tKey])) fd.tableRows[tKey] = [];
+    const rows = fd.tableRows[tKey];
+    const backup = JSON.parse(JSON.stringify(rows));
+
+    // Tabloda yalnızca 1 adet tamamen boş başlangıç satırı varsa onun yerine yaz
+    const isSingleEmpty = rows.length === 1 && !Object.values(rows[0] || {}).some(v => String(v || '').trim());
+    if (isSingleEmpty) {
+        fd.tableRows[tKey] = newRows;
+    } else {
+        rows.push(...newRows);
+        fd.tableRows[tKey] = rows;
+    }
+
+    if (!AppState.expandedTableRows) AppState.expandedTableRows = {};
+    AppState.expandedTableRows[tKey] = null;
+
+    if (typeof window.syncElectrical2201Section22FromTriggers === 'function') {
+        window.syncElectrical2201Section22FromTriggers(tKey, true);
+    }
+    triggerAutoSave();
+    paintInspectionEditorUI();
+    if (!keepOpen) closeModal();
+
+    showToast(`${newRows.length} satırlık grup eklendi`, 'success', {
+        actionLabel: 'Geri al',
+        duration: 6000,
+        onAction: () => {
+            if (AppState.currentFormData?.tableRows) {
+                AppState.currentFormData.tableRows[tKey] = backup;
+                if (typeof window.syncElectrical2201Section22FromTriggers === 'function') {
+                    window.syncElectrical2201Section22FromTriggers(tKey, true);
+                }
+                triggerAutoSave();
+                paintInspectionEditorUI();
+                showToast('Grup ekleme geri alındı');
+            }
+        }
+    });
+}
+window.applyLinyeGroupBuilder = applyLinyeGroupBuilder;
 
 // ============================================================================
 
