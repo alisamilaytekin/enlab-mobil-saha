@@ -476,11 +476,62 @@ function deduplicateLegacy22DefectNotes(rawNotes) {
 }
 window.deduplicateLegacy22DefectNotes = deduplicateLegacy22DefectNotes;
 
+function getTotalActiveDefectCount(fd) {
+    if (!fd) return 0;
+    let count = 0;
+    const tpl = AppState.electricalTemplate;
+    if (String(AppState.currentInspection?.template_id) === '2201' && tpl?.areas) {
+        const areas = tpl.areas.filter(a => a.topics && a.topics.length > 0);
+        (areas[2]?.topics || []).forEach(t => {
+            (t.questions || []).forEach(q => {
+                const v = fd.answers?.[`q_${q.guid}`];
+                if (v === 'Uygun Değil' || v === 'Kısmen Uygun') count++;
+            });
+        });
+        if (typeof getElectricalMeasurementStats === 'function') {
+            count += getElectricalMeasurementStats(fd).measurementDefectCount;
+        }
+    } else if (fd.itemDefectSelections && typeof fd.itemDefectSelections === 'object') {
+        count += Object.keys(fd.itemDefectSelections).length;
+    }
+    return count;
+}
+window.getTotalActiveDefectCount = getTotalActiveDefectCount;
+
+function setOverallResultWithGuard(nextResult, force = false) {
+    const fd = AppState.currentFormData;
+    if (!fd) return;
+    if (nextResult === 'UYGUN' && !force) {
+        const activeDefects = getTotalActiveDefectCount(fd);
+        if (activeDefects > 0 && typeof openModal === 'function') {
+            openModal(
+                'Kusur Tutarlılığı Uyarısı',
+                `<div class="space-y-2 text-xs text-slate-700 leading-relaxed">
+                    <div class="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-900 font-semibold flex items-start gap-2">
+                        <i class="fa-solid fa-triangle-exclamation text-rose-600 mt-0.5 shrink-0"></i>
+                        <span>Formda şu an <strong>${activeDefects} adet</strong> aktif kusur (✕) işaretli.</span>
+                    </div>
+                    <p>Buna rağmen rapor sonucunu <strong>UYGUN</strong> olarak işaretlemek istiyor musunuz?</p>
+                </div>`,
+                `<button type="button" onclick="closeModal()" class="px-3 py-2 rounded-lg bg-white border border-slate-300 text-slate-700 font-semibold text-xs">Vazgeç</button>
+                 <button type="button" onclick="closeModal(); setOverallResultWithGuard('UYGUN', true);" class="px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs">Yine de UYGUN Yap</button>`
+            );
+            return;
+        }
+    }
+    fd.overallResult = nextResult;
+    if (AppState.currentInspection) AppState.currentInspection.result_status = nextResult;
+    triggerAutoSave();
+    paintInspectionEditorUI();
+}
+window.setOverallResultWithGuard = setOverallResultWithGuard;
+
 function renderEvaluationAndFooterSection() {
 
     const fd = AppState.currentFormData;
     const insp = AppState.currentInspection;
     const is2201 = String(insp?.template_id) === '2201';
+    const photoCount = (fd.photos || []).length;
 
     if (fd.defectNotes && fd.defectNotes.includes('• [2.2 Tespit Edilen Bilgiler')) {
         const cleanedNotes = deduplicateLegacy22DefectNotes(fd.defectNotes);
@@ -523,14 +574,14 @@ function renderEvaluationAndFooterSection() {
 
                 <div class="flex items-center gap-2 min-w-0">
                     <span class="px-1.5 py-0.5 rounded bg-slate-900 text-white font-mono text-[10px] font-bold leading-none shrink-0">7–10</span>
-                    <span class="font-bold text-xs text-slate-900 truncate">Kusur, Not ve Sonuç</span>
+                    <span class="font-extrabold text-[13px] uppercase tracking-[0.03em] text-slate-900 leading-snug">KUSUR, NOT VE SONUÇ</span>
                 </div>
 
                 <div class="flex items-center gap-1.5">
 
                     <button type="button" onclick="openNonConformityPickerModal()"
 
-                        class="h-7 px-2.5 bg-slate-900 hover:bg-slate-800 active:scale-95 text-white font-semibold rounded-lg text-[11px] flex items-center gap-1 transition">
+                        class="h-8 px-2.5 bg-slate-900 hover:bg-slate-800 active:scale-95 text-white font-semibold rounded-lg text-[11px] flex items-center gap-1 transition">
 
                         <i class="fa-solid fa-list-check text-[10px]"></i>
 
@@ -540,11 +591,11 @@ function renderEvaluationAndFooterSection() {
 
                     <button type="button" onclick="autoCompileDefectNotes()"
 
-                        class="h-7 px-2.5 bg-white hover:bg-slate-100 active:scale-95 text-slate-700 border border-slate-300 font-semibold rounded-lg text-[11px] flex items-center gap-1 transition"
+                        class="h-8 px-2.5 bg-white hover:bg-slate-100 active:scale-95 text-slate-700 border border-slate-300 font-semibold rounded-lg text-[11px] flex items-center gap-1 transition"
 
                         title="Formdaki uygunsuzlukları otomatik derle">
 
-                        <i class="fa-solid fa-arrows-rotate text-[10px] text-slate-500"></i>
+                        <i class="fa-solid fa-arrows-rotate text-[10px] text-slate-600"></i>
 
                         <span>Derle</span>
 
@@ -558,71 +609,134 @@ function renderEvaluationAndFooterSection() {
 
             <div>
 
-                <div class="flex items-center justify-between mb-1">
+                <div class="flex items-center justify-between gap-2 mb-1.5 flex-wrap">
 
-                    <label class="block text-[11px] font-semibold text-slate-700">7. Kusur Açıklamaları / Uygunsuzluklar</label>
+                    <label class="block text-xs font-semibold text-slate-800">7. Kusur Açıklamaları / Uygunsuzluklar</label>
 
-                    ${fd.defectNotes ? `
-
-                        <button type="button" onclick="if(confirm('Kusur açıklamalarını temizlemek istediğinize emin misiniz?')){ AppState.currentFormData.defectNotes=''; triggerAutoSave(); paintInspectionEditorUI(); }"
-
-                            class="text-[11px] text-rose-600 hover:underline font-medium">
-
-                            Temizle
-
+                    <div class="flex items-center gap-2">
+                        <button type="button"
+                            onclick="AppState.defectNotesRawMode = !AppState.defectNotesRawMode; paintInspectionEditorUI();"
+                            class="text-[11px] font-semibold text-slate-600 hover:text-slate-900 underline">
+                            ${AppState.defectNotesRawMode ? 'Kart görünümü' : 'Ham metin'}
                         </button>
-
-                    ` : ''}
+                        ${fd.defectNotes ? `
+                            <button type="button" onclick="clearDefectNotesWithUndo()"
+                                class="text-[11px] text-rose-600 hover:underline font-semibold">
+                                Temizle
+                            </button>
+                        ` : ''}
+                    </div>
 
                 </div>
 
-                <textarea id="defectNotesTextarea" rows="4"
-
-                    oninput="AppState.currentFormData.defectNotes=this.value; triggerAutoSave();"
-
-                    placeholder="Gözle kontrol ve ölçümlerde işaretlenen kusurlar buraya otomatik eklenir..."
-
-                    class="w-full border border-slate-200 rounded-lg p-2.5 text-slate-800 leading-relaxed focus:border-slate-400 focus:outline-none bg-slate-50/50 focus:bg-white">${fd.defectNotes || ''}</textarea>
+                ${(() => {
+                    const rawLines = String(fd.defectNotes || '').split('\n').map(l => l.trim()).filter(Boolean);
+                    if (AppState.defectNotesRawMode || rawLines.length === 0) {
+                        const rowEst = Math.max(3, rawLines.length + 1);
+                        return `
+                            <div class="relative">
+                                <textarea id="defectNotesTextarea" rows="${rowEst}"
+                                    oninput="AppState.currentFormData.defectNotes=this.value; this.style.height='auto'; this.style.height=this.scrollHeight+'px'; triggerAutoSave();"
+                                    placeholder="Gözle kontrol ve ölçümlerde işaretlenen kusurlar buraya otomatik eklenir..."
+                                    class="w-full border border-slate-300 rounded-lg p-2.5 text-xs text-slate-800 leading-relaxed focus:border-slate-500 focus:outline-none bg-slate-50/50 focus:bg-white overflow-hidden resize-none">${escapeHtml(fd.defectNotes || '')}</textarea>
+                                ${typeof renderVoiceInputButtonHtml === 'function' ? renderVoiceInputButtonHtml('defectNotesTextarea', 'defectNotes') : ''}
+                            </div>
+                        `;
+                    }
+                    return `
+                        <div class="space-y-1.5">
+                            ${rawLines.map((line, lIdx) => {
+                                const cleaned = line.replace(/^[•\-\*]\s*/, '');
+                                const match = cleaned.match(/^\[([^\]]+)\]:\s*(.*)$/);
+                                const tag = match ? match[1] : `Kusur #${lIdx + 1}`;
+                                const body = (match ? match[2] : cleaned).replace(/\s*\*\*+\s*$/, '');
+                                const canJump = Boolean(match && is2201);
+                                return `
+                                    <div class="p-2.5 rounded-lg bg-rose-50/50 border border-rose-200 space-y-1.5">
+                                        <div class="flex items-start justify-between gap-2">
+                                            <button type="button" ${canJump ? `onclick="jumpToDefectSourceItem('${escapeForJs(tag)}')"` : ''}
+                                                class="text-left min-w-0 flex-1 ${canJump ? 'cursor-pointer hover:underline' : 'cursor-default'}">
+                                                <span class="inline-flex items-center gap-1 text-[11px] font-bold text-rose-900">
+                                                    <span>${escapeHtml(tag)}</span>
+                                                    ${canJump ? '<i class="fa-solid fa-arrow-up-right-from-square text-[9px] text-rose-600"></i>' : ''}
+                                                </span>
+                                            </button>
+                                            <div class="flex items-center gap-1 shrink-0">
+                                                <button type="button" onclick="editSingleDefectLineModal(${lIdx})"
+                                                    class="h-6 px-2 rounded bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-[10px] font-semibold">
+                                                    Düzenle
+                                                </button>
+                                                <button type="button" onclick="removeSingleDefectLineWithUndo(${lIdx})"
+                                                    class="h-6 px-2 rounded bg-white hover:bg-rose-100 text-rose-700 border border-rose-200 text-[10px] font-semibold">
+                                                    Kaldır
+                                                </button>
+                                            </div>
+                                        </div>
+                                        <p class="text-[11px] text-slate-800 leading-relaxed">${escapeHtml(body)}</p>
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+                    `;
+                })()}
 
             </div>
+
+            ${is2201 ? `
+                <button type="button"
+                    onclick="AppState.showAllAreas=false; AppState.activeAreaIndex=4; paintInspectionEditorUI(); document.getElementById('pageContent')?.scrollTo({top:0,behavior:'smooth'});"
+                    class="w-full px-3 py-2 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 flex items-center justify-between gap-2 text-left transition">
+                    <span class="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
+                        <i class="fa-regular fa-images text-slate-600"></i>
+                        <span>8. Ekipman Fotoğrafları (${photoCount} fotoğraf)</span>
+                    </span>
+                    <span class="text-[11px] font-semibold text-slate-700 flex items-center gap-1 shrink-0">
+                        <span>Foto sekmesi</span>
+                        <i class="fa-solid fa-arrow-right text-[10px]"></i>
+                    </span>
+                </button>
+            ` : ''}
 
             <div>
 
-                <label class="block text-[11px] font-semibold text-slate-700 mb-1">9. Notlar (İsteğe Bağlı)</label>
+                <div class="flex items-center justify-between gap-2 mb-1">
+                    <label for="generalNotesTextarea" class="block text-xs font-semibold text-slate-800">9. Notlar (İsteğe Bağlı)</label>
+                    ${typeof renderVoiceInputButtonHtml === 'function' ? renderVoiceInputButtonHtml('generalNotesTextarea', 'generalNotes') : ''}
+                </div>
 
-                <textarea rows="2"
+                <textarea id="generalNotesTextarea" rows="2"
 
-                    oninput="AppState.currentFormData.generalNotes=this.value; triggerAutoSave();"
+                    oninput="AppState.currentFormData.generalNotes=this.value; this.style.height='auto'; this.style.height=this.scrollHeight+'px'; triggerAutoSave();"
 
                     placeholder="Boş bırakılırsa 2.1'deki Proje / Tek Hat Şeması seçiminize göre otomatik standart not yazılır..."
 
-                    class="w-full border border-slate-200 rounded-lg p-2 text-slate-700 focus:border-slate-400 focus:outline-none bg-slate-50/50 focus:bg-white">${fd.generalNotes || ''}</textarea>
+                    class="w-full border border-slate-300 rounded-lg p-2 text-slate-800 focus:border-slate-500 focus:outline-none bg-slate-50/50 focus:bg-white">${fd.generalNotes || ''}</textarea>
 
             </div>
 
-            <div class="space-y-2 pt-1 border-t border-slate-100">
+            <div class="space-y-2 pt-1 border-t border-slate-200">
 
                 <div>
 
-                    <label class="block text-[11px] font-semibold text-slate-700 mb-1.5">10. Sonuç ve Kanaat</label>
+                    <label class="block text-xs font-semibold text-slate-800 mb-1.5">10. Sonuç ve Kanaat</label>
 
                     <div class="grid grid-cols-2 gap-2">
                         <button type="button"
-                            onclick="AppState.currentFormData.overallResult='UYGUN'; if(AppState.currentInspection) AppState.currentInspection.result_status='UYGUN'; triggerAutoSave(); paintInspectionEditorUI();"
-                            class="h-9 px-3 rounded-lg border font-bold text-xs flex items-center justify-center gap-1.5 transition active:scale-95 ${
+                            onclick="setOverallResultWithGuard('UYGUN')"
+                            class="h-10 px-3 rounded-lg border font-bold text-xs flex items-center justify-center gap-1.5 transition active:scale-95 ${
                                 isSuitable
                                     ? 'border-emerald-600 bg-emerald-600 text-white'
-                                    : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                                    : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
                             }">
                             <i class="fa-solid fa-check"></i>
                             <span>UYGUN</span>
                         </button>
                         <button type="button"
-                            onclick="AppState.currentFormData.overallResult='UYGUN DEĞİL'; if(AppState.currentInspection) AppState.currentInspection.result_status='UYGUN DEĞİL'; triggerAutoSave(); paintInspectionEditorUI();"
-                            class="h-9 px-3 rounded-lg border font-bold text-xs flex items-center justify-center gap-1.5 transition active:scale-95 ${
+                            onclick="setOverallResultWithGuard('UYGUN DEĞİL')"
+                            class="h-10 px-3 rounded-lg border font-bold text-xs flex items-center justify-center gap-1.5 transition active:scale-95 ${
                                 !isSuitable
                                     ? 'border-rose-600 bg-rose-600 text-white'
-                                    : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                                    : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
                             }">
                             <i class="fa-solid fa-xmark"></i>
                             <span>UYGUN DEĞİL</span>
@@ -647,10 +761,10 @@ function renderEvaluationAndFooterSection() {
                                         class="p-2 rounded-lg border text-left transition active:scale-95 ${
                                             isSel
                                                 ? 'border-rose-600 bg-rose-600 text-white'
-                                                : 'border-slate-200 bg-white text-slate-700 hover:bg-rose-50'
+                                                : 'border-slate-300 bg-white text-slate-700 hover:bg-rose-50'
                                         }">
                                         <div class="font-bold text-[11px] leading-tight">${g.title}</div>
-                                        <div class="text-[10px] ${isSel ? 'text-rose-100' : 'text-slate-400'} mt-0.5">${g.sub}</div>
+                                        <div class="text-[10px] ${isSel ? 'text-rose-100' : 'text-slate-600'} mt-0.5">${g.sub}</div>
                                     </button>
                                 `;
                             }).join('')}
@@ -658,14 +772,14 @@ function renderEvaluationAndFooterSection() {
                     </div>
                 ` : ''}
 
-                <div class="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-[11px] text-slate-600">
+                <div class="flex items-center justify-between px-2.5 py-2 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-700">
                     <div class="flex flex-wrap items-center gap-x-3 gap-y-0.5">
-                        <span>Kontrol: <strong class="text-slate-800 font-mono">${escapeHtml(rptDateDisp)}</strong></span>
-                        <span>Sonraki: <strong class="text-slate-800 font-mono">${escapeHtml(nextDateDisp)}</strong></span>
+                        <span>Kontrol: <strong class="text-slate-900">${escapeHtml(rptDateDisp)}</strong></span>
+                        <span>Sonraki: <strong class="text-slate-900">${escapeHtml(nextDateDisp)}</strong></span>
                     </div>
                     <button type="button"
                         onclick="AppState.activeAreaIndex=0; AppState.activeEditorSection=0; AppState.activeSpecTab=0; AppState.activeGenTab=0; paintInspectionEditorUI(); document.getElementById('pageContent')?.scrollTo({top:0,behavior:'smooth'});"
-                        class="text-slate-700 hover:text-slate-900 underline font-semibold shrink-0 ml-2">
+                        class="text-slate-800 hover:text-slate-950 underline font-semibold shrink-0 ml-2">
                         Düzenle
                     </button>
                 </div>
@@ -674,23 +788,17 @@ function renderEvaluationAndFooterSection() {
 
             <!-- DYNAMIC COLOR CONCLUDING SENTENCE -->
 
-            <div id="editorConcludingSentence" class="p-2.5 rounded-lg border ${isSuitable ? 'bg-emerald-50/70 border-emerald-300 text-emerald-900' : 'bg-rose-50/70 border-rose-300 text-rose-900'} font-medium text-[11px] leading-relaxed">
+            <div id="editorConcludingSentence" class="p-2.5 rounded-lg border ${isSuitable ? 'bg-emerald-50/70 border-emerald-300 text-emerald-900' : 'bg-rose-50/70 border-rose-300 text-rose-900'} font-medium text-xs leading-relaxed">
 
                 ${concludingSentence}
 
             </div>
 
-            <div class="pt-2 border-t border-slate-100 flex items-center justify-end gap-2">
+            <div class="pt-2 border-t border-slate-200 flex items-center justify-end gap-2">
 
-                <button onclick="saveCurrentInspection(true)" class="h-9 px-4 bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 font-semibold text-xs rounded-lg transition">
+                <button type="button" onclick="printOfficialReport()" class="h-10 px-4 bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs rounded-lg flex items-center gap-1.5 transition">
 
-                    Kaydet
-
-                </button>
-
-                <button onclick="printOfficialReport()" class="h-9 px-4 bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs rounded-lg flex items-center gap-1.5 transition">
-
-                    <i class="fa-regular fa-file-pdf text-rose-400"></i>
+                    <i class="fa-solid fa-file-lines text-rose-400"></i>
 
                     <span>A4 PDF Çıktı Al</span>
 
@@ -706,7 +814,120 @@ function renderEvaluationAndFooterSection() {
 
 }
 
+function clearDefectNotesWithUndo() {
+    const fd = AppState.currentFormData;
+    if (!fd) return;
+    const backup = fd.defectNotes || '';
+    if (!backup) return;
+    fd.defectNotes = '';
+    triggerAutoSave();
+    paintInspectionEditorUI();
+    showToast('Kusur açıklamaları temizlendi', 'info', {
+        actionLabel: 'Geri al',
+        duration: 5000,
+        onAction: () => {
+            AppState.currentFormData.defectNotes = backup;
+            triggerAutoSave();
+            paintInspectionEditorUI();
+            showToast('Kusur açıklamaları geri yüklendi');
+        }
+    });
+}
+window.clearDefectNotesWithUndo = clearDefectNotesWithUndo;
 
+function removeSingleDefectLineWithUndo(lineIdx) {
+    const fd = AppState.currentFormData;
+    if (!fd) return;
+    const backup = fd.defectNotes || '';
+    const lines = backup.split('\n').map(l => l.trim()).filter(Boolean);
+    if (lineIdx < 0 || lineIdx >= lines.length) return;
+    lines.splice(lineIdx, 1);
+    fd.defectNotes = lines.join('\n');
+    triggerAutoSave();
+    paintInspectionEditorUI();
+    showToast('Kusur satırı kaldırıldı', 'info', {
+        actionLabel: 'Geri al',
+        duration: 5000,
+        onAction: () => {
+            AppState.currentFormData.defectNotes = backup;
+            triggerAutoSave();
+            paintInspectionEditorUI();
+            showToast('Kusur satırı geri yüklendi');
+        }
+    });
+}
+window.removeSingleDefectLineWithUndo = removeSingleDefectLineWithUndo;
+
+function editSingleDefectLineModal(lineIdx) {
+    const fd = AppState.currentFormData;
+    if (!fd) return;
+    const lines = String(fd.defectNotes || '').split('\n').map(l => l.trim()).filter(Boolean);
+    if (lineIdx < 0 || lineIdx >= lines.length) return;
+    const current = lines[lineIdx];
+    openModal(
+        'Kusur Metnini Düzenle',
+        `<div class="space-y-2">
+            <textarea id="editSingleDefectTextarea" rows="4"
+                class="w-full border border-slate-300 rounded-lg p-2.5 text-xs text-slate-900 leading-relaxed focus:border-slate-500 focus:outline-none">${escapeHtml(current)}</textarea>
+        </div>`,
+        `<button type="button" onclick="closeModal()" class="px-3 py-2 rounded-lg bg-white border border-slate-300 text-slate-700 font-semibold text-xs">İptal</button>
+         <button type="button" onclick="saveSingleDefectLineEdit(${lineIdx})" class="px-3 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs">Kaydet</button>`
+    );
+}
+window.editSingleDefectLineModal = editSingleDefectLineModal;
+
+function saveSingleDefectLineEdit(lineIdx) {
+    const fd = AppState.currentFormData;
+    const ta = document.getElementById('editSingleDefectTextarea');
+    if (!fd || !ta) return;
+    const lines = String(fd.defectNotes || '').split('\n').map(l => l.trim()).filter(Boolean);
+    if (lineIdx < 0 || lineIdx >= lines.length) return;
+    const updated = ta.value.trim();
+    if (updated) lines[lineIdx] = updated;
+    else lines.splice(lineIdx, 1);
+    fd.defectNotes = lines.join('\n');
+    closeModal();
+    triggerAutoSave();
+    paintInspectionEditorUI();
+    showToast('Kusur metni güncellendi');
+}
+window.saveSingleDefectLineEdit = saveSingleDefectLineEdit;
+
+function jumpToDefectSourceItem(tagText) {
+    const clean = String(tagText || '').trim().toLowerCase();
+    if (!clean) return;
+    if (clean.startsWith('6.1') || clean.startsWith('6.2') || clean.startsWith('6.3')) {
+        AppState.showAllAreas = false;
+        AppState.activeAreaIndex = 3;
+        paintInspectionEditorUI();
+        document.getElementById('pageContent')?.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+    }
+    if (clean.startsWith('2.2')) {
+        AppState.showAllAreas = false;
+        AppState.activeAreaIndex = 0;
+        paintInspectionEditorUI();
+        document.getElementById('pageContent')?.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+    }
+    // Gözle kontrol maddesine git
+    AppState.showAllAreas = false;
+    AppState.activeAreaIndex = 2;
+    paintInspectionEditorUI();
+    setTimeout(() => {
+        const rows = document.querySelectorAll('[data-visual-q-title]');
+        for (const el of rows) {
+            const title = String(el.getAttribute('data-visual-q-title') || '').toLowerCase();
+            if (title.includes(clean) || clean.includes(title.slice(0, 18))) {
+                el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                el.classList.add('ring-2', 'ring-rose-500');
+                setTimeout(() => el.classList.remove('ring-2', 'ring-rose-500'), 1800);
+                return;
+            }
+        }
+    }, 80);
+}
+window.jumpToDefectSourceItem = jumpToDefectSourceItem;
 
 function autoCompileDefectNotes() {
 

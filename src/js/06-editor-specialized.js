@@ -1157,25 +1157,41 @@ async function handlePhotoUpload(input) {
             const dateStr = `${pad(now.getDate())}.${pad(now.getMonth()+1)}.${now.getFullYear()}`;
             const defaultTitle = photoNum === 1 ? (insp.equipment_name || 'Ana Dağıtım Panosu') : (photoNum === 2 ? 'Termal Kamera Görüntüsü' : `Fotoğraf ${photoNum}`);
 
+            const linkMeta = AppState.pendingPhotoLink || null;
+            const autoCaption = linkMeta && linkMeta.itemTitle
+                ? `${linkMeta.itemTitle}`
+                : '';
+
             fd.photos.push({
                 id: 'ph_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5),
                 dataUrl: dataUrl,
                 title: defaultTitle,
-                caption: '',
-                description: '',
+                caption: autoCaption,
+                description: autoCaption,
                 date: dateStr,
-                reportNo: insp.report_no || ''
+                reportNo: insp.report_no || '',
+                ...(linkMeta ? {
+                    linkedQuestionKey: linkMeta.qKey || '',
+                    linkedItemCode: linkMeta.itemCode || '',
+                    linkedItemTitle: linkMeta.itemTitle || ''
+                } : {})
             });
         }
+
+        const linkedCodeSaved = AppState.pendingPhotoLink?.itemCode || '';
+        AppState.pendingPhotoLink = null;
 
         triggerAutoSave();
 
         paintInspectionEditorUI();
 
-        showToast(`${files.length} fotoğraf hafıza korumasıyla rapora eklendi!`);
+        showToast(linkedCodeSaved
+            ? `${files.length} fotoğraf [${linkedCodeSaved}] maddesine bağlı olarak eklendi!`
+            : `${files.length} fotoğraf hafıza korumasıyla rapora eklendi!`);
 
     } catch (err) {
 
+        AppState.pendingPhotoLink = null;
         console.error('Fotoğraf yükleme hatası:', err);
 
         showToast('Fotoğraf işlenirken hata oluştu: ' + (err.message || ''), 'error');
@@ -1187,6 +1203,30 @@ async function handlePhotoUpload(input) {
     }
 
 }
+
+function openDefectPhotoAttachPicker(qKey, itemCode, itemTitle) {
+    openModal(
+        `Kusura Fotoğraf Ekle (${escapeHtml(itemCode)})`,
+        `<div class="space-y-2.5 text-xs text-slate-700">
+            <div class="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-900 font-semibold">${escapeHtml(itemTitle)}</div>
+            <p class="text-slate-600">Bu kusura bağlı fotoğraf PDF çıktısında <strong>[${escapeHtml(itemCode)}]</strong> koduyla görünür.</p>
+            <div class="grid grid-cols-2 gap-2 pt-1">
+                <button type="button" onclick="AppState.pendingPhotoLink={qKey:'${escapeForJs(qKey)}',itemCode:'${escapeForJs(itemCode)}',itemTitle:'${escapeForJs(itemTitle)}'}; closeModal(); document.getElementById('quickCameraInput')?.click();"
+                    class="h-11 px-3 rounded-lg bg-slate-900 text-white font-semibold flex items-center justify-center gap-1.5">
+                    <i class="fa-solid fa-camera"></i>
+                    <span>Kamera</span>
+                </button>
+                <button type="button" onclick="AppState.pendingPhotoLink={qKey:'${escapeForJs(qKey)}',itemCode:'${escapeForJs(itemCode)}',itemTitle:'${escapeForJs(itemTitle)}'}; closeModal(); document.getElementById('defectPhotoGalleryInput')?.click();"
+                    class="h-11 px-3 rounded-lg bg-white border border-slate-300 text-slate-800 font-semibold flex items-center justify-center gap-1.5">
+                    <i class="fa-regular fa-images"></i>
+                    <span>Galeri</span>
+                </button>
+            </div>
+        </div>`,
+        `<button type="button" onclick="closeModal()" class="px-3 py-2 rounded-lg bg-slate-100 text-slate-700 font-semibold text-xs">Kapat</button>`
+    );
+}
+window.openDefectPhotoAttachPicker = openDefectPhotoAttachPicker;
 
 
 
@@ -1460,7 +1500,7 @@ function renderPhotoSectionUI() {
 
                 <div class="flex items-center gap-2 min-w-0">
                     <span class="px-1.5 py-0.5 rounded bg-slate-900 text-white font-mono text-[10px] font-bold leading-none shrink-0">8</span>
-                    <span class="font-bold text-slate-900 truncate">Ekipman Fotoğrafları (${photos.length})</span>
+                    <span class="font-extrabold text-[13px] uppercase tracking-[0.03em] text-slate-900 leading-snug">EKİPMAN FOTOĞRAFLARI (${photos.length})</span>
                 </div>
 
                 ${photos.length > 0 ? `
@@ -1542,6 +1582,11 @@ function renderPhotoSectionUI() {
                                 <span class="absolute top-1.5 left-1.5 px-2.5 py-0.5 bg-black/75 text-white rounded text-xs font-bold tracking-wide">
                                     Fotoğraf ${photoNum}
                                 </span>
+                                ${ph.linkedItemCode ? `
+                                    <span class="absolute top-1.5 right-1.5 px-2 py-0.5 bg-rose-600 text-white rounded text-[10px] font-bold tracking-wide shadow">
+                                        Madde ${escapeHtml(ph.linkedItemCode)}
+                                    </span>
+                                ` : ''}
                             </div>
                             <div class="p-2.5 space-y-2 flex-1 flex flex-col justify-between">
                                 <div>

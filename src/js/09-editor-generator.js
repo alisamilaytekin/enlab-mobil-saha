@@ -1992,19 +1992,9 @@ async function saveCurrentInspection(manualToast = false) {
 
         }
 
-        if (badge) {
-
-            badge.classList.remove('hidden');
-
-            const nowStr = new Date().toLocaleTimeString('tr-TR');
-
-            badge.innerHTML = cloudSaved
-
-                ? `<i class="fa-solid fa-cloud-check text-emerald-400 mr-1"></i> Buluta Kaydedildi (${nowStr})`
-
-                : `<i class="fa-solid fa-cloud-check text-emerald-400 mr-1"></i> Kaydedildi (${nowStr})`;
-
-        }
+        AppState.lastSavedAt = Date.now();
+        AppState.lastSavedMode = cloudSaved ? 'cloud' : 'local';
+        updateRelativeSavedBadge();
 
         if (manualToast) {
 
@@ -2020,22 +2010,48 @@ async function saveCurrentInspection(manualToast = false) {
 
         setSyncStatus(false, 'Çevrimdışı Kaydedildi (Cihaz Hafızasında)');
 
-        const badge = document.getElementById('lastSavedBadge');
-
-        if (badge) {
-
-            badge.classList.remove('hidden');
-
-            const nowStr = new Date().toLocaleTimeString('tr-TR');
-
-            badge.innerHTML = `<i class="fa-solid fa-floppy-disk text-sky-400 mr-1"></i> Kaydedildi (${nowStr})`;
-
-        }
+        AppState.lastSavedAt = Date.now();
+        AppState.lastSavedMode = 'offline';
+        updateRelativeSavedBadge();
 
         if (manualToast) showToast('Çevrimdışı olarak cihaz hafızasına kaydedildi!');
 
     }
 
+}
+
+function updateRelativeSavedBadge() {
+    const badge = document.getElementById('lastSavedBadge');
+    const editorBadge = document.getElementById('editorLastSavedBadge');
+    const editorSubLabel = document.getElementById('editorHeaderSubLabel');
+    if (!AppState.lastSavedAt) return;
+    if (AppState.saveTimer) return;
+    const diffSec = Math.max(0, Math.floor((Date.now() - AppState.lastSavedAt) / 1000));
+    let relText = 'Az önce kaydedildi';
+    if (diffSec >= 3600) {
+        relText = `${Math.floor(diffSec / 3600)} sa önce`;
+    } else if (diffSec >= 60) {
+        relText = `${Math.floor(diffSec / 60)} dk önce`;
+    }
+    const mode = AppState.lastSavedMode || 'local';
+    const iconHtml = mode === 'offline'
+        ? '<i class="fa-solid fa-floppy-disk text-sky-600 mr-1"></i>'
+        : '<i class="fa-solid fa-check text-emerald-600 mr-1"></i>';
+    const html = `${iconHtml}${relText}`;
+    if (badge) {
+        badge.classList.remove('hidden');
+        badge.innerHTML = html;
+    }
+    if (editorBadge) {
+        editorBadge.classList.remove('hidden');
+        editorBadge.innerHTML = html;
+        if (editorSubLabel) editorSubLabel.classList.add('hidden');
+    }
+}
+window.updateRelativeSavedBadge = updateRelativeSavedBadge;
+
+if (typeof window !== 'undefined' && !window._enlabRelativeSaveTicker) {
+    window._enlabRelativeSaveTicker = setInterval(updateRelativeSavedBadge, 30000);
 }
 
 

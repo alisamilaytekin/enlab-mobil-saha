@@ -2487,6 +2487,130 @@
             font-weight: 700 !important;
         }
         /* TKM_RAMS_CSS_END */
+
+        /* =========================================================
+           SAHA KOŞULLARI: KOYU TEMA & GÜNEŞ MODU (YÜKSEK KONTRAST)
+           ========================================================= */
+        html[data-theme="dark"] body,
+        html[data-theme="dark"] #appShell {
+            background-color: #0b1120 !important;
+            color: #f1f5f9 !important;
+        }
+        html[data-theme="dark"] header,
+        html[data-theme="dark"] #editorTopHeader,
+        html[data-theme="dark"] #editorStepTabsBar,
+        html[data-theme="dark"] .bg-white {
+            background-color: #111827 !important;
+            color: #f1f5f9 !important;
+        }
+        html[data-theme="dark"] .bg-slate-50,
+        html[data-theme="dark"] .bg-slate-50\/70,
+        html[data-theme="dark"] .bg-slate-50\/80,
+        html[data-theme="dark"] .bg-slate-50\/90,
+        html[data-theme="dark"] .bg-slate-50\/50 {
+            background-color: #1e293b !important;
+        }
+        html[data-theme="dark"] .bg-slate-100,
+        html[data-theme="dark"] .bg-slate-100\/80,
+        html[data-theme="dark"] .bg-slate-200\/70,
+        html[data-theme="dark"] .bg-slate-200\/80 {
+            background-color: #1f2937 !important;
+        }
+        html[data-theme="dark"] .border-slate-100,
+        html[data-theme="dark"] .border-slate-200,
+        html[data-theme="dark"] .border-slate-300,
+        html[data-theme="dark"] .border-slate-300\/80,
+        html[data-theme="dark"] .border-slate-300\/90,
+        html[data-theme="dark"] .divide-slate-200 > :not([hidden]) ~ :not([hidden]) {
+            border-color: #334155 !important;
+        }
+        html[data-theme="dark"] .text-slate-900,
+        html[data-theme="dark"] .text-slate-800 {
+            color: #f8fafc !important;
+        }
+        html[data-theme="dark"] .text-slate-700,
+        html[data-theme="dark"] .text-slate-600 {
+            color: #cbd5e1 !important;
+        }
+        html[data-theme="dark"] .text-slate-500,
+        html[data-theme="dark"] .text-slate-400 {
+            color: #94a3b8 !important;
+        }
+        html[data-theme="dark"] input,
+        html[data-theme="dark"] textarea,
+        html[data-theme="dark"] select {
+            background-color: #0f172a !important;
+            color: #f8fafc !important;
+            border-color: #475569 !important;
+        }
+        html[data-theme="dark"] .bg-slate-900 {
+            background-color: #38bdf8 !important;
+            color: #0b1120 !important;
+            border-color: #38bdf8 !important;
+        }
+        html[data-theme="dark"] .bg-rose-50,
+        html[data-theme="dark"] .bg-rose-50\/40,
+        html[data-theme="dark"] .bg-rose-50\/45,
+        html[data-theme="dark"] .bg-rose-50\/50,
+        html[data-theme="dark"] .bg-rose-50\/70,
+        html[data-theme="dark"] .bg-rose-50\/90 {
+            background-color: rgba(159, 18, 57, 0.25) !important;
+            color: #fecdd3 !important;
+        }
+        html[data-theme="dark"] .text-rose-900,
+        html[data-theme="dark"] .text-rose-800 {
+            color: #fecdd3 !important;
+        }
+        html[data-theme="dark"] .bg-emerald-50,
+        html[data-theme="dark"] .bg-emerald-50\/70 {
+            background-color: rgba(6, 95, 70, 0.28) !important;
+            color: #a7f3d0 !important;
+        }
+        html[data-theme="dark"] .text-emerald-900 {
+            color: #a7f3d0 !important;
+        }
+
+        /* GÜNEŞ MODU: YÜKSEK KONTRAST, KALIN KENARLIK, SAF SİYAH/BEYAZ */
+        html[data-theme="sunlight"] body,
+        html[data-theme="sunlight"] #appShell {
+            background-color: #ffffff !important;
+            color: #000000 !important;
+        }
+        html[data-theme="sunlight"] .bg-white,
+        html[data-theme="sunlight"] .bg-slate-50,
+        html[data-theme="sunlight"] .bg-slate-50\/70,
+        html[data-theme="sunlight"] .bg-slate-50\/80 {
+            background-color: #ffffff !important;
+        }
+        html[data-theme="sunlight"] .text-slate-900,
+        html[data-theme="sunlight"] .text-slate-800,
+        html[data-theme="sunlight"] .text-slate-700,
+        html[data-theme="sunlight"] .text-slate-600,
+        html[data-theme="sunlight"] .text-slate-500 {
+            color: #000000 !important;
+        }
+        html[data-theme="sunlight"] .border-slate-200,
+        html[data-theme="sunlight"] .border-slate-300,
+        html[data-theme="sunlight"] .border-slate-300\/80,
+        html[data-theme="sunlight"] .border-slate-300\/90 {
+            border-color: #0f172a !important;
+        }
+        html[data-theme="sunlight"] input,
+        html[data-theme="sunlight"] textarea,
+        html[data-theme="sunlight"] select {
+            border-width: 2px !important;
+            border-color: #000000 !important;
+            color: #000000 !important;
+            background-color: #ffffff !important;
+        }
+        @media print {
+            html[data-theme="dark"] body,
+            html[data-theme="dark"] #printableReportArea,
+            html[data-theme="sunlight"] #printableReportArea {
+                background: #ffffff !important;
+                color: #000000 !important;
+            }
+        }
     </style>
 
     <script>
@@ -2539,7 +2663,7 @@
 
         <!-- MINIMAL LIGHT TOP BAR -->
 
-        <header class="bg-white text-slate-900 h-11 shrink-0 flex items-center justify-between px-3 py-1.5 border-b border-slate-200">
+        <header id="appGlobalHeader" class="bg-white text-slate-900 h-11 shrink-0 flex items-center justify-between px-3 py-1.5 border-b border-slate-200">
 
             <div onclick="navigateTo('home')" class="flex items-center gap-2 cursor-pointer min-w-0" title="Hızlı Rapor Ana Sayfa">
 
@@ -2565,6 +2689,11 @@
 
                 <span id="lastSavedBadge" class="hidden text-[10px] text-emerald-700 font-medium tabular-nums"></span>
 
+                <button id="headerThemeToggleBtn" type="button" onclick="cycleUiTheme()" title="Tema değiştir (Açık / Güneş / Koyu)" aria-label="Tema değiştir"
+                    class="h-7 w-7 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 flex items-center justify-center transition active:scale-95">
+                    <i class="fa-solid fa-circle-half-stroke text-xs"></i>
+                </button>
+
                 <div id="headerUserWidget" class="flex items-center">
 
                     <!-- Populated dynamically: Active User Button or Login -->
@@ -2574,6 +2703,8 @@
             </div>
 
         </header>
+
+        <header id="editorTopHeader" class="hidden bg-white text-slate-900 h-11 shrink-0 flex items-center justify-between gap-1.5 px-2.5 py-1.5 border-b border-slate-200"></header>
 
 
 
@@ -2588,6 +2719,7 @@
 
 
         <input type="file" id="quickCameraInput" accept="image/*" capture="environment" class="hidden" onchange="handlePhotoUpload(this)">
+        <input type="file" id="defectPhotoGalleryInput" accept="image/*" multiple class="hidden" onchange="handlePhotoUpload(this)">
 
     </div>
 
@@ -2788,7 +2920,7 @@
 
     <!-- EMIL KOWALSKI CRAFT: SONNER TOAST SYSTEM -->
 
-    <div id="sonnerContainer" class="no-print fixed bottom-6 inset-x-0 flex justify-center items-center pointer-events-none z-50 px-4">
+    <div id="sonnerContainer" class="no-print fixed bottom-5 sm:bottom-6 inset-x-0 flex justify-center items-center pointer-events-none z-50 px-4">
 
         <div id="toast" class="sonner-toast-pill flex items-center gap-2.5 px-4 py-2.5 rounded-full pointer-events-auto">
 
@@ -2798,7 +2930,9 @@
 
             </div>
 
-            <span id="toastMsg" class="text-xs font-semibold text-slate-100 tracking-tight truncate max-w-[70vw]">Kaydedildi</span>
+            <span id="toastMsg" class="text-xs font-semibold text-slate-100 tracking-tight truncate max-w-[60vw]">Kaydedildi</span>
+
+            <button id="toastActionBtn" type="button" class="hidden ml-1 px-2.5 py-1 rounded-full bg-white text-slate-900 hover:bg-slate-200 font-bold text-[11px] shrink-0 transition active:scale-95">Geri al</button>
 
         </div>
 
@@ -2806,13 +2940,13 @@
 
 
 
-    <script src="offline-data.js?v=0.74"></script>
+    <script src="offline-data.js?v=0.90"></script>
 
-    <script src="offline-db.js?v=0.74"></script>
+    <script src="offline-db.js?v=0.90"></script>
 
-    <script src="templates.js?v=0.74"></script>
+    <script src="templates.js?v=0.90"></script>
 
-    <script src="app.js?v=0.74"></script>
+    <script src="app.js?v=0.90"></script>
 
 
 

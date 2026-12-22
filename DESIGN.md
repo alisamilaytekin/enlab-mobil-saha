@@ -29,25 +29,29 @@
   - Compact Metadata / Badges: `11px`, SemiBold (`600`)
 
 ## 4. Layout, Spacing & Touch Ergonomics
-- **Touch Target Floor:** All interactive buttons, segmented pills, and status toggles must be at least `40px–44px` tall (`min-h-[40px]` for primary actions, `36px–40px` for dense segmented rows) with minimum `6px–8px` gap between adjacent touch targets.
-- **No Nested Cards:** Avoid boxes inside boxes inside boxes. Use clean full-width section headers, subtle dividers (`1px solid #F1F5F9`), and generous vertical rhythm (`12px–16px` between sections).
-- **Sticky Top Context + Sticky Bottom Step Bar:**
-  - Top bar keeps Equipment Name (`Ekipman Adı`) + Save/PDF actions instantly accessible.
-  - 5-step horizontal progress tabs (`1. Genel`, `2. Gözle`, `3. Ölçüm`, `4. Foto`, `5. Sonuç`) stay clean on a single row with clear active state.
-  - Sticky/clear bottom navigation (`← Önceki` / `Sonraki Adım →`) keeps thumb reach effortless.
+- **Touch Target Floor:** All interactive buttons, segmented pills, and status toggles must be at least `40px–44px` tall, and Section 5 visual-check buttons (`✓ ✕ N G`) must be at least `48px × 48px` (`min-w-[48px] min-h-[48px]`) for gloved field operation.
+- **No Nested Cards or Nested Scroll:** Avoid boxes inside boxes and avoid scrollable textareas inside a scrollable page. Defect descriptions render as individual cards (with jump-to-source, edit, and 5-second Undo remove) or auto-expanding raw text.
+- **Scroll-Collapsing Top Context + Sticky Bottom Action Bar:**
+  - Scrolling collapses the top editor header into a single-line compact bar (`← Geri · Pano Adı · PDF`, total sticky height with step tabs `≤ 112px`).
+  - Manual "Kaydet" buttons are omitted in favor of real-time autosave with a relative status badge (`Kaydediliyor…` → `Az önce kaydedildi` → `2 dk önce`).
+  - 5-step horizontal progress tabs (`Genel`, `Gözle`, `Ölçüm`, `Foto`, `Sonuç`) display clear defect badges (`3 ✕`) without pink tab backgrounds.
+  - Sticky bottom navigation (`← Önceki | durum/ilerleme | Sonraki →` / `A4 PDF Al`) stays within thumb reach and hides automatically when the virtual keyboard opens.
 - **No Raw Emojis as UI Icons:** Use crisp vector line icons (FontAwesome / Lucide SVG) with consistent stroke weight.
 
 ## 5. Component Patterns
-- **Segmented Pill Selectors:** Replace native `<select>` dropdowns for ≤8 choices with 1-tap segmented buttons. Active choice turns solid Emerald Green (`#059669`), except defect/missing choices (`Yok` on Project/Diagram, `Uygunsuz`, `✕`) which turn solid Red (`#DC2626`).
-- **2-Tier Priority Choice Rows:** For common vs rare options (e.g., `TT | TN-S` on Row 1, `TN | TN-CS | TN-C | IT` compact on Row 2; `Temel | Yüzeysel` on Row 1, `Ring | Derin | Belirlenemedi` on Row 2), prioritize the 2 most frequent field selections in large 50/50 split buttons.
-- **Hybrid Preset + Custom Input:** For voltages, main breaker type/amps, and RCD settings, place quick-tap pill chips directly above a clean editable text input, with a subtle work-order memory badge (`İş Emri Hafızası`) on remembered RCD fields.
-- **Visual Check Rows (Section 5):** Clean two-column row: criterion text on the left, compact 4-button tactile cluster `[✓] [✕] [N] [G]` on the right. Tapping `[✕]` highlights the row in soft red and opens the defect sentence picker immediately.
+- **Unified Color Language (Single Semantic Rule):**
+  - **Neutral selections** (`TT/TN-S`, `Temel`, `Endüstri`, `Periyodik/İlk`, phase conductors, breaker/RCD chips) always use solid Slate (`#0F172A`) fill with white text.
+  - **Emerald Green (`#059669`)** is reserved exclusively for "pass / good" states (`✓`, `UYGUN`, and the positive answer of polarized Yes/No questions such as `Proje: Var` or `Kapsamlı değişiklik: Yok`).
+  - **Crimson Red (`#DC2626`)** is reserved exclusively for "defect / fail" states (`✕`, `UYGUN DEĞİL`, `Uygunsuz`, and the negative answer of polarized Yes/No questions).
+- **Chip + "Diğer…" Input Pattern:** For voltages, main breaker type/amps, and RCD settings, quick-tap chips end with a `Diğer…` chip. The custom text input is hidden while a preset chip is active (eliminating duplicate value display) and opens only when `Diğer…` is selected or a non-preset value exists. Non-numeric presets (`Toroid`, `-`) suppress unit suffixes (`A`, `mA`, `ms`). The `İş Emri Hafızası` badge is preserved on remembered RCD fields.
+- **Visual Check Rows (Section 5):** Criterion text with `48×48px` tactile `[✓] [✕] [N] [G]` cluster, `Sadece kusurlar` filter, floating `Sonraki kusur ↓` jump button, and inline `Fotoğraf ekle` linking directly to Section 8 + PDF `[5.x-X]` captions.
+- **Linye Table (Section 6.1):** Single-source evaluation (`evaluateLinyeRowStatus`) guarantees header badge and inner status buttons never contradict, displays coordination violation reasons (`In > Iz`, `Ib > In`, `Ik3 > Icu`) and `Elle onaylandı` override badges, groups 3+ consecutive identical closed rows (`#4–#18 ... ×15`), and supports `×N` multiply, multi-select bulk edit, and 5-second Undo delete.
 - **Draft List Cards (Folder View):** Clean card showing Panel Name, Template Category, Live Status Pill (`✓ UYGUN` / `✕ UYGUN DEĞİL (1)`), and 3 clear primary actions (`Doldur`, `PDF`, `Yükle`) + secondary quick tools (`Çoğalt`, `Ad Değiştir`, `Sil`).
 
 ## 6. Accessibility & Field Resilience
-- High daylight contrast (≥4.5:1 on all body and button text).
-- Clear focus ring (`0 0 0 3px rgba(2, 132, 199, 0.22)`) on inputs.
-- Offline-first indicator and subtle autosave status badge (`Kaydedildi`) without jarring layout shifts.
+- High daylight contrast (`≥4.5:1`, minimum `#475569` on labels/hints) with 3 selectable field themes (`Açık`, `Güneş Modu` high-contrast, `Koyu Tema`) persisted in `localStorage` and forced to white paper on `@media print`.
+- Clear focus ring (`0 0 0 3px rgba(2, 132, 199, 0.22)`) on inputs, Web Speech API (`tr-TR`) voice dictation on note fields when supported, and 5-second Undo toasts for destructive actions (`Sil`, `Temizle`, `Sıfırla`).
+- Offline-first indicator and relative autosave status badge without jarring layout shifts.
 
 ## 7. Official A4 PDF Print System (`ibm_carbon` — Swiss Metrology Print v2.0)
 - **Visual Direction:** Accredited Swiss Metrology & Editorial Print (IBM Plex Sans + IBM Plex Mono `tnum` embedded 100% offline in `src/vendor/fonts/`, McKinsey sharp `0–2px` geometry, Fluke/Metrel scanability, 100% aligned with mobile `DESIGN.md` Slate `#0F172A` + Steel Navy `#1E3A5F` + Emerald `#047857` + Crimson `#B91C1C` + Amber `#B45309`).

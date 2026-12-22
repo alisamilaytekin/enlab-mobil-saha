@@ -511,6 +511,11 @@ function renderAuthScreen(activeTab = 'login') {
 
     if (dock) dock.classList.add('hidden');
 
+    const gh = document.getElementById('appGlobalHeader');
+    const eh = document.getElementById('editorTopHeader');
+    if (gh) gh.classList.remove('hidden');
+    if (eh) eh.classList.add('hidden');
+
 
 
     const users = AuthManager.getUsers();
@@ -1822,6 +1827,41 @@ async function renderSettingsPage() {
                 </span>
 
             </div>
+
+            <!-- SAHA GÖRÜNÜM TEMASI (AÇIK / GÜNEŞ MODU / KOYU TEMA) -->
+            ${(() => {
+                const curTheme = typeof getUiTheme === 'function' ? getUiTheme() : 'light';
+                const opts = [
+                    { id: 'light', icon: 'fa-circle-half-stroke', title: 'Açık Tema', sub: 'Standart saha görünümü' },
+                    { id: 'sunlight', icon: 'fa-sun', title: 'Güneş Modu', sub: 'Yüksek kontrast' },
+                    { id: 'dark', icon: 'fa-moon', title: 'Koyu Tema', sub: 'Düşük ışık / gece' }
+                ];
+                return `
+                    <div class="bg-white rounded-xl border border-slate-300 p-3 space-y-2">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="font-extrabold text-[13px] uppercase tracking-[0.03em] text-slate-900">SAHA GÖRÜNÜM MODU</span>
+                            <span class="text-[11px] font-semibold text-slate-600">Varsayılan: Açık</span>
+                        </div>
+                        <div class="grid grid-cols-3 gap-2">
+                            ${opts.map(o => {
+                                const isSel = curTheme === o.id;
+                                return `
+                                    <button type="button" onclick="applyUiTheme('${o.id}', true); renderSettingsPage();"
+                                        class="p-2 rounded-lg border text-left transition active:scale-95 ${
+                                            isSel ? 'bg-slate-900 text-white border-slate-900' : 'bg-white hover:bg-slate-50 text-slate-800 border-slate-300'
+                                        }">
+                                        <div class="font-bold text-xs flex items-center gap-1.5">
+                                            <i class="fa-solid ${o.icon} text-[11px]"></i>
+                                            <span>${o.title}</span>
+                                        </div>
+                                        <div class="text-[10px] ${isSel ? 'text-slate-200' : 'text-slate-600'} mt-0.5">${o.sub}</div>
+                                    </button>
+                                `;
+                            }).join('')}
+                        </div>
+                    </div>
+                `;
+            })()}
 
 
 

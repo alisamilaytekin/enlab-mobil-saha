@@ -1701,6 +1701,90 @@ function runPdfPreFlightChecks(insp, fd, ci, is2201) {
     return hints;
 }
 
+function getPrePdfValidationIssues(insp, fd) {
+    const issues = [];
+    if (!insp || !fd) return issues;
+    const ci = fd.companyInfo || {};
+    const equipName = String(insp.equipment_name || '').trim();
+    const serialCode = String(ci.serialCode || insp.serial_no || '').trim();
+    const reportNo = String(ci.reportNo || insp.report_no || '').trim();
+
+    if (equipName.length < 3) {
+        issues.push({
+            severity: 'error',
+            label: 'Pano / Ekipman Adı eksik veya çok kısa (en az 3 karakter)',
+            tabIndex: 0,
+            focusSelector: '#editorEquipmentNameInput'
+        });
+    }
+    if (!serialCode) {
+        issues.push({
+            severity: 'warning',
+            label: 'Seri No / Pano Kodu boş',
+            tabIndex: 0,
+            focusSelector: 'input[placeholder="Örn: ADP-01"]'
+        });
+    }
+    if (!reportNo) {
+        issues.push({
+            severity: 'error',
+            label: 'Rapor No boş',
+            tabIndex: 0,
+            focusSelector: '#editorReportNoInput'
+        });
+    }
+    if (String(insp.template_id) === '2201' && typeof getElectricalCompletionReport === 'function') {
+        const comp = getElectricalCompletionReport(insp, fd);
+        if (comp.visualUnanswered > 0) {
+            issues.push({
+                severity: 'warning',
+                label: `Gözle kontrolde ${comp.visualUnanswered} adet işaretlenmemiş madde var`,
+                tabIndex: 2
+            });
+        }
+        if (comp.emptyRequiredMeasurements > 0) {
+            issues.push({
+                severity: 'warning',
+                label: `Ölçüm bölümünde ${comp.emptyRequiredMeasurements} adet temel ölçüm boş`,
+                tabIndex: 3
+            });
+        }
+    }
+    if (typeof getTotalActiveDefectCount === 'function') {
+        const activeDef = getTotalActiveDefectCount(fd);
+        if (activeDef > 0 && fd.overallResult !== 'UYGUN DEĞİL') {
+            issues.push({
+                severity: 'warning',
+                label: `Formda ${activeDef} kusur işaretli ancak sonuç "UYGUN" seçili`,
+                tabIndex: 5
+            });
+        }
+    }
+    return issues;
+}
+window.getPrePdfValidationIssues = getPrePdfValidationIssues;
+
+function jumpToPrePdfIssue(tabIndex, focusSelector = '') {
+    if (typeof closeModal === 'function') closeModal();
+    if (typeof tabIndex === 'number') {
+        AppState.showAllAreas = false;
+        AppState.activeAreaIndex = tabIndex;
+        if (typeof paintInspectionEditorUI === 'function') paintInspectionEditorUI();
+    }
+    setTimeout(() => {
+        if (focusSelector) {
+            const el = document.querySelector(focusSelector);
+            if (el) {
+                el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                try { el.focus(); } catch (e) {}
+                return;
+            }
+        }
+        document.getElementById('pageContent')?.scrollTo({ top: 0, behavior: 'smooth' });
+    }, 80);
+}
+window.jumpToPrePdfIssue = jumpToPrePdfIssue;
+
 function printOfficialReport(directPrint = false, customTarget = null, silentRender = false) {
 
     const insp = AppState.currentInspection;
@@ -1710,6 +1794,41 @@ function printOfficialReport(directPrint = false, customTarget = null, silentRen
     const printArea = document.getElementById('printableReportArea');
 
     if (!insp || !printArea) return;
+
+    const skipValidation = Boolean(silentRender || (customTarget && customTarget._skipValidation) || window._enlabSkipPrePdfValidationOnce);
+    window._enlabSkipPrePdfValidationOnce = false;
+
+    if (!skipValidation && typeof openModal === 'function') {
+        const issues = getPrePdfValidationIssues(insp, fd);
+        if (issues.length > 0) {
+            const rowsHtml = issues.map(item => `
+                <button type="button"
+                    onclick="jumpToPrePdfIssue(${item.tabIndex}, '${(item.focusSelector || '').replace(/'/g, "\\'")}')"
+                    class="w-full p-2.5 rounded-lg border text-left flex items-center justify-between gap-2 transition ${
+                        item.severity === 'error'
+                            ? 'bg-rose-50 border-rose-200 text-rose-900 hover:bg-rose-100/70'
+                            : 'bg-amber-50 border-amber-200 text-amber-900 hover:bg-amber-100/70'
+                    }">
+                    <span class="flex items-start gap-2 text-xs font-semibold leading-snug">
+                        <i class="fa-solid ${item.severity === 'error' ? 'fa-circle-exclamation text-rose-600' : 'fa-triangle-exclamation text-amber-600'} mt-0.5 shrink-0"></i>
+                        <span>${escapeHtml(item.label)}</span>
+                    </span>
+                    <span class="text-[11px] font-bold shrink-0 underline">Git →</span>
+                </button>
+            `).join('');
+
+            openModal(
+                'PDF Öncesi Eksik Kontrolü',
+                `<div class="space-y-2">
+                    <p class="text-xs text-slate-600">PDF oluşturmadan önce aşağıdaki eksikleri tamamlayabilirsiniz:</p>
+                    <div class="space-y-1.5">${rowsHtml}</div>
+                </div>`,
+                `<button type="button" onclick="closeModal()" class="px-3 py-2 rounded-lg bg-white border border-slate-300 text-slate-700 font-semibold text-xs">Düzenlemeye Dön</button>
+                 <button type="button" onclick="closeModal(); window._enlabSkipPrePdfValidationOnce=true; printOfficialReport(${Boolean(directPrint)}, null, false);" class="px-3 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs">Yine de PDF Al</button>`
+            );
+            return;
+        }
+    }
 
     if (fd && window.MeasuringDevicesManager && typeof window.MeasuringDevicesManager.applyDefaultsToFormData === 'function') {
         window.MeasuringDevicesManager.applyDefaultsToFormData(fd, insp.template_id, false);

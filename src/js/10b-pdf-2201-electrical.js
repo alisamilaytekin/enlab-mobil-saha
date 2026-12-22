@@ -2284,14 +2284,19 @@ function buildPdfPages2201(insp, fd, ci, reportNo, formCode, activePdfTheme) {
 
             const getCaption = (item, photoNum) => {
                 if (!item) return '';
+                const code = String(item.linkedItemCode || '').trim();
                 let text = (item.description || item.caption || '').trim();
-                if (!text) return '';
                 const lower = text.toLowerCase();
                 if (lower === `fotoğraf ${photoNum}`.toLowerCase() ||
                     lower.includes('ana dağıtım') ||
                     lower === 'adp' ||
                     lower.includes('termal kamera')) {
-                    return '';
+                    text = '';
+                }
+                if (code) {
+                    const prefix = `[${code}]`;
+                    if (!text) return prefix;
+                    return text.startsWith(prefix) ? text : `${prefix} ${text}`;
                 }
                 return text;
             };

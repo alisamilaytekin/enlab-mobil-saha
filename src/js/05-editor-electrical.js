@@ -558,6 +558,110 @@ function ensureElectrical2201Section61Defaults() {
     }
 }
 
+function evaluateLinyeRowStatus(rowObj, panelIk3 = NaN) {
+    const r = rowObj && typeof rowObj === 'object' ? rowObj : {};
+    const rawRes = String(r[TOPIC_3_3_RES_GUID] || '').trim();
+    const gIn  = 'bd17d9ca-3087-4406-9f16-867d10642df6';
+    const gIcu = 'ee0ef618-52cb-4dd9-9361-15200dcee077';
+    const gIb  = '16c7e5ea-b08e-4d33-b9f1-49c4ae6c1437';
+    const gIz  = 'd3bb692d-56ca-4b1b-b609-81198be785b0';
+
+    const nIn  = parseElectricalNumber(r[gIn]);
+    const nIcu = parseElectricalNumber(r[gIcu]);
+    const nIb  = parseElectricalNumber(r[gIb]);
+    const nIz  = parseElectricalNumber(r[gIz]);
+
+    const violations = [];
+    const badGuids = new Set();
+    if (Number.isFinite(nIn) && Number.isFinite(nIz) && nIn > nIz) {
+        violations.push(`In > Iz (${nIn} A > ${nIz} A)`);
+        badGuids.add(gIn);
+        badGuids.add(gIz);
+    }
+    if (Number.isFinite(nIb) && Number.isFinite(nIn) && nIb > nIn) {
+        violations.push(`Ib > In (${nIb} A > ${nIn} A)`);
+        badGuids.add(gIb);
+        badGuids.add(gIn);
+    }
+    if (Number.isFinite(panelIk3) && Number.isFinite(nIcu) && panelIk3 > nIcu) {
+        violations.push(`Ik3 > Icu (${panelIk3} kA > ${nIcu} kA)`);
+        badGuids.add(gIcu);
+    }
+
+    const xCols = [];
+    Object.keys(TOPIC_3_3_MEASURED_COLS).forEach(colGuid => {
+        if (isElectricalMarkedX(r[colGuid])) {
+            xCols.push(TOPIC_3_3_MEASURED_COLS[colGuid]);
+            badGuids.add(colGuid);
+        }
+    });
+
+    const hasAutoFail = violations.length > 0 || xCols.length > 0;
+    const isManualOverride = Boolean(r._manualOverride) && (rawRes === 'Uygun' || rawRes === '✓' || rawRes === 'Uygulaması Yok' || rawRes === 'N');
+
+    let effectiveStatus = rawRes;
+    if (hasAutoFail && !isManualOverride) {
+        effectiveStatus = 'Uygun Değil';
+    }
+
+    const isBad = effectiveStatus === 'Uygun Değil' || effectiveStatus === 'X';
+    const isOk = !isBad && (effectiveStatus === 'Uygun' || effectiveStatus === '✓');
+    const isNa = !isBad && (effectiveStatus === 'Uygulaması Yok' || effectiveStatus === 'N');
+
+    return {
+        rawRes,
+        effectiveStatus,
+        violations,
+        xCols,
+        badGuids,
+        hasAutoFail,
+        isManualOverride,
+        isBad,
+        isOk,
+        isNa
+    };
+}
+window.evaluateLinyeRowStatus = evaluateLinyeRowStatus;
+
+function getElectricalMeasurementStats(fd) {
+    if (!fd) return { linyeTotal: 0, measurementDefectCount: 0 };
+    const answers = fd.answers || {};
+    const panelIk3 = parseElectricalNumber(answers[`q_${ELEC_61_GUIDS.IK3}`]);
+    const tr = fd.tableRows || {};
+    const linyeRows = Array.isArray(tr.topic_3_3) ? tr.topic_3_3 : [];
+    let defectCount = 0;
+
+    ELECTRICAL_61_X_DEFECTS.forEach(item => {
+        if (isElectricalMarkedX(answers[`q_${item.guid}`])) defectCount++;
+    });
+
+    linyeRows.forEach(r => {
+        if (!r || typeof r !== 'object') return;
+        const evalRes = evaluateLinyeRowStatus(r, panelIk3);
+        if (evalRes.isBad) defectCount++;
+    });
+
+    (tr.topic_3_4 || []).forEach(r => {
+        if (!r || typeof r !== 'object') return;
+        const resVal = String(r[TOPIC_3_4_RES_GUID] || '').trim();
+        const hasX = Object.keys(TOPIC_3_4_MEASURED_COLS).some(g => isElectricalMarkedX(r[g]));
+        if (hasX || resVal === 'Uygun Değil' || resVal === 'X') defectCount++;
+    });
+
+    (tr.topic_3_5 || []).forEach(r => {
+        if (!r || typeof r !== 'object') return;
+        const resVal = String(r[TOPIC_3_5_RES_GUID] || '').trim();
+        const hasX = Object.keys(TOPIC_3_5_MEASURED_COLS).some(g => isElectricalMarkedX(r[g]));
+        if (hasX || resVal === 'Uygun Değil' || resVal === 'X') defectCount++;
+    });
+
+    return {
+        linyeTotal: linyeRows.length,
+        measurementDefectCount: defectCount
+    };
+}
+window.getElectricalMeasurementStats = getElectricalMeasurementStats;
+
 function getElectrical61DefectLines(fd) {
     if (!fd) return [];
     const lines = [];
@@ -576,36 +680,17 @@ function getElectrical61DefectLines(fd) {
     (tr.topic_3_3 || []).forEach((r, idx) => {
         if (!r || typeof r !== 'object') return;
         const rowLabel = String(r[TOPIC_3_3_NAME_GUID] || '').trim() || `Linye #${idx + 1}`;
-        const xCols = [];
-        Object.keys(TOPIC_3_3_MEASURED_COLS).forEach(colGuid => {
-            if (isElectricalMarkedX(r[colGuid])) {
-                xCols.push(TOPIC_3_3_MEASURED_COLS[colGuid]);
-            }
-        });
-        const resVal = String(r[TOPIC_3_3_RES_GUID] || '').trim();
-        if (xCols.length > 0) {
-            lines.push(`• [6.1 Linye - ${rowLabel}]: ${xCols.join(', ')} ölçüm değeri uygun değildir / açma yapmamıştır (X). **`);
-        } else if (resVal === 'Uygun Değil' || resVal === 'X') {
+        const ev = evaluateLinyeRowStatus(r, panelIk3);
+        if (ev.isManualOverride) return;
+
+        if (ev.xCols.length > 0) {
+            lines.push(`• [6.1 Linye - ${rowLabel}]: ${ev.xCols.join(', ')} ölçüm değeri uygun değildir / açma yapmamıştır (X). **`);
+        } else if (ev.isBad && ev.violations.length === 0) {
             lines.push(`• [6.1 Linye - ${rowLabel}]: Linye koruma/ölçüm kontrolü uygun değildir (X). **`);
         }
 
-        // Otomatik kablo-şalter koordinasyon kontrolü (Ib <= In <= Iz ve Icu >= Ik3)
-        const nIn = parseElectricalNumber(r['bd17d9ca-3087-4406-9f16-867d10642df6']);
-        const nIcu = parseElectricalNumber(r['ee0ef618-52cb-4dd9-9361-15200dcee077']);
-        const nIb = parseElectricalNumber(r['16c7e5ea-b08e-4d33-b9f1-49c4ae6c1437']);
-        const nIz = parseElectricalNumber(r['d3bb692d-56ca-4b1b-b609-81198be785b0']);
-        const coordErrors = [];
-        if (Number.isFinite(nIn) && Number.isFinite(nIz) && nIn > nIz) {
-            coordErrors.push(`In (${nIn} A) > Iz (${nIz} A)`);
-        }
-        if (Number.isFinite(nIb) && Number.isFinite(nIn) && nIb > nIn) {
-            coordErrors.push(`Ib (${nIb} A) > In (${nIn} A)`);
-        }
-        if (Number.isFinite(panelIk3) && Number.isFinite(nIcu) && panelIk3 > nIcu) {
-            coordErrors.push(`Ik3 (${panelIk3} kA) > Icu (${nIcu} kA)`);
-        }
-        if (coordErrors.length > 0) {
-            lines.push(`• [6.1 Linye Koordinasyonu - ${rowLabel}]: Kablo-şalter koordinasyonu (Ib ≤ In ≤ Iz, Icu ≥ Ik3) sağlanmamaktadır: ${coordErrors.join(', ')} (TS HD 60364). **`);
+        if (ev.violations.length > 0) {
+            lines.push(`• [6.1 Linye Koordinasyonu - ${rowLabel}]: Kablo-şalter koordinasyonu (Ib ≤ In ≤ Iz, Icu ≥ Ik3) sağlanmamaktadır: ${ev.violations.join(', ')} (TS HD 60364). **`);
         }
     });
 
@@ -973,6 +1058,45 @@ function applyElectrical2201StandardFieldDefaults() {
 }
 window.applyElectrical2201StandardFieldDefaults = applyElectrical2201StandardFieldDefaults;
 
+function resetElectrical2201StandardFieldDefaults() {
+    const fd = AppState.currentFormData;
+    if (!fd || !fd.answers) return;
+    const keys = [
+        'q_26ee591d-05ba-4a47-857d-e40120d312ee',
+        'q_ac5e5f99-6517-4c09-b8c3-2c38a8f0f1e8',
+        'q_03facbae-a3ef-4403-88db-2c86da421539',
+        'q_f30211b6-9dcd-4c8d-9fad-5f45c6bb436a',
+        'q_18337b76-c549-4c86-9149-0f7d093efc27',
+        'q_4f035efc-81b9-4568-9ee9-8a3c0daa0bd6',
+        'q_06cdc2dc-0830-49c4-9b36-a6d26c7344cc',
+        'q_04faae5e-066a-4da0-a3a3-f8376a0f7a71',
+        'q_a1206df8-1147-4f44-8b29-b23005235b6b',
+        'q_480aca54-3a02-45d6-88e5-cbaa2353cfc6',
+        'q_4cb81e03-b7c1-4f66-b728-a98fc76cd0ef',
+        'q_b5b1fe8c-0b83-4727-8d53-3064990806ce',
+        'q_ac00a719-779a-4eed-a17c-153d5d1c2342',
+        'q_97839257-ba72-480f-8e3f-b044a1b0a8f1',
+        'q_dc17ec9f-90bc-442a-a61b-729215d36fa0'
+    ];
+    const backup = {};
+    keys.forEach(k => { backup[k] = fd.answers[k]; fd.answers[k] = ''; });
+    fd._standard21Applied = false;
+    triggerAutoSave();
+    paintInspectionEditorUI();
+    showToast('Standart alanlar sıfırlandı', 'info', {
+        actionLabel: 'Geri al',
+        duration: 5000,
+        onAction: () => {
+            keys.forEach(k => { fd.answers[k] = backup[k]; });
+            fd._standard21Applied = true;
+            triggerAutoSave();
+            paintInspectionEditorUI();
+            showToast('Standart alanlar geri yüklendi');
+        }
+    });
+}
+window.resetElectrical2201StandardFieldDefaults = resetElectrical2201StandardFieldDefaults;
+
 function toggleElectrical21AdvancedDrawer() {
     AppState.showElectrical21Advanced = !AppState.showElectrical21Advanced;
     paintInspectionEditorUI();
@@ -1017,9 +1141,10 @@ function renderElectrical2201Editor() {
 
 
 
+    AppState.showAllAreas = false;
     if (AppState.activeAreaIndex === undefined || AppState.activeAreaIndex === 1) AppState.activeAreaIndex = 0;
 
-    const activeIdx = AppState.showAllAreas ? -1 : AppState.activeAreaIndex;
+    const activeIdx = AppState.activeAreaIndex;
 
     // Gözle kontrol uygunsuzluk sayısı
     let visualDefectCount = 0;
@@ -1030,55 +1155,52 @@ function renderElectrical2201Editor() {
         });
     });
 
-    const linyeCount = (fd.tableRows?.topic_3_3 || []).filter(r => r && Object.values(r).some(v => String(v || '').trim())).length;
+    const measStats = getElectricalMeasurementStats(fd);
+    const linyeCount = Math.max(measStats.linyeTotal, 1);
+    const measDefectCount = measStats.measurementDefectCount;
     const photoCount = (fd.photos || []).length;
 
-    // 5 Net, Kompakt Adım + Tümü
+    // 5 Net, Kompakt Adım (390px'te kesilmeyecek flex-auto düzen)
     const steps = [
         { short: 'Genel', id: 0 },
-        { short: visualDefectCount > 0 ? `Gözle (${visualDefectCount})` : 'Gözle', id: 2, hasDefect: visualDefectCount > 0 },
-        { short: linyeCount > 0 ? `Ölçüm (${linyeCount})` : 'Ölçüm', id: 3 },
-        { short: `Foto (${photoCount})`, id: 4 },
+        { short: 'Gözle', id: 2, defectCount: visualDefectCount },
+        { short: measDefectCount > 0 ? 'Ölçüm' : `Ölçüm (${linyeCount})`, id: 3, defectCount: measDefectCount },
+        { short: photoCount > 0 ? `Foto (${photoCount})` : 'Foto', id: 4 },
         { short: 'Sonuç', id: 5, isBad: fd.overallResult === 'UYGUN DEĞİL' }
     ];
 
     const tabsHtml = `
-        <div class="sticky top-0 z-20 bg-white/95 backdrop-blur-sm p-1 rounded-xl border border-slate-200 flex items-center gap-1">
-            <div class="grid grid-cols-5 gap-1 flex-1 min-w-0">
-                ${steps.map(s => {
-                    const isActive = activeIdx === s.id;
-                    const alertStyle = (s.hasDefect || s.isBad) && !isActive ? 'text-rose-700 bg-rose-50/80 hover:bg-rose-100/70' : '';
-                    return `
-                        <button type="button" onclick="AppState.showAllAreas = false; AppState.activeAreaIndex = ${s.id}; paintInspectionEditorUI(); document.getElementById('pageContent')?.scrollTo({top: 0, behavior: 'smooth'});"
-                            class="h-8 px-1 rounded-lg text-[11px] font-semibold text-center truncate transition flex items-center justify-center ${
-                                isActive
-                                    ? 'bg-slate-900 text-white'
-                                    : (alertStyle || 'text-slate-600 hover:bg-slate-100')
-                            }">
-                            <span class="truncate">${s.short}</span>
-                        </button>
-                    `;
-                }).join('')}
-            </div>
-            <button type="button" onclick="AppState.showAllAreas = ${activeIdx === -1 ? 'false' : 'true'}; paintInspectionEditorUI();"
-                title="${activeIdx === -1 ? 'Adım Görünümü' : 'Tüm Bölümler (1-11)'}"
-                class="h-8 w-8 shrink-0 rounded-lg border flex items-center justify-center text-[11px] transition ${activeIdx === -1 ? 'bg-slate-900 text-white border-slate-900' : 'bg-slate-50 hover:bg-slate-100 text-slate-500 border-slate-200'}">
-                <i class="fa-solid fa-layer-group"></i>
-            </button>
+        <div id="editorStepTabsBar" class="sticky top-0 z-20 bg-white/95 backdrop-blur-sm p-1 rounded-xl border border-slate-200 flex items-center gap-1">
+            ${steps.map(s => {
+                const isActive = activeIdx === s.id;
+                const badgeHtml = s.defectCount > 0
+                    ? `<span class="ml-1 px-1 py-0.5 rounded-full text-[9px] font-bold leading-none shrink-0 ${isActive ? 'bg-rose-500 text-white' : 'bg-rose-600 text-white'}">${s.defectCount}✕</span>`
+                    : (s.isBad ? `<span class="ml-1 w-1.5 h-1.5 rounded-full shrink-0 ${isActive ? 'bg-rose-400' : 'bg-rose-600'}" aria-label="Uygun Değil"></span>` : '');
+                return `
+                    <button type="button" onclick="AppState.showAllAreas = false; AppState.activeAreaIndex = ${s.id}; paintInspectionEditorUI(); document.getElementById('pageContent')?.scrollTo({top: 0, behavior: 'smooth'});"
+                        class="h-8 px-1.5 flex-auto min-w-0 rounded-lg text-[11px] font-semibold text-center whitespace-nowrap transition flex items-center justify-center ${
+                            isActive
+                                ? 'bg-slate-900 text-white'
+                                : 'text-slate-700 hover:bg-slate-100'
+                        }">
+                        <span>${s.short}</span>${badgeHtml}
+                    </button>
+                `;
+            }).join('')}
         </div>
     `;
 
 
 
-    const showTab0 = (activeIdx === 0 || activeIdx === -1);
+    const showTab0 = (activeIdx === 0);
 
-    const showTab2 = (activeIdx === 2 || activeIdx === -1);
+    const showTab2 = (activeIdx === 2);
 
-    const showTab3 = (activeIdx === 3 || activeIdx === -1);
+    const showTab3 = (activeIdx === 3);
 
-    const showTab4 = (activeIdx === 4 || activeIdx === -1);
+    const showTab4 = (activeIdx === 4);
 
-    const showTab5 = (activeIdx === 5 || activeIdx === -1);
+    const showTab5 = (activeIdx === 5);
 
 
 
@@ -1098,9 +1220,11 @@ function renderElectrical2201Editor() {
 
     const evaluationHtml = showTab5 ? renderEvaluationAndFooterSection() : '';
 
+    const inlineFooterHtml = typeof renderElectricalInlineStepFooter === 'function' ? renderElectricalInlineStepFooter() : '';
+
     return `
 
-        <div class="space-y-5">
+        <div class="space-y-2.5">
 
             ${tabsHtml}
 
@@ -1119,6 +1243,8 @@ function renderElectrical2201Editor() {
 
             ${evaluationHtml}
 
+            ${inlineFooterHtml}
+
         </div>
 
     `;
@@ -1127,56 +1253,183 @@ function renderElectrical2201Editor() {
 
 
 
+function getConciseAreaHeading(area) {
+    const raw = String(area?.name || '').trim();
+    if (area?.index === 2) return 'GÖZLE KONTROL';
+    if (area?.index === 3) return 'FONKSİYON KONTROL VE ÖLÇÜMLER';
+    return raw.toUpperCase();
+}
+
+function getConciseTopicHeading(subNum, rawName) {
+    const clean = String(rawName || '').trim();
+    if (subNum === '5.3' && clean.length > 55) {
+        return {
+            title: 'DOLAYLI DOKUNMAYA KARŞI KORUMA',
+            subtitle: clean
+        };
+    }
+    if (subNum === '6.1' && clean.length > 55) {
+        return {
+            title: 'GERİLİM, DKD VE RCD KONTROLLERİ',
+            subtitle: clean
+        };
+    }
+    if (clean.length > 68) {
+        return {
+            title: clean.slice(0, 62).trim() + '…',
+            subtitle: clean
+        };
+    }
+    return { title: clean.toUpperCase(), subtitle: '' };
+}
+
+function getElectricalCompletionReport(insp, fd) {
+    const res = {
+        visualTotal: 0,
+        visualAnswered: 0,
+        visualUnanswered: 0,
+        visualDefects: 0,
+        emptyRequiredMeasurements: 0,
+        missingRequiredCount: 0
+    };
+    if (!fd) return res;
+    const tpl = AppState.electricalTemplate;
+    const areas = (tpl?.areas || []).filter(a => a.topics && a.topics.length > 0);
+    (areas[2]?.topics || []).forEach(t => {
+        if (t.index === 0) return;
+        (t.questions || []).forEach(q => {
+            res.visualTotal++;
+            const v = String(fd.answers?.[`q_${q.guid}`] || '').trim();
+            if (v) {
+                res.visualAnswered++;
+                if (v === 'Uygun Değil' || v === 'Kısmen Uygun') res.visualDefects++;
+            } else {
+                res.visualUnanswered++;
+            }
+        });
+    });
+    const reqMeasGuids = [ELEC_61_GUIDS.ZX, ELEC_61_GUIDS.ZLN, ELEC_61_GUIDS.V_FF, ELEC_61_GUIDS.V_LN, ELEC_61_GUIDS.V_NPE];
+    reqMeasGuids.forEach(g => {
+        if (!String(fd.answers?.[`q_${g}`] || '').trim()) res.emptyRequiredMeasurements++;
+    });
+    const ci = fd.companyInfo || {};
+    if (String(insp?.equipment_name || '').trim().length < 3) res.missingRequiredCount++;
+    if (!String(ci.reportNo || insp?.report_no || '').trim()) res.missingRequiredCount++;
+    if (!String(ci.serialCode || insp?.serial_no || '').trim()) res.missingRequiredCount++;
+    return res;
+}
+window.getElectricalCompletionReport = getElectricalCompletionReport;
+
+function renderElectricalInlineStepFooter() {
+    const insp = AppState.currentInspection;
+    const fd = AppState.currentFormData;
+    if (!insp || !fd) return '';
+    const order = [0, 2, 3, 4, 5];
+    const labels = { 0: 'Genel', 2: 'Gözle', 3: 'Ölçüm', 4: 'Foto', 5: 'Sonuç' };
+    const curId = order.includes(AppState.activeAreaIndex) ? AppState.activeAreaIndex : 0;
+    const pos = order.indexOf(curId);
+    const prevId = pos > 0 ? order[pos - 1] : null;
+    const nextId = pos < order.length - 1 ? order[pos + 1] : null;
+
+    if (prevId === null && nextId === null) return '';
+
+    return `
+        <div class="pt-1 pb-2 flex items-center justify-between gap-2">
+            ${prevId !== null ? `
+                <button type="button" onclick="AppState.showAllAreas=false; AppState.activeAreaIndex=${prevId}; paintInspectionEditorUI(); document.getElementById('pageContent')?.scrollTo({top:0,behavior:'smooth'});"
+                    class="h-9 px-3 rounded-lg bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 font-semibold text-xs flex items-center gap-1.5 shrink-0 transition active:scale-95">
+                    <i class="fa-solid fa-arrow-left text-[11px]"></i>
+                    <span>${labels[prevId]}</span>
+                </button>
+            ` : `<span></span>`}
+
+            ${nextId !== null ? `
+                <button type="button" onclick="AppState.showAllAreas=false; AppState.activeAreaIndex=${nextId}; paintInspectionEditorUI(); document.getElementById('pageContent')?.scrollTo({top:0,behavior:'smooth'});"
+                    class="h-9 px-3.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs flex items-center gap-1.5 shrink-0 transition active:scale-95">
+                    <span>Sonraki Bölüm: ${labels[nextId]}</span>
+                    <i class="fa-solid fa-arrow-right text-[11px]"></i>
+                </button>
+            ` : `<span></span>`}
+        </div>
+    `;
+}
+window.renderElectricalInlineStepFooter = renderElectricalInlineStepFooter;
+
 function renderElectrical2201AreaBlock(area, secNum) {
+
+    const areaHeading = getConciseAreaHeading(area);
+    const stdApplied = Boolean(AppState.currentFormData?._standard21Applied);
+    const comp = area.index === 2 ? getElectricalCompletionReport(AppState.currentInspection, AppState.currentFormData) : null;
+    const onlyDefects = Boolean(AppState.visualOnlyDefects);
 
     return `
 
         <div class="bg-white rounded-xl border border-slate-300 shadow-xs overflow-hidden">
 
-            <div class="px-3 py-2.5 bg-slate-200/80 border-b border-slate-300 text-slate-900 font-bold text-xs flex items-center justify-between gap-2 flex-wrap">
+            <div class="px-3 py-2 bg-slate-200/80 border-b border-slate-300 text-slate-900 flex items-center justify-between gap-2">
 
-                <div class="flex items-center gap-2 min-w-0 flex-1">
+                <div class="flex items-center gap-1.5 min-w-0 flex-1">
                     <span class="px-1.5 py-0.5 rounded bg-slate-900 text-white font-mono text-[10px] font-bold leading-none shrink-0">${secNum}</span>
-                    <span class="truncate">${area.name}</span>
+                    <span class="font-extrabold text-xs uppercase tracking-[0.02em] text-slate-900 truncate">${escapeHtml(areaHeading)}</span>
+                    ${comp && comp.visualTotal > 0 ? `<span class="text-[11px] font-semibold text-slate-600 shrink-0 tabular-nums">(${comp.visualAnswered}/${comp.visualTotal})</span>` : ''}
                 </div>
 
-                ${area.index === 0 ? `
+                ${area.index === 0 ? (stdApplied ? `
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <span class="h-7 px-2 rounded-md bg-slate-100 text-slate-700 border border-slate-300 text-[10px] font-semibold inline-flex items-center gap-1">
+                            <i class="fa-solid fa-check text-emerald-600 text-[10px]"></i>
+                            <span>Standart uygulandı</span>
+                        </span>
+                        <button type="button" onclick="resetElectrical2201StandardFieldDefaults()"
+                            class="text-[11px] font-semibold text-slate-700 hover:text-rose-700 underline px-1">
+                            Sıfırla
+                        </button>
+                    </div>
+                ` : `
                     <button type="button" onclick="applyElectrical2201StandardFieldDefaults()"
-                        class="h-7 px-2.5 active:scale-95 font-semibold rounded-lg text-[11px] shrink-0 flex items-center gap-1 border transition ${
-                            AppState.currentFormData?._standard21Applied
-                                ? 'bg-emerald-50 text-emerald-700 border-emerald-300'
-                                : 'bg-white hover:bg-slate-50 text-slate-800 border-slate-300'
-                        }"
+                        class="h-8 px-2.5 active:scale-95 font-semibold rounded-lg text-[11px] shrink-0 flex items-center gap-1 border bg-white hover:bg-slate-50 text-slate-800 border-slate-300 transition"
                         title="Boş kalan standart şebeke, frekans, proje ve kontrol nedeni alanlarını tek tıkla doldur">
-                        <i class="fa-solid ${AppState.currentFormData?._standard21Applied ? 'fa-check text-emerald-600' : 'fa-bolt text-slate-500'} text-[10px]"></i>
-                        <span>${AppState.currentFormData?._standard21Applied ? 'Standart Dolu' : 'Standart Doldur'}</span>
+                        <i class="fa-solid fa-bolt text-slate-600 text-[10px]"></i>
+                        <span>Standart Doldur</span>
                     </button>
-                ` : ''}
+                `) : ''}
 
-                ${area.index === 2 ? `<button onclick="markAllVisualChecksSuitable(false)" class="h-7 px-2.5 bg-white hover:bg-emerald-50 text-emerald-700 border border-emerald-300 font-semibold rounded-lg text-[11px] shrink-0 transition">Tümünü Uygun Yap</button>` : ''}
+                ${area.index === 2 ? `<button type="button" onclick="markAllVisualChecksSuitable(false)" class="h-8 px-2.5 bg-white hover:bg-emerald-50 text-emerald-700 border border-emerald-300 font-semibold rounded-lg text-[11px] shrink-0 transition">Tümünü Uygun Yap</button>` : ''}
 
             </div>
 
             ${area.index === 2 ? `
 
-                <div class="px-3 py-2 bg-white border-b border-slate-200 flex items-center justify-between gap-2 flex-wrap">
+                <div class="px-3 py-2 bg-white border-b border-slate-200 space-y-2">
 
-                    <div class="relative flex-1 min-w-[180px]">
+                    <div class="flex items-center gap-1.5">
+                        <div class="relative flex-1 min-w-[140px]">
 
-                        <i class="fa-solid fa-magnifying-glass absolute left-2.5 top-2.5 text-slate-400 text-[11px]"></i>
+                            <i class="fa-solid fa-magnifying-glass absolute left-2.5 top-2.5 text-slate-500 text-[11px]"></i>
 
-                        <input type="text" id="visualCheckSearchInput" value="${escapeHtml(AppState.visualSearchQuery || '')}"
+                            <input type="text" id="visualCheckSearchInput" value="${escapeHtml(AppState.visualSearchQuery || '')}"
 
-                            oninput="AppState.visualSearchQuery=this.value; filterVisualCheckQuestionsLive(this.value);"
+                                oninput="AppState.visualSearchQuery=this.value; filterVisualCheckQuestionsLive(this.value);"
 
-                            placeholder="Maddelerde ara..."
+                                placeholder="Maddelerde ara..."
 
-                            class="w-full h-8 bg-slate-50 border border-slate-300 rounded-lg pl-8 pr-3 text-xs focus:bg-white focus:border-slate-500 focus:outline-none">
+                                class="w-full h-9 bg-slate-50 border border-slate-300 rounded-lg pl-8 pr-3 text-xs text-slate-900 focus:bg-white focus:border-slate-500 focus:outline-none">
 
+                        </div>
+                        <button type="button"
+                            onclick="AppState.visualOnlyDefects = !AppState.visualOnlyDefects; paintInspectionEditorUI();"
+                            class="h-9 px-2.5 rounded-lg border text-[11px] font-semibold shrink-0 flex items-center gap-1 transition active:scale-95 ${
+                                onlyDefects
+                                    ? 'bg-rose-600 text-white border-rose-600'
+                                    : 'bg-white hover:bg-rose-50 text-slate-700 border-slate-300'
+                            }">
+                            <i class="fa-solid fa-filter text-[10px]"></i>
+                            <span>Kusurlar (${comp ? comp.visualDefects : 0})</span>
+                        </button>
                     </div>
 
-                    <div class="text-[10px] font-medium text-slate-500 px-0.5">
-                        <span class="text-emerald-700 font-semibold">✓</span> Uygun · <span class="text-rose-600 font-semibold">✕</span> Kusur · <span class="text-slate-700 font-semibold">N</span> Uyg.Yok · <span class="text-amber-600 font-semibold">G</span> Görülmedi
+                    <div class="text-[11px] font-medium text-slate-600 px-0.5">
+                        <span class="text-emerald-700 font-bold">✓</span> Uygun · <span class="text-rose-600 font-bold">✕</span> Kusur · <span class="text-slate-700 font-bold">N</span> Uyg.Yok · <span class="text-amber-700 font-bold">G</span> Görülmedi
                     </div>
 
                 </div>
@@ -1225,6 +1478,8 @@ function renderElectrical2201Topic(area, topic, secNum) {
     if (topic.topicType === 'Table' && topic.tableType === 'FirstColumn') {
 
         const letters = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
+        const onlyDefects = Boolean(AppState.visualOnlyDefects);
+        const photosArr = AppState.currentFormData?.photos || [];
 
         const rowsHtml = topic.questions.map((q, qIdx) => {
 
@@ -1240,11 +1495,15 @@ function renderElectrical2201Topic(area, topic, secNum) {
 
             const isDefect = (val === 'Uygun Değil' || val === 'Kısmen Uygun');
 
+            if (onlyDefects && !isDefect) return '';
+
             const selectedDefect = AppState.currentFormData.itemDefectSelections && AppState.currentFormData.itemDefectSelections[qKey]?.sentence;
 
             const safeQTitle = escapeForJs(q.question);
+            const itemCode = `${subNum}-${letters[qIdx] || (qIdx + 1)}`;
+            const linkedPhotoCount = photosArr.filter(p => p && (p.linkedQuestionKey === qKey || p.linkedItemCode === itemCode)).length;
 
-            // Birleşik 4'lü segmented kontrol [✓|✕|N|G]
+            // Kompakt 40x36px sağa yaslı 4'lü segmented kontrol [✓|✕|N|G]
             const quickBtns = [
                 { v: 'Uygun', lbl: '✓', title: 'Uygun', activeCls: 'bg-emerald-600 text-white' },
                 { v: 'Uygun Değil', lbl: '✕', title: 'Uygun Değil (Kusur Seç)', activeCls: 'bg-rose-600 text-white' },
@@ -1254,9 +1513,9 @@ function renderElectrical2201Topic(area, topic, secNum) {
                 const isSel = val === b.v;
                 return `
                     <button type="button" onclick="handleAnswerChange('${qKey}', '${b.v}', '${safeQTitle}')"
-                        title="${b.title}"
-                        class="w-8 h-8 text-[11px] font-bold flex items-center justify-center transition ${
-                            isSel ? b.activeCls : 'bg-white hover:bg-slate-50 text-slate-500'
+                        title="${b.title}" aria-label="${b.title}"
+                        class="w-10 h-9 text-[13px] font-bold flex items-center justify-center transition ${
+                            isSel ? b.activeCls : 'bg-white hover:bg-slate-50 text-slate-700'
                         }">
                         ${b.lbl}
                     </button>
@@ -1265,13 +1524,13 @@ function renderElectrical2201Topic(area, topic, secNum) {
 
             return `
 
-                <div class="border-b border-slate-200 last:border-b-0 ${isDefect ? 'bg-rose-50/45' : ''}">
+                <div data-visual-row="1" data-visual-defect="${isDefect ? '1' : '0'}" data-visual-q-title="${escapeHtml(q.question)}" data-visual-code="${escapeHtml(itemCode)}" class="border-b border-slate-200 last:border-b-0 ${isDefect ? 'bg-rose-50/45' : ''}">
 
-                    <div class="px-2.5 py-2 flex items-center justify-between gap-2 text-xs">
+                    <div class="px-3 py-2 flex items-center justify-between gap-2.5 text-xs">
 
-                        <div class="min-w-0 flex-1 text-slate-800 leading-snug">
+                        <div class="min-w-0 flex-1 text-slate-900 leading-snug">
 
-                            <span class="font-bold text-slate-500 mr-1">${letters[qIdx] || (qIdx + 1)}.</span>${q.question}
+                            <span class="font-bold text-slate-600 mr-1">${letters[qIdx] || (qIdx + 1)}.</span>${q.question}
 
                         </div>
 
@@ -1283,17 +1542,21 @@ function renderElectrical2201Topic(area, topic, secNum) {
 
                     ${isDefect ? `
 
-                        <div class="mx-2.5 mb-2 px-2.5 py-1.5 rounded-lg bg-rose-50/90 border border-rose-200 text-rose-900 text-xs flex items-center justify-between gap-2">
+                        <div class="mx-3 mb-2.5 p-2 rounded-lg bg-rose-50/90 border border-rose-200 text-rose-900 text-xs space-y-1.5">
 
-                            <span class="font-medium text-rose-900 text-[11px] leading-snug min-w-0 flex-1">${selectedDefect || 'Uygunsuzluk cümlesi seçilmedi'}</span>
+                            <div class="font-medium text-rose-900 text-[11px] leading-snug">${selectedDefect || 'Uygunsuzluk cümlesi seçilmedi'}</div>
 
-                            <button type="button" onclick="openItemDefectPickerModal('${qKey}', '${safeQTitle}', 'answer')"
-
-                                class="h-6 px-2 bg-white hover:bg-rose-100 text-rose-700 border border-rose-300 rounded-md font-semibold text-[10px] shrink-0 transition">
-
-                                ${selectedDefect ? 'Değiştir' : 'Seç'}
-
-                            </button>
+                            <div class="flex items-center justify-end gap-1.5 flex-wrap">
+                                <button type="button" onclick="openDefectPhotoAttachPicker('${qKey}', '${escapeForJs(itemCode)}', '${safeQTitle}')"
+                                    class="h-8 px-2.5 bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 rounded-md font-semibold text-[11px] inline-flex items-center gap-1 transition">
+                                    <i class="fa-solid fa-camera text-slate-600 text-[10px]"></i>
+                                    <span>${linkedPhotoCount > 0 ? `Fotoğraf (${linkedPhotoCount})` : 'Fotoğraf ekle'}</span>
+                                </button>
+                                <button type="button" onclick="openItemDefectPickerModal('${qKey}', '${safeQTitle}', 'answer')"
+                                    class="h-8 px-2.5 bg-white hover:bg-rose-100 text-rose-700 border border-rose-300 rounded-md font-semibold text-[11px] shrink-0 transition">
+                                    ${selectedDefect ? 'Değiştir' : 'Seç'}
+                                </button>
+                            </div>
 
                         </div>
 
@@ -1305,14 +1568,21 @@ function renderElectrical2201Topic(area, topic, secNum) {
 
         }).join('');
 
+        if (onlyDefects && !rowsHtml.trim()) return '';
+
+        const topicHead = getConciseTopicHeading(subNum, topic.name);
+
         return `
 
             <div class="bg-white border-y border-slate-300/90 first:border-t-0 last:border-b-0">
 
-                <div class="px-3 py-2 bg-slate-100 border-b border-slate-300/80 font-bold text-[11px] text-slate-800 uppercase tracking-wide flex items-center gap-1.5">
+                <div class="px-3 py-2 bg-slate-100 border-b border-slate-300/80 flex items-start gap-2">
 
-                    <span class="px-1.5 py-0.5 rounded bg-white border border-slate-300 text-slate-800 font-mono text-[10px] font-bold leading-none shrink-0">${subNum}</span>
-                    <span class="leading-snug">${topic.name}</span>
+                    <span class="px-1.5 py-0.5 mt-0.5 rounded bg-white border border-slate-300 text-slate-800 font-mono text-[10px] font-bold leading-none shrink-0">${subNum}</span>
+                    <div class="min-w-0 flex-1">
+                        <div class="font-bold text-xs text-slate-900 uppercase tracking-wide leading-snug">${escapeHtml(topicHead.title)}</div>
+                        ${topicHead.subtitle ? `<div class="text-[10px] text-slate-600 leading-snug mt-0.5">${escapeHtml(topicHead.subtitle)}</div>` : ''}
+                    </div>
 
                 </div>
 
@@ -1366,11 +1636,15 @@ function renderElectrical2201Topic(area, topic, secNum) {
         : topic.name;
 
     if (isFlatListTopic) {
+        const flatHead = getConciseTopicHeading(subNum, topicHeaderTitle);
         return `
             <div class="bg-white border-y border-slate-300/90 first:border-t-0 last:border-b-0">
-                <div class="px-3 py-2 bg-slate-100 border-b border-slate-300/80 font-bold text-[11px] text-slate-800 uppercase tracking-wide flex items-center gap-1.5">
-                    <span class="px-1.5 py-0.5 rounded bg-white border border-slate-300 text-slate-800 font-mono text-[10px] font-bold leading-none shrink-0">${subNum}</span>
-                    <span class="leading-snug">${topicHeaderTitle}</span>
+                <div class="px-3 py-2 bg-slate-100 border-b border-slate-300/80 flex items-start gap-2">
+                    <span class="px-1.5 py-0.5 mt-0.5 rounded bg-white border border-slate-300 text-slate-800 font-mono text-[10px] font-bold leading-none shrink-0">${subNum}</span>
+                    <div class="min-w-0 flex-1">
+                        <div class="font-bold text-xs text-slate-900 uppercase tracking-wide leading-snug">${escapeHtml(flatHead.title)}</div>
+                        ${flatHead.subtitle ? `<div class="text-[10px] text-slate-600 leading-snug mt-0.5">${escapeHtml(flatHead.subtitle)}</div>` : ''}
+                    </div>
                 </div>
                 <div class="divide-y divide-slate-200">
                     ${questionsHtml}
@@ -1488,9 +1762,19 @@ function renderElectrical2201QuestionInput(q, areaIdx, topicIdx, isFlatRow = fal
     if (q.type === 'MultipleChoice' && Array.isArray(q.options) && q.options.length > 0) {
 
         const is22ProtectionItem = (areaIdx === 0 && topicIdx === 1 && q.options.includes('Uygunsuz'));
-        const is22Defect = (areaIdx === 0 && topicIdx === 1 && val === 'Uygunsuz');
-        const isRedWhenYok = (q.guid === ELEC_21_GUIDS.HAS_PROJECT || q.guid === ELEC_21_GUIDS.HAS_SINGLE_LINE);
-        const isDangerSelected = is22Defect || (isRedWhenYok && String(val || '').toLowerCase() === 'yok');
+        // Kutupluluğu olan sorular: iyi cevap yeşil (#059669), kusur cevabı kırmızı (#DC2626), nötr seçimler koyu slate (#0F172A)
+        const ELEC_POLARITY_MAP = {
+            [ELEC_21_GUIDS.HAS_PROJECT]: { good: ['var'], bad: ['yok'] },
+            [ELEC_21_GUIDS.HAS_SINGLE_LINE]: { good: ['var'], bad: ['yok'] },
+            'b5b1fe8c-0b83-4727-8d53-3064990806ce': { good: ['yok'], bad: ['var'] }, // Kapsamlı değişiklik (>%20)
+            'ddb49ead-c7b4-42b9-b449-0cc456ce6fbc': { good: ['evet'], bad: ['hayır'] }, // DKD kullanılmış mı?
+            'ac00a719-779a-4eed-a17c-153d5d1c2342': { good: ['var'], bad: ['yok'] } // Önceki periyodik kontrol etiketi
+        };
+        const polarity = is22ProtectionItem
+            ? { good: ['var', 'uygun'], bad: ['uygunsuz', 'uygun değil'] }
+            : (ELEC_POLARITY_MAP[q.guid] || null);
+        const valLower = String(val || '').trim().toLowerCase();
+        const isDangerSelected = Boolean(polarity && polarity.bad.includes(valLower));
         const wrapCls = isFlatRow
             ? `px-3 py-2.5 ${isDangerSelected ? 'bg-rose-50/45' : ''}`
             : `p-2.5 rounded-lg border ${isDangerSelected ? 'border-rose-300 bg-rose-50/45' : 'border-slate-200 bg-white'}`;
@@ -1506,7 +1790,7 @@ function renderElectrical2201QuestionInput(q, areaIdx, topicIdx, isFlatRow = fal
                             const isSel = String(val || '').toLowerCase() === opt.toLowerCase();
                             return `
                                 <button type="button" onclick="handleAnswerChange('${qKey}', '${escapeForJs(opt)}', '${safeQTitle}')"
-                                    class="h-7 rounded-md border text-[11px] font-semibold text-center whitespace-nowrap transition active:scale-95 ${
+                                    class="h-8 rounded-md border text-[11px] font-semibold text-center whitespace-nowrap transition active:scale-95 ${
                                         isSel ? 'bg-slate-900 text-white border-slate-900' : 'bg-white hover:bg-slate-50 text-slate-700 border-slate-300'
                                     }">${escapeHtml(opt)}</button>
                             `;
@@ -1527,7 +1811,7 @@ function renderElectrical2201QuestionInput(q, areaIdx, topicIdx, isFlatRow = fal
                             const isSel = String(val || '').toLowerCase() === opt.toLowerCase();
                             return `
                                 <button type="button" onclick="handleAnswerChange('${qKey}', '${escapeForJs(opt)}', '${safeQTitle}')"
-                                    class="h-7 px-2.5 rounded-md border text-[11px] font-semibold whitespace-nowrap transition active:scale-95 ${
+                                    class="h-8 px-2.5 rounded-md border text-[11px] font-semibold whitespace-nowrap transition active:scale-95 ${
                                         isSel ? 'bg-slate-900 text-white border-slate-900' : 'bg-white hover:bg-slate-50 text-slate-700 border-slate-300'
                                     }">${escapeHtml(opt)}</button>
                             `;
@@ -1542,20 +1826,19 @@ function renderElectrical2201QuestionInput(q, areaIdx, topicIdx, isFlatRow = fal
         // İkili (Var/Yok, Evet/Hayır) veya 2.2 3'lü sorular -> Tek satırda kompakt inline segmented!
         if (pillOptions.length === 2 || is22ProtectionItem) {
             const pillsHtml = pillOptions.map(opt => {
-                const isSel = (String(val || '').toLowerCase() === String(opt || '').toLowerCase())
+                const optLower = String(opt || '').trim().toLowerCase();
+                const isSel = (valLower === optLower)
                     || (is22ProtectionItem && opt === 'Var' && val === 'Uygun');
-                const isOptRed = (opt === 'Uygunsuz' || opt === 'Uygun Değil')
-                    || (isRedWhenYok && String(opt || '').toLowerCase() === 'yok');
-                const activeCls = isOptRed
-                    ? 'bg-rose-600 text-white'
-                    : (opt === 'Var' || opt === 'Evet' || opt === 'Periyodik Kontrol')
-                        ? 'bg-emerald-600 text-white'
-                        : 'bg-slate-900 text-white';
+                let activeCls = 'bg-slate-900 text-white';
+                if (polarity) {
+                    if (polarity.bad.includes(optLower)) activeCls = 'bg-rose-600 text-white';
+                    else if (polarity.good.includes(optLower)) activeCls = 'bg-emerald-600 text-white';
+                }
                 const shortOpt = opt === 'Periyodik Kontrol' ? 'Periyodik' : (opt === 'İlk Kontrol' ? 'İlk' : opt);
                 return `
                     <button type="button" onclick="handleAnswerChange('${qKey}', '${escapeForJs(opt)}', '${safeQTitle}')"
-                        class="h-7 px-2.5 text-[11px] font-semibold whitespace-nowrap transition ${
-                            isSel ? activeCls : 'bg-white hover:bg-slate-50 text-slate-600'
+                        class="h-8 px-2.5 text-[11px] font-semibold whitespace-nowrap transition ${
+                            isSel ? activeCls : 'bg-white hover:bg-slate-50 text-slate-700'
                         }">
                         ${escapeHtml(shortOpt)}
                     </button>
@@ -1577,7 +1860,7 @@ function renderElectrical2201QuestionInput(q, areaIdx, topicIdx, isFlatRow = fal
                 const isSel = (String(val || '').toLowerCase() === String(opt || '').toLowerCase());
                 return `
                     <button type="button" onclick="handleAnswerChange('${qKey}', '${escapeForJs(opt)}', '${safeQTitle}')"
-                        class="h-7 px-2.5 rounded-md border text-[11px] font-semibold text-center whitespace-nowrap transition active:scale-95 ${
+                        class="h-8 px-2.5 rounded-md border text-[11px] font-semibold text-center whitespace-nowrap transition active:scale-95 ${
                             isSel ? 'bg-slate-900 text-white border-slate-900' : 'bg-white hover:bg-slate-50 text-slate-700 border-slate-300'
                         }">
                         ${escapeHtml(opt)}
@@ -1621,19 +1904,27 @@ function renderElectrical2201QuestionInput(q, areaIdx, topicIdx, isFlatRow = fal
 
     }
 
-    // 2.1 Hızlı Seçenekli Metin Alanları (Kompakt, sarılan çipler, net kontrast)
+    // 2.1 Hızlı Seçenekli Metin Alanları (Chip + "Diğer..." deseni: aynı değer iki kez gösterilmez)
     const renderSelectableTextCard = (chips, opts = {}) => {
         let chipsList = Array.isArray(chips) ? chips : [];
         if (opts.twoTier && Array.isArray(opts.topRow) && Array.isArray(opts.bottomRow)) {
             chipsList = [...opts.topRow, ...opts.bottomRow];
         }
-        const chipsBlockHtml = chipsList.length > 0 ? `
+        const isDisabled = Boolean(opts.disabled);
+        const valTrim = String(val || '').trim();
+        const valInChips = chipsList.some(c => String(c).trim().toLowerCase() === valTrim.toLowerCase());
+        const isCustomOpen = Boolean(AppState.customInputOpen && AppState.customInputOpen[qKey]);
+        const showCustomInput = isDisabled || chipsList.length === 0 || isCustomOpen || (Boolean(valTrim) && !valInChips);
+        const isNumericDisplay = !valTrim || (/^[0-9.,/\s]+$/.test(valTrim) && /[0-9]/.test(valTrim));
+        const showUnit = Boolean(opts.unit) && isNumericDisplay && !isDisabled;
+
+        const chipsBlockHtml = chipsList.length > 0 && !isDisabled ? `
             <div class="flex flex-wrap items-center gap-1">
                 ${chipsList.map(opt => {
-                    const isSel = String(val || '').trim().toLowerCase() === String(opt).trim().toLowerCase();
+                    const isSel = !isCustomOpen && valTrim.toLowerCase() === String(opt).trim().toLowerCase();
                     return `
-                        <button type="button" onclick="handleAnswerChange('${qKey}', '${escapeForJs(opt)}', '${safeQTitle}')"
-                            class="h-6 px-2 rounded-md border text-[11px] font-semibold whitespace-nowrap transition active:scale-95 ${
+                        <button type="button" onclick="if(AppState.customInputOpen) delete AppState.customInputOpen['${qKey}']; handleAnswerChange('${qKey}', '${escapeForJs(opt)}', '${safeQTitle}')"
+                            class="h-8 px-2.5 rounded-md border text-[11px] font-semibold whitespace-nowrap transition active:scale-95 ${
                                 isSel
                                     ? 'bg-slate-900 text-white border-slate-900'
                                     : 'bg-slate-100/80 hover:bg-slate-200/70 text-slate-700 border-slate-300/80'
@@ -1642,27 +1933,94 @@ function renderElectrical2201QuestionInput(q, areaIdx, topicIdx, isFlatRow = fal
                         </button>
                     `;
                 }).join('')}
+                <button type="button"
+                    onclick="if(!AppState.customInputOpen) AppState.customInputOpen={}; AppState.customInputOpen['${qKey}']=${showCustomInput && isCustomOpen ? 'false' : 'true'}; paintInspectionEditorUI(); setTimeout(()=>{ document.querySelector('[data-qkey=&quot;${qKey}&quot;]')?.focus(); }, 40);"
+                    class="h-8 px-2.5 rounded-md border text-[11px] font-semibold whitespace-nowrap transition active:scale-95 ${
+                        (isCustomOpen || (Boolean(valTrim) && !valInChips))
+                            ? 'bg-slate-900 text-white border-slate-900'
+                            : 'bg-white hover:bg-slate-100 text-slate-700 border-dashed border-slate-400'
+                    }">
+                    Diğer…
+                </button>
             </div>
         ` : '';
 
-        const unitTagHtml = opts.unit
-            ? `<span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] font-mono font-semibold text-slate-400 pointer-events-none select-none">${escapeHtml(opts.unit)}</span>`
+        const unitTagHtml = showUnit
+            ? `<span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] font-semibold text-slate-600 pointer-events-none select-none">${escapeHtml(opts.unit)}</span>`
             : '';
 
         return `
-            <div class="${isFlatRow ? 'px-3 py-2.5' : 'p-2.5 rounded-lg border border-slate-200 bg-white'} space-y-1.5">
-                <label class="block text-[11px] font-semibold text-slate-800 leading-snug">${cleanTitle}</label>
-                ${chipsBlockHtml}
-                <div class="relative">
-                    <input type="text" data-qkey="${qKey}" value="${String(val || '').replace(/"/g, '&quot;')}"
-                        oninput="handleAnswerInput('${qKey}', this.value)"
-                        placeholder="${escapeHtml(opts.placeholder || 'Seçin veya yazın...')}"
-                        class="w-full h-8 border border-slate-300 bg-slate-50/70 focus:bg-white rounded-lg px-2.5 ${opts.unit ? 'pr-14 font-mono tabular-nums' : ''} text-xs font-semibold text-slate-900 focus:border-slate-500 focus:outline-none">
-                    ${unitTagHtml}
+            <div class="${isFlatRow ? 'px-3 py-2.5' : 'p-2.5 rounded-lg border border-slate-200 bg-white'} ${isDisabled ? 'bg-slate-50/80' : ''} space-y-1.5">
+                <div class="flex items-center justify-between gap-2">
+                    <label class="block text-[11px] font-semibold ${isDisabled ? 'text-slate-600' : 'text-slate-800'} leading-snug">${cleanTitle}</label>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        ${opts.memoryBadge ? `<span class="px-1.5 py-0.5 rounded bg-sky-50 text-sky-800 border border-sky-200 text-[9px] font-semibold">İş Emri Hafızası</span>` : ''}
+                        ${opts.disabledHint ? `<span class="text-[10px] font-semibold text-slate-600">${escapeHtml(opts.disabledHint)}</span>` : ''}
+                    </div>
                 </div>
+                ${chipsBlockHtml}
+                ${showCustomInput ? `
+                    <div class="relative">
+                        <input type="text" data-qkey="${qKey}" value="${String(val || '').replace(/"/g, '&quot;')}"
+                            ${isDisabled ? 'disabled' : ''}
+                            oninput="handleAnswerInput('${qKey}', this.value)"
+                            placeholder="${escapeHtml(opts.placeholder || 'Değer yazın...')}"
+                            class="w-full h-8 border rounded-lg px-2.5 ${showUnit ? 'pr-12' : ''} text-xs font-semibold focus:outline-none ${
+                                isDisabled
+                                    ? 'border-slate-200 bg-slate-100 text-slate-600 cursor-not-allowed'
+                                    : 'border-slate-300 bg-slate-50/70 focus:bg-white text-slate-900 focus:border-slate-500'
+                            }">
+                        ${unitTagHtml}
+                    </div>
+                ` : ''}
             </div>
         `;
     };
+
+    if (q.guid === ELEC_21_GUIDS.LAST_CONTROL_DATE) {
+        if (!AppState.lastControlDateMode) AppState.lastControlDateMode = {};
+        const rawDate = String(val || '').trim();
+        const looksYearOnly = /^\d{4}$/.test(rawDate);
+        if (AppState.lastControlDateMode[qKey] === undefined) {
+            AppState.lastControlDateMode[qKey] = looksYearOnly ? 'year' : 'date';
+        }
+        const mode = AppState.lastControlDateMode[qKey];
+        let isoVal = '';
+        if (/^\d{4}-\d{2}-\d{2}$/.test(rawDate)) {
+            isoVal = rawDate;
+        } else if (/^\d{2}\.\d{2}\.\d{4}$/.test(rawDate)) {
+            const parts = rawDate.split('.');
+            isoVal = `${parts[2]}-${parts[1]}-${parts[0]}`;
+        }
+        return `
+            <div class="${isFlatRow ? 'px-3 py-2.5' : 'p-2.5 rounded-lg border border-slate-200 bg-white'} space-y-1.5">
+                <div class="flex items-center justify-between gap-2">
+                    <label class="block text-[11px] font-semibold text-slate-800 leading-snug">${cleanTitle}</label>
+                    <button type="button"
+                        onclick="if(!AppState.lastControlDateMode) AppState.lastControlDateMode={}; AppState.lastControlDateMode['${qKey}']='${mode === 'year' ? 'date' : 'year'}'; paintInspectionEditorUI();"
+                        class="h-6 px-2 rounded-md border text-[10px] font-semibold transition ${
+                            mode === 'year'
+                                ? 'bg-slate-900 text-white border-slate-900'
+                                : 'bg-white hover:bg-slate-100 text-slate-700 border-slate-300'
+                        }">
+                        ${mode === 'year' ? 'Tam tarih seç' : 'Sadece yıl'}
+                    </button>
+                </div>
+                ${mode === 'year' ? `
+                    <input type="text" inputmode="numeric" maxlength="4" data-qkey="${qKey}"
+                        value="${escapeHtml(rawDate)}"
+                        oninput="handleAnswerInput('${qKey}', this.value)"
+                        placeholder="Örn: 2025"
+                        class="w-full h-8 border border-slate-300 bg-slate-50/70 focus:bg-white rounded-lg px-2.5 text-xs font-semibold text-slate-900 focus:border-slate-500 focus:outline-none">
+                ` : `
+                    <input type="date" data-qkey="${qKey}"
+                        value="${escapeHtml(isoVal)}"
+                        onchange="const v=this.value; const fmt=v && /^\\d{4}-\\d{2}-\\d{2}$/.test(v) ? v.split('-').reverse().join('.') : v; handleAnswerChange('${qKey}', fmt, '${safeQTitle}', true);"
+                        class="w-full h-8 border border-slate-300 bg-slate-50/70 focus:bg-white rounded-lg px-2.5 text-xs font-semibold text-slate-900 focus:border-slate-500 focus:outline-none">
+                `}
+            </div>
+        `;
+    }
 
     if (q.guid === ELEC_21_GUIDS.GRID_VOLTAGE) {
         return renderSelectableTextCard(['230/400', '400', '230', '400/690'], { placeholder: '230/400', unit: 'V' });
@@ -1689,41 +2047,136 @@ function renderElectrical2201QuestionInput(q, areaIdx, topicIdx, isFlatRow = fal
         return renderSelectableTextCard(['Toroid', '40', '63', '100', '125', '-'], { placeholder: 'Toroid veya 63', unit: 'A' });
     }
 
+    const isMainRcdAbsent = String(fd.answers?.[`q_${ELEC_21_GUIDS.MAIN_RCD_IN}`] || '').trim() === '-';
+
     if (q.guid === ELEC_21_GUIDS.MAIN_RCD_TRIP_MA) {
         const woId = AppState.currentInspection?.work_order_id || AppState.currentWorkOrder?.id;
         const woMem = WorkOrderRcdMemoryManager.get(woId);
         const mergedMa = [...new Set([...(woMem.historyCurrentMa || []), '30', '300', '500', '1000'])];
-        return renderSelectableTextCard(mergedMa, { placeholder: 'Açma akımı', unit: 'mA' });
+        if (isMainRcdAbsent && val !== '-') {
+            val = '-';
+            fd.answers[qKey] = '-';
+        }
+        return renderSelectableTextCard(mergedMa, {
+            placeholder: 'Açma akımı',
+            unit: 'mA',
+            disabled: isMainRcdAbsent,
+            disabledHint: isMainRcdAbsent ? 'Ana RCD yok' : '',
+            memoryBadge: !isMainRcdAbsent && Boolean(woMem.tripCurrentMa)
+        });
     }
 
     if (q.guid === ELEC_21_GUIDS.MAIN_RCD_TRIP_MS) {
         const woId = AppState.currentInspection?.work_order_id || AppState.currentWorkOrder?.id;
         const woMem = WorkOrderRcdMemoryManager.get(woId);
         const mergedMs = [...new Set([...(woMem.historyTimeMs || []), '25', '40', '150', '300'])];
-        return renderSelectableTextCard(mergedMs, { placeholder: 'Açma zamanı', unit: 'ms' });
+        if (isMainRcdAbsent && val !== '-') {
+            val = '-';
+            fd.answers[qKey] = '-';
+        }
+        return renderSelectableTextCard(mergedMs, {
+            placeholder: 'Açma zamanı',
+            unit: 'ms',
+            disabled: isMainRcdAbsent,
+            disabledHint: isMainRcdAbsent ? 'Ana RCD yok' : '',
+            memoryBadge: !isMainRcdAbsent && Boolean(woMem.tripTimeMs)
+        });
     }
 
     const isVFF = q.guid === ELEC_61_GUIDS.V_FF;
+    const isVLN = q.guid === ELEC_61_GUIDS.V_LN;
+    const isVNPE = q.guid === ELEC_61_GUIDS.V_NPE;
+    const isIk3 = q.guid === ELEC_61_GUIDS.IK3;
+    const isDkdKa = q.guid === ELEC_61_GUIDS.DKD_KA;
+    const dkdTipVal = String(fd.answers?.[`q_${ELEC_61_GUIDS.DKD_TIP}`] || '').trim();
+    const isDkdDisabled = isDkdKa && (dkdTipVal === 'Mevcut Değil' || dkdTipVal === '');
+    if (isDkdDisabled && val !== 'Yok') {
+        val = 'Yok';
+        fd.answers[qKey] = 'Yok';
+    }
+
+    if (isIk3 && !(AppState._unlockComputedIk3)) {
+        return `
+            <div class="${isFlatRow ? 'px-3 py-2.5' : 'p-2.5 rounded-lg border border-slate-200 bg-white'} flex flex-col justify-between">
+                <div class="flex items-center justify-between gap-1.5 mb-1">
+                    <label class="block text-[11px] font-semibold text-slate-800 leading-snug">${cleanTitle}</label>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-300 text-[10px] font-semibold inline-flex items-center gap-1">
+                            <span class="font-serif italic font-bold">ƒ</span>
+                            <span>otomatik</span>
+                        </span>
+                        <button type="button" onclick="AppState._unlockComputedIk3=true; paintInspectionEditorUI();"
+                            class="text-[10px] font-semibold text-slate-600 hover:text-slate-900 underline">
+                            Elle gir
+                        </button>
+                    </div>
+                </div>
+                <div class="w-full h-8 px-2.5 rounded-lg border border-dashed border-slate-300 bg-slate-100 text-slate-800 text-xs font-bold flex items-center justify-between">
+                    <span data-qkey="${qKey}">${escapeHtml(String(val || '-'))}</span>
+                    <span class="text-[10px] font-semibold text-slate-600">kA</span>
+                </div>
+            </div>
+        `;
+    }
+
     const is61XField = ELECTRICAL_61_X_DEFECTS.some(d => d.guid === q.guid);
-    const isMarkedX = is61XField && isElectricalMarkedX(val);
-    const xInputCls = isMarkedX ? 'border-rose-400 bg-rose-50/50 text-rose-700 font-bold' : 'border-slate-300 bg-slate-50/70 focus:bg-white font-semibold text-slate-900';
+    const isMarkedX = !isDkdDisabled && is61XField && isElectricalMarkedX(val);
+
+    // Aralık dışı ölçüm değerlendirmesi
+    let rangeWarning = '';
+    let rangeSeverity = '';
+    const numVal = parseElectricalNumber(val);
+    if (!isMarkedX && Number.isFinite(numVal)) {
+        if (isVFF && (numVal < 360 || numVal > 440)) {
+            rangeSeverity = 'error';
+            rangeWarning = 'Aralık dışı (normal: 360–440 V, önerilen: 393–397 V)';
+        } else if (isVFF && (numVal < 380 || numVal > 420)) {
+            rangeSeverity = 'warn';
+            rangeWarning = 'Önerilen aralık dışında (380–420 V)';
+        } else if (isVLN && (numVal < 207 || numVal > 253)) {
+            rangeSeverity = 'error';
+            rangeWarning = 'Aralık dışı (normal: 207–253 V)';
+        } else if (isVNPE && numVal > 1.5) {
+            rangeSeverity = 'error';
+            rangeWarning = 'Sınır değer aşıldı (N-PE ≤ 1,5 V olmalı)';
+        }
+    }
+
+    const xInputCls = isDkdDisabled
+        ? 'border-slate-200 bg-slate-100 text-slate-600 font-medium cursor-not-allowed'
+        : (isMarkedX || rangeSeverity === 'error')
+            ? 'border-rose-500 bg-rose-50/60 text-rose-800 font-bold'
+            : rangeSeverity === 'warn'
+                ? 'border-amber-500 bg-amber-50/60 text-amber-900 font-bold'
+                : 'border-slate-300 bg-slate-50/70 focus:bg-white font-semibold text-slate-900';
 
     return `
 
-        <div class="${isFlatRow ? 'px-3 py-2.5' : 'p-2.5 rounded-lg border border-slate-200 bg-white'} ${isMarkedX ? 'bg-rose-50/45' : ''} flex flex-col justify-between">
+        <div class="${isFlatRow ? 'px-3 py-2.5' : 'p-2.5 rounded-lg border border-slate-200 bg-white'} ${(isMarkedX || rangeSeverity === 'error') ? 'bg-rose-50/45' : ''} ${isDkdDisabled ? 'bg-slate-50/80' : ''} flex flex-col justify-between">
 
             <div class="flex items-center justify-between gap-1.5 mb-1">
-                <label class="block text-[11px] font-semibold text-slate-800 leading-snug">${cleanTitle}</label>
-                ${isVFF ? `<button type="button" onclick="randomizeElectrical61Voltage()" class="h-5 px-1.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300/80 text-[10px] font-mono font-semibold shrink-0 transition" title="393-397 V arası rastgele seç">393-397</button>` : ''}
+                <label class="block text-[11px] font-semibold ${isDkdDisabled ? 'text-slate-600' : 'text-slate-800'} leading-snug">${cleanTitle}</label>
+                ${isVFF ? `<button type="button" onclick="randomizeElectrical61Voltage()" class="h-5 px-1.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 text-[10px] font-semibold shrink-0 transition" title="393-397 V arası rastgele seç">393-397</button>` : ''}
+                ${isDkdDisabled ? `<span class="text-[10px] font-semibold text-slate-600 shrink-0">DKD yok</span>` : ''}
+                ${isIk3 ? `<button type="button" onclick="AppState._unlockComputedIk3=false; syncElectrical61AutoCalculations(AppState.currentFormData); paintInspectionEditorUI();" class="text-[10px] font-semibold text-slate-600 underline shrink-0">Otomatiğe dön</button>` : ''}
             </div>
 
             <input type="text" data-qkey="${qKey}" value="${String(val || '').replace(/"/g, '&quot;')}"
+                ${isDkdDisabled ? 'disabled' : ''}
 
                 oninput="handleAnswerInput('${qKey}', this.value)"
+                onblur="if(${isVFF || isVLN || isVNPE}) paintInspectionEditorUI();"
 
                 placeholder=""
 
                 class="w-full h-8 border ${xInputCls} rounded-lg px-2.5 text-xs focus:border-slate-500 focus:outline-none">
+
+            ${rangeWarning ? `
+                <div class="mt-1 text-[10px] font-semibold flex items-center gap-1 ${rangeSeverity === 'error' ? 'text-rose-700' : 'text-amber-700'}">
+                    <i class="fa-solid fa-triangle-exclamation text-[9px] shrink-0"></i>
+                    <span>${escapeHtml(rangeWarning)}</span>
+                </div>
+            ` : ''}
 
         </div>
 
@@ -1978,26 +2431,20 @@ function renderDynamicTableTopic(area, topic, subNum, tKey) {
     const getRowSummaryParts = (rowObj, rIdx) => {
         const lastQ = topic.questions[topic.questions.length - 1];
         const rawRes = (lastQ && lastQ.type === 'YesNo') ? String(rowObj[lastQ.guid] || '').trim() : '';
-        let coordFail = false;
 
         if (isSection64) {
             const name = String(rowObj['405e297d-cea7-45ec-9c1e-6e2116cfb541'] || '').trim() || `Linye #${rIdx + 1}`;
             const curve = String(rowObj['7f4bdff7-97bd-47dd-8151-7eacc32f5d8e'] || '').trim();
             const poles = String(rowObj['8c397b2d-a229-4bc9-b4ff-5fc78dd5a102'] || '').trim();
             const inA = String(rowObj['bd17d9ca-3087-4406-9f16-867d10642df6'] || '').trim();
-            const icu = String(rowObj['ee0ef618-52cb-4dd9-9361-15200dcee077'] || '').trim();
             const phase = String(rowObj['8e43f81a-34b3-4c8e-9baf-e4161f5ba11e'] || '').trim();
             const ib = String(rowObj['16c7e5ea-b08e-4d33-b9f1-49c4ae6c1437'] || '').trim();
             const iz = String(rowObj['d3bb692d-56ca-4b1b-b609-81198be785b0'] || '').trim();
 
-            const nIn = parseElectricalNumber(inA);
-            const nIcu = parseElectricalNumber(icu);
-            const nIb = parseElectricalNumber(ib);
-            const nIz = parseElectricalNumber(iz);
-            if ((Number.isFinite(nIn) && Number.isFinite(nIz) && nIn > nIz) ||
-                (Number.isFinite(nIb) && Number.isFinite(nIn) && nIb > nIn) ||
-                (Number.isFinite(panelIk3ForAccordion) && Number.isFinite(nIcu) && panelIk3ForAccordion > nIcu)) {
-                coordFail = true;
+            const ev = evaluateLinyeRowStatus(rowObj, panelIk3ForAccordion);
+            // Eski taslaklarda tutarsızlık varsa PDF ile eşit olması için override yoksa satır sonucunu senkronize et
+            if (ev.hasAutoFail && !ev.isManualOverride && rowObj[TOPIC_3_3_RES_GUID] !== 'Uygun Değil') {
+                rowObj[TOPIC_3_3_RES_GUID] = 'Uygun Değil';
             }
 
             const chips = [];
@@ -2005,14 +2452,20 @@ function renderDynamicTableTopic(area, topic, subNum, tKey) {
             if (inA) chips.push(`${inA}A`);
             if (phase) chips.push(`${phase}mm²`);
             if (ib || iz) chips.push(`${ib || '-'}/${iz || '-'}A`);
-            return { title: name, meta: chips.join(' · '), status: coordFail ? 'Uygun Değil' : rawRes, coordFail };
+            return {
+                title: name,
+                meta: chips.join(' · '),
+                status: ev.effectiveStatus,
+                coordFail: ev.hasAutoFail && !ev.isManualOverride,
+                evalInfo: ev
+            };
         }
         if (isSection65) {
             const name = String(rowObj['2f743a60-497c-41bc-84aa-a499220310a3'] || '').trim() || `Satır #${rIdx + 1}`;
             const sec = String(rowObj[topic.questions[1]?.guid] || '').trim();
             const cont = String(rowObj[topic.questions[2]?.guid] || '').trim();
             const meta = [sec ? `${sec}mm²` : '', cont ? `${cont}Ω` : ''].filter(Boolean).join(' · ');
-            return { title: name, meta, status: rawRes, coordFail: false };
+            return { title: name, meta, status: rawRes, coordFail: false, evalInfo: null };
         }
         if (isSection66) {
             const name = String(rowObj['d0096971-113c-4f4c-ac4e-31ba59227c0b'] || '').trim() || `Satır #${rIdx + 1}`;
@@ -2020,20 +2473,89 @@ function renderDynamicTableTopic(area, topic, subNum, tKey) {
             const l = String(rowObj[topic.questions[2]?.guid] || '').trim();
             const r = String(rowObj[topic.questions[3]?.guid] || '').trim();
             const meta = [(w && l) ? `${w}×${l}m` : '', r ? `${r}kΩ` : ''].filter(Boolean).join(' · ');
-            return { title: name, meta, status: rawRes, coordFail: false };
+            return { title: name, meta, status: rawRes, coordFail: false, evalInfo: null };
         }
         const firstVal = String(rowObj[topic.questions[0]?.guid] || '').trim() || `Satır #${rIdx + 1}`;
-        return { title: firstVal, meta: '', status: rawRes, coordFail: false };
+        return { title: firstVal, meta: '', status: rawRes, coordFail: false, evalInfo: null };
     };
+
+    const isMultiSelect = isSection64 && Boolean(AppState.linyeMultiSelectMode);
+    if (!AppState.selectedLinyeRows) AppState.selectedLinyeRows = [];
+    if (!AppState.expandedLinyeGroups) AppState.expandedLinyeGroups = {};
+
+    const summaries = rows.map((rowObj, rIdx) => getRowSummaryParts(rowObj, rIdx));
+
+    // Aynı özellikteki ardışık 3+ kapalı satırı grupla (çoklu seçim kapalıyken)
+    const groupMap = {};
+    const skipIndices = new Set();
+    if (isSection64 && !isMultiSelect) {
+        let i = 0;
+        while (i < rows.length) {
+            const s = summaries[i];
+            const isExp = (expandedIdx === i);
+            if (!isExp && s.title && s.meta) {
+                const sig = `${s.title}|||${s.meta}|||${s.status}`;
+                let j = i + 1;
+                while (j < rows.length && expandedIdx !== j) {
+                    const sj = summaries[j];
+                    if (`${sj.title}|||${sj.meta}|||${sj.status}` === sig) j++;
+                    else break;
+                }
+                const runLen = j - i;
+                const gKey = `${tKey}_g_${i}_${j - 1}`;
+                if (runLen >= 3 && !AppState.expandedLinyeGroups[gKey]) {
+                    groupMap[i] = { start: i, end: j - 1, count: runLen, summary: s, gKey };
+                    for (let k = i + 1; k < j; k++) skipIndices.add(k);
+                }
+                i = j;
+            } else {
+                i++;
+            }
+        }
+    }
 
     const cardsHtml = rows.map((rowObj, rIdx) => {
 
-        const summary = getRowSummaryParts(rowObj, rIdx);
-        const isExpanded = !isAccordionTable || (expandedIdx === rIdx);
+        if (skipIndices.has(rIdx)) return '';
 
-        const isStatusBad = summary.status === 'Uygun Değil' || summary.status === 'X' || summary.coordFail;
+        const grp = groupMap[rIdx];
+        if (grp) {
+            const s = grp.summary;
+            const gBad = s.status === 'Uygun Değil' || s.status === 'X';
+            const gOk = !gBad && (s.status === 'Uygun' || s.status === '✓');
+            const gBadge = gBad
+                ? `<span class="w-5 h-5 rounded-md bg-rose-100 text-rose-700 font-bold text-[10px] inline-flex items-center justify-center shrink-0">✕</span>`
+                : gOk
+                    ? `<span class="w-5 h-5 rounded-md bg-emerald-100 text-emerald-700 font-bold text-[10px] inline-flex items-center justify-center shrink-0">✓</span>`
+                    : `<span class="w-5 h-5 rounded-md bg-slate-100 text-slate-500 font-bold text-[10px] inline-flex items-center justify-center shrink-0">-</span>`;
+            return `
+                <div onclick="toggleLinyeGroupExpand('${grp.gKey}')"
+                    class="px-3 py-2.5 flex items-center gap-2 cursor-pointer hover:bg-slate-100/80 active:bg-slate-100 transition ${gBad ? 'bg-rose-50/40' : 'bg-slate-50/60'}">
+                    <span class="font-mono text-[11px] font-bold text-slate-700 shrink-0 tabular-nums">#${grp.start + 1}–#${grp.end + 1}</span>
+                    <div class="min-w-0 flex-1">
+                        <div class="flex items-baseline gap-1.5 min-w-0">
+                            <span class="font-bold text-xs text-slate-900 truncate">${escapeHtml(s.title)}</span>
+                            <span class="px-1.5 py-0.5 rounded bg-slate-900 text-white font-mono text-[10px] font-bold shrink-0">×${grp.count}</span>
+                            ${s.meta ? `<span class="font-mono text-[10px] text-slate-600 tabular-nums truncate">${escapeHtml(s.meta)}</span>` : ''}
+                        </div>
+                    </div>
+                    ${gBadge}
+                    <i class="fa-solid fa-angles-down text-[10px] text-slate-500 shrink-0 ml-0.5" title="Grubu aç"></i>
+                </div>
+            `;
+        }
+
+        const summary = summaries[rIdx];
+        const ev = summary.evalInfo;
+        const isExpanded = !isAccordionTable || (!isMultiSelect && expandedIdx === rIdx);
+
+        const isStatusBad = summary.status === 'Uygun Değil' || summary.status === 'X';
         const isStatusOk = !isStatusBad && (summary.status === 'Uygun' || summary.status === '✓');
         const isStatusNa = !isStatusBad && (summary.status === 'Uygulaması Yok' || summary.status === 'N');
+
+        const overridePillHtml = (ev && ev.isManualOverride)
+            ? `<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-300 text-[9px] font-bold shrink-0">Elle onaylandı</span>`
+            : '';
 
         const statusBadgeHtml = isStatusBad
             ? `<span class="w-5 h-5 rounded-md bg-rose-100 text-rose-700 font-bold text-[10px] inline-flex items-center justify-center shrink-0">✕</span>`
@@ -2045,42 +2567,51 @@ function renderDynamicTableTopic(area, topic, subNum, tKey) {
 
         // KAPALI KOMPAKT SATIR (~44px): Yüzlerce linye tek bakışta taranır, dokununca sadece bu açılır!
         if (isAccordionTable && !isExpanded) {
+            const isChecked = isMultiSelect && AppState.selectedLinyeRows.includes(rIdx);
             return `
-                <div onclick="toggleTopicTableRowExpand('${tKey}', ${rIdx})"
-                    class="px-3 py-2 flex items-center gap-2 cursor-pointer hover:bg-slate-50 active:bg-slate-100 transition ${isStatusBad ? 'bg-rose-50/40' : 'bg-white'}">
-                    <span class="font-mono text-[11px] font-semibold text-slate-400 w-6 shrink-0 tabular-nums">#${rIdx + 1}</span>
+                <div onclick="${isMultiSelect ? `toggleLinyeRowSelect(${rIdx})` : `toggleTopicTableRowExpand('${tKey}', ${rIdx})`}"
+                    class="px-3 py-2 flex items-center gap-2 cursor-pointer hover:bg-slate-50 active:bg-slate-100 transition ${isChecked ? 'bg-sky-50/70' : (isStatusBad ? 'bg-rose-50/40' : 'bg-white')}">
+                    ${isMultiSelect ? `
+                        <input type="checkbox" ${isChecked ? 'checked' : ''} onclick="event.stopPropagation(); toggleLinyeRowSelect(${rIdx});"
+                            class="w-4 h-4 rounded border-slate-400 accent-slate-900 shrink-0">
+                    ` : ''}
+                    <span class="font-mono text-[11px] font-semibold text-slate-500 w-7 shrink-0 tabular-nums">#${rIdx + 1}</span>
                     <div class="min-w-0 flex-1">
                         <div class="flex items-baseline gap-1.5 min-w-0">
                             <span class="font-semibold text-xs ${isStatusBad ? 'text-rose-900' : 'text-slate-900'} truncate">${escapeHtml(summary.title)}</span>
-                            ${summary.meta ? `<span class="font-mono text-[10px] text-slate-500 truncate">${escapeHtml(summary.meta)}</span>` : ''}
+                            ${summary.meta ? `<span class="font-mono text-[10px] text-slate-600 tabular-nums truncate">${escapeHtml(summary.meta)}</span>` : ''}
                         </div>
                     </div>
+                    ${overridePillHtml}
                     ${statusBadgeHtml}
-                    <i class="fa-solid fa-chevron-down text-[10px] text-slate-400 shrink-0 ml-0.5"></i>
+                    ${isMultiSelect ? '' : `<i class="fa-solid fa-chevron-down text-[10px] text-slate-500 shrink-0 ml-0.5"></i>`}
                 </div>
             `;
         }
 
         const linyeQuickPresetBar = isSection64 ? `
-            <div class="flex items-center gap-1 overflow-x-auto py-0.5 no-scrollbar">
-                ${QUICK_LINYE_PRESETS.map((pr, pIdx) => {
-                    const isPresetActive = (
-                        String(rowObj['7f4bdff7-97bd-47dd-8151-7eacc32f5d8e'] || '').trim() === pr.curve &&
-                        String(rowObj['8c397b2d-a229-4bc9-b4ff-5fc78dd5a102'] || '').trim() === pr.poles &&
-                        String(rowObj['bd17d9ca-3087-4406-9f16-867d10642df6'] || '').trim() === pr.inAmp &&
-                        String(rowObj['8e43f81a-34b3-4c8e-9baf-e4161f5ba11e'] || '').trim() === pr.phase
-                    );
-                    return `
-                        <button type="button" onclick="applyQuickLinyePreset(${rIdx}, ${pIdx})"
-                            class="h-6 px-2 rounded-md active:scale-95 font-mono font-semibold text-[10px] border shrink-0 transition ${
-                                isPresetActive
-                                    ? 'bg-slate-900 text-white border-slate-900'
-                                    : 'bg-white hover:bg-slate-100 text-slate-700 border-slate-200'
-                            }">
-                            ${pr.label}
-                        </button>
-                    `;
-                }).join('')}
+            <div class="relative">
+                <div class="flex items-center gap-1 overflow-x-auto py-0.5 pr-8 no-scrollbar">
+                    ${QUICK_LINYE_PRESETS.map((pr, pIdx) => {
+                        const isPresetActive = (
+                            String(rowObj['7f4bdff7-97bd-47dd-8151-7eacc32f5d8e'] || '').trim() === pr.curve &&
+                            String(rowObj['8c397b2d-a229-4bc9-b4ff-5fc78dd5a102'] || '').trim() === pr.poles &&
+                            String(rowObj['bd17d9ca-3087-4406-9f16-867d10642df6'] || '').trim() === pr.inAmp &&
+                            String(rowObj['8e43f81a-34b3-4c8e-9baf-e4161f5ba11e'] || '').trim() === pr.phase
+                        );
+                        return `
+                            <button type="button" onclick="applyQuickLinyePreset(${rIdx}, ${pIdx})"
+                                class="h-7 px-2.5 rounded-md active:scale-95 font-mono font-semibold text-[11px] border shrink-0 transition ${
+                                    isPresetActive
+                                        ? 'bg-slate-900 text-white border-slate-900'
+                                        : 'bg-white hover:bg-slate-100 text-slate-700 border-slate-300'
+                                }">
+                                ${pr.label}
+                            </button>
+                        `;
+                    }).join('')}
+                </div>
+                <div class="pointer-events-none absolute right-0 top-0 bottom-0 w-8 bg-gradient-to-l from-slate-50 to-transparent"></div>
             </div>
         ` : '';
 
@@ -2092,26 +2623,43 @@ function renderDynamicTableTopic(area, topic, subNum, tKey) {
 
             if (q.type === 'YesNo') {
 
+                const effectiveForBtns = isSection64 ? summary.status : cellVal;
                 const rowStatusBtns = [
                     { v: 'Uygun', match: ['Uygun', '✓'], lbl: '✓ Uygun', activeCls: 'bg-emerald-600 text-white' },
                     { v: 'Uygun Değil', match: ['Uygun Değil', 'X'], lbl: '✕ Uygun Değil', activeCls: 'bg-rose-600 text-white' },
                     { v: 'Uygulaması Yok', match: ['Uygulaması Yok', 'N'], lbl: 'N Uyg. Yok', activeCls: 'bg-slate-700 text-white' }
                 ].map(b => {
-                    const isSel = b.match.includes(cellVal);
+                    const isSel = b.match.includes(effectiveForBtns);
                     return `
                         <button type="button"
                             onclick="handleTopicTableCell('${tKey}', ${rIdx}, '${q.guid}', '${b.v}'); paintInspectionEditorUI();"
-                            class="flex-1 h-8 px-2 text-[11px] font-semibold text-center transition ${
-                                isSel ? b.activeCls : 'bg-white hover:bg-slate-50 text-slate-600'
+                            class="flex-1 h-9 px-2 text-[11px] font-semibold text-center transition ${
+                                isSel ? b.activeCls : 'bg-white hover:bg-slate-50 text-slate-700'
                             }">
                             ${b.lbl}
                         </button>
                     `;
                 }).join('');
 
+                const autoFailReasonHtml = (ev && (ev.violations.length > 0 || ev.xCols.length > 0)) ? `
+                    <div class="mb-1.5 px-2.5 py-1.5 rounded-lg border text-[11px] font-semibold flex items-start gap-1.5 ${
+                        ev.isManualOverride
+                            ? 'bg-amber-50 border-amber-300 text-amber-900'
+                            : 'bg-rose-50 border-rose-300 text-rose-900'
+                    }">
+                        <i class="fa-solid fa-triangle-exclamation mt-0.5 shrink-0 ${ev.isManualOverride ? 'text-amber-600' : 'text-rose-600'}"></i>
+                        <div class="min-w-0 flex-1 leading-snug">
+                            ${ev.violations.length > 0 ? `<span>Koordinasyon ihlali: ${escapeHtml(ev.violations.join(' · '))}</span>` : ''}
+                            ${ev.xCols.length > 0 ? `<span class="block">Uygunsuz (X): ${escapeHtml(ev.xCols.join(', '))}</span>` : ''}
+                            ${ev.isManualOverride ? `<span class="block text-[10px] font-medium text-amber-800 mt-0.5">Kullanıcı tarafından elle onaylandı.</span>` : ''}
+                        </div>
+                    </div>
+                ` : '';
+
                 return `
                     <div class="col-span-full pt-1">
-                        <div class="flex rounded-lg border border-slate-200 overflow-hidden divide-x divide-slate-200 bg-white">
+                        ${autoFailReasonHtml}
+                        <div class="flex rounded-lg border border-slate-300 overflow-hidden divide-x divide-slate-200 bg-white">
                             ${rowStatusBtns}
                         </div>
                     </div>
@@ -2120,24 +2668,24 @@ function renderDynamicTableTopic(area, topic, subNum, tKey) {
             }
 
             const spanClass = (qIdx === 0 || isSection65) ? 'col-span-full' : '';
-            const isXTableCell = (tKey === 'topic_3_3' || tKey === 'topic_3_4' || tKey === 'topic_3_5') && isElectricalMarkedX(cellVal);
+            const isXTableCell = (tKey === 'topic_3_3' || tKey === 'topic_3_4' || tKey === 'topic_3_5') && (isElectricalMarkedX(cellVal) || (ev && ev.badGuids.has(q.guid)));
             const cellCls = isLockedThermal
                 ? 'border-slate-200 bg-slate-100 text-slate-600 font-medium'
                 : isXTableCell
                     ? 'border-rose-400 bg-rose-50/60 text-rose-700 font-bold'
-                    : 'border-slate-200 bg-white font-medium text-slate-900';
+                    : 'border-slate-300 bg-white font-medium text-slate-900';
 
             return `
 
                 <div class="${spanClass}">
 
-                    <label class="block text-[10px] font-semibold text-slate-500 mb-0.5 leading-tight truncate">${labelText}</label>
+                    <label class="block text-[11px] font-semibold text-slate-600 mb-0.5 leading-tight truncate">${labelText}</label>
 
                     <input type="text" data-table-cell="${tKey}_${rIdx}_${q.guid}" value="${String(cellVal).replace(/"/g, '&quot;')}" ${isLockedThermal ? 'readonly' : ''}
 
                         oninput="handleTopicTableCell('${tKey}', ${rIdx}, '${q.guid}', this.value)"
 
-                        class="w-full h-8 border rounded-lg px-2 text-xs ${qIdx > 0 ? 'font-mono tabular-nums' : ''} ${cellCls} focus:border-slate-400 focus:outline-none">
+                        class="w-full h-8 border rounded-lg px-2 text-xs ${qIdx > 0 ? 'font-mono tabular-nums' : ''} ${cellCls} focus:border-slate-500 focus:outline-none">
 
                 </div>
 
@@ -2151,20 +2699,27 @@ function renderDynamicTableTopic(area, topic, subNum, tKey) {
                 <div class="bg-slate-50/90 border-y border-slate-200 first:border-t-0">
                     <div onclick="toggleTopicTableRowExpand('${tKey}', ${rIdx})"
                         class="px-3 py-2 flex items-center justify-between gap-2 cursor-pointer border-b border-slate-200/80 bg-white">
-                        <div class="flex items-center gap-2 min-w-0 flex-1">
+                        <div class="flex items-center gap-1.5 min-w-0 flex-1">
                             <span class="font-mono text-[11px] font-bold text-slate-900 shrink-0">#${rIdx + 1}</span>
                             <span class="font-bold text-xs text-slate-900 truncate">${escapeHtml(summary.title)}</span>
+                            ${overridePillHtml}
                             ${statusBadgeHtml}
                         </div>
-                        <div class="flex items-center gap-1 shrink-0" onclick="event.stopPropagation()">
-                            <button type="button" onclick="duplicateSpecificTopicRow('${tKey}', ${rIdx})" class="h-6 px-2 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 rounded-md text-[10px] font-semibold flex items-center gap-1">
+                        <div class="flex items-center gap-1.5 shrink-0" onclick="event.stopPropagation()">
+                            <button type="button" onclick="duplicateSpecificTopicRow('${tKey}', ${rIdx})" class="h-7 px-2 bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 rounded-md text-[10px] font-semibold flex items-center gap-1">
                                 <i class="fa-regular fa-copy text-[10px]"></i>
                                 <span>Kopyala</span>
                             </button>
-                            <button type="button" onclick="removeTopicTableRow('${tKey}', ${rIdx})" class="h-6 px-2 bg-white hover:bg-rose-50 text-rose-600 border border-slate-200 rounded-md text-[10px] font-semibold">
+                            ${isSection64 ? `
+                                <button type="button" onclick="openMultiplyLinyeRowModal('${tKey}', ${rIdx})" title="Bu satırı birden fazla çoğalt" class="h-7 px-2 bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 rounded-md text-[10px] font-semibold">
+                                    ×N
+                                </button>
+                            ` : ''}
+                            <span class="w-px h-4 bg-slate-200 mx-0.5"></span>
+                            <button type="button" onclick="removeTopicTableRow('${tKey}', ${rIdx})" title="Satırı sil (geri alınabilir)" class="h-7 px-2 bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 rounded-md text-[10px] font-semibold">
                                 Sil
                             </button>
-                            <button type="button" onclick="toggleTopicTableRowExpand('${tKey}', ${rIdx})" class="h-6 w-6 flex items-center justify-center text-slate-400 hover:text-slate-700">
+                            <button type="button" onclick="toggleTopicTableRowExpand('${tKey}', ${rIdx})" aria-label="Daralt" class="h-7 w-7 flex items-center justify-center text-slate-500 hover:text-slate-800">
                                 <i class="fa-solid fa-chevron-up text-[10px]"></i>
                             </button>
                         </div>
@@ -2294,21 +2849,44 @@ function renderDynamicTableTopic(area, topic, subNum, tKey) {
         <button type="button" onclick="applyQuickFloorInsulationPreset('na')" class="h-7 px-2 border font-semibold rounded-md text-[10px] shrink-0 transition ${isSec66NaActive ? 'bg-slate-900 text-white border-slate-900' : 'bg-white hover:bg-slate-100 text-slate-600 border-slate-200'}">Uyg. Yok</button>
     ` : '';
 
+    const selectedCount = isMultiSelect ? AppState.selectedLinyeRows.length : 0;
+    const bulkToolbarHtml = isMultiSelect ? `
+        <div class="px-3 py-2 bg-sky-50 border-b border-sky-200 flex items-center justify-between gap-2 flex-wrap">
+            <span class="text-xs font-bold text-slate-900">${selectedCount} satır seçili</span>
+            <div class="flex items-center gap-1.5 flex-wrap">
+                <button type="button" onclick="selectAllLinyeRows('${tKey}')" class="h-7 px-2 rounded-md bg-white border border-slate-300 text-slate-700 text-[11px] font-semibold">Tümü</button>
+                <button type="button" onclick="openBulkEditLinyeModal('${tKey}')" ${selectedCount === 0 ? 'disabled' : ''}
+                    class="h-7 px-2.5 rounded-md bg-slate-900 text-white text-[11px] font-semibold disabled:opacity-40">Toplu Düzenle</button>
+                <button type="button" onclick="bulkDeleteSelectedLinyeRows('${tKey}')" ${selectedCount === 0 ? 'disabled' : ''}
+                    class="h-7 px-2.5 rounded-md bg-rose-600 text-white text-[11px] font-semibold disabled:opacity-40">Toplu Sil</button>
+                <button type="button" onclick="toggleLinyeMultiSelectMode()" class="h-7 px-2 rounded-md bg-white border border-slate-300 text-slate-700 text-[11px] font-semibold">Bitti</button>
+            </div>
+        </div>
+    ` : '';
+
     return `
 
         <div class="${isAccordionTable ? 'bg-white border-y border-slate-300/90 first:border-t-0 last:border-b-0' : 'border border-slate-300/90 rounded-xl overflow-hidden bg-white'}">
 
             <div class="px-3 py-2 bg-slate-100 border-b border-slate-300/80 flex items-center justify-between gap-2 flex-wrap">
 
-                <div class="font-bold text-[11px] text-slate-800 uppercase tracking-wide leading-snug flex-1 min-w-[140px] flex items-center gap-1.5">
+                <div class="font-bold text-xs text-slate-900 uppercase tracking-wide leading-snug flex-1 min-w-[140px] flex items-center gap-1.5">
                     <span class="px-1.5 py-0.5 rounded bg-white border border-slate-300 text-slate-800 font-mono text-[10px] font-bold leading-none shrink-0">${subNum}</span>
                     <span>${displayHeaderTitle}</span>
                 </div>
 
                 <div class="flex items-center gap-1 flex-wrap">
                     ${quickTableActionBtns}
+                    ${isSection64 && rows.length > 1 ? `
+                        <button type="button" onclick="toggleLinyeMultiSelectMode()"
+                            class="h-7 px-2.5 border font-semibold rounded-md text-[11px] shrink-0 transition ${
+                                isMultiSelect ? 'bg-sky-600 text-white border-sky-600' : 'bg-white hover:bg-slate-100 text-slate-700 border-slate-300'
+                            }">
+                            ${isMultiSelect ? 'Seçim Açık' : 'Seç'}
+                        </button>
+                    ` : ''}
                     ${isLockedThermal || isThermalSection ? '' : `
-                        <button onclick="addTopicTableRow('${tKey}', ${area.index}, ${topic.index})" class="h-7 px-2.5 bg-slate-900 hover:bg-slate-800 active:scale-95 text-white font-semibold rounded-md text-[10px] shrink-0 transition">
+                        <button type="button" onclick="addTopicTableRow('${tKey}', ${area.index}, ${topic.index})" class="h-7 px-2.5 bg-slate-900 hover:bg-slate-800 active:scale-95 text-white font-semibold rounded-md text-[11px] shrink-0 transition">
                             + Ekle
                         </button>
                     `}
@@ -2316,6 +2894,7 @@ function renderDynamicTableTopic(area, topic, subNum, tKey) {
 
             </div>
 
+            ${bulkToolbarHtml}
             ${thermalToolbarHtml}
 
             ${!showBodyRows ? '' : isAccordionTable ? `
@@ -2340,6 +2919,203 @@ function toggleTopicTableRowExpand(tKey, rowIndex) {
     paintInspectionEditorUI();
 }
 window.toggleTopicTableRowExpand = toggleTopicTableRowExpand;
+
+function toggleLinyeGroupExpand(groupKey) {
+    if (!AppState.expandedLinyeGroups) AppState.expandedLinyeGroups = {};
+    AppState.expandedLinyeGroups[groupKey] = !AppState.expandedLinyeGroups[groupKey];
+    paintInspectionEditorUI();
+}
+window.toggleLinyeGroupExpand = toggleLinyeGroupExpand;
+
+function toggleLinyeMultiSelectMode() {
+    AppState.linyeMultiSelectMode = !AppState.linyeMultiSelectMode;
+    AppState.selectedLinyeRows = [];
+    paintInspectionEditorUI();
+}
+window.toggleLinyeMultiSelectMode = toggleLinyeMultiSelectMode;
+
+function toggleLinyeRowSelect(rowIndex) {
+    if (!AppState.selectedLinyeRows) AppState.selectedLinyeRows = [];
+    const pos = AppState.selectedLinyeRows.indexOf(rowIndex);
+    if (pos >= 0) AppState.selectedLinyeRows.splice(pos, 1);
+    else AppState.selectedLinyeRows.push(rowIndex);
+    paintInspectionEditorUI();
+}
+window.toggleLinyeRowSelect = toggleLinyeRowSelect;
+
+function selectAllLinyeRows(tKey) {
+    const rows = AppState.currentFormData?.tableRows?.[tKey] || [];
+    if ((AppState.selectedLinyeRows || []).length === rows.length) {
+        AppState.selectedLinyeRows = [];
+    } else {
+        AppState.selectedLinyeRows = rows.map((_, idx) => idx);
+    }
+    paintInspectionEditorUI();
+}
+window.selectAllLinyeRows = selectAllLinyeRows;
+
+function openMultiplyLinyeRowModal(tKey, rowIndex) {
+    const rows = AppState.currentFormData?.tableRows?.[tKey] || [];
+    const src = rows[rowIndex];
+    if (!src) return;
+    const baseName = String(src[TOPIC_3_3_NAME_GUID] || '').trim() || `Linye #${rowIndex + 1}`;
+    openModal(
+        'Satırı Çoklu Çoğalt (×N)',
+        `<div class="space-y-3 text-xs text-slate-700">
+            <div class="p-2 rounded-lg bg-slate-50 border border-slate-200 font-semibold text-slate-900">Kaynak: #${rowIndex + 1} ${escapeHtml(baseName)}</div>
+            <div>
+                <label class="block text-[11px] font-semibold text-slate-700 mb-1">Kaç adet eklensin? (1–50)</label>
+                <input id="multiplyLinyeCountInput" type="number" min="1" max="50" value="5"
+                    class="w-full h-9 border border-slate-300 rounded-lg px-2.5 text-sm font-bold text-slate-900">
+            </div>
+            <label class="flex items-center gap-2 cursor-pointer">
+                <input id="multiplyLinyeAutoNum" type="checkbox" checked class="w-4 h-4 accent-slate-900">
+                <span>İsimleri otomatik numaralandır (örn. ${escapeHtml(baseName)} 2, 3…)</span>
+            </label>
+        </div>`,
+        `<button type="button" onclick="closeModal()" class="px-3 py-2 rounded-lg bg-white border border-slate-300 text-slate-700 font-semibold text-xs">İptal</button>
+         <button type="button" onclick="executeMultiplyLinyeRow('${tKey}', ${rowIndex})" class="px-3 py-2 rounded-lg bg-slate-900 text-white font-bold text-xs">Çoğalt</button>`
+    );
+}
+window.openMultiplyLinyeRowModal = openMultiplyLinyeRowModal;
+
+function executeMultiplyLinyeRow(tKey, rowIndex) {
+    const rows = AppState.currentFormData?.tableRows?.[tKey] || [];
+    const src = rows[rowIndex];
+    if (!src) return;
+    const countRaw = parseInt(document.getElementById('multiplyLinyeCountInput')?.value || '1', 10);
+    const count = Math.max(1, Math.min(50, isNaN(countRaw) ? 1 : countRaw));
+    const autoNum = Boolean(document.getElementById('multiplyLinyeAutoNum')?.checked);
+    const baseName = String(src[TOPIC_3_3_NAME_GUID] || '').trim().replace(/\s+\d+$/, '');
+    const insertAt = rowIndex + 1;
+    const clones = [];
+    for (let i = 0; i < count; i++) {
+        const copy = JSON.parse(JSON.stringify(src));
+        if (autoNum && baseName) {
+            copy[TOPIC_3_3_NAME_GUID] = `${baseName} ${i + 2}`;
+        }
+        clones.push(copy);
+    }
+    rows.splice(insertAt, 0, ...clones);
+    AppState.currentFormData.tableRows[tKey] = rows;
+    closeModal();
+    triggerAutoSave();
+    paintInspectionEditorUI();
+    showToast(`${count} adet satır eklendi`, 'success', {
+        actionLabel: 'Geri al',
+        duration: 5000,
+        onAction: () => {
+            AppState.currentFormData.tableRows[tKey].splice(insertAt, count);
+            triggerAutoSave();
+            paintInspectionEditorUI();
+            showToast('Çoğaltma geri alındı');
+        }
+    });
+}
+window.executeMultiplyLinyeRow = executeMultiplyLinyeRow;
+
+function openBulkEditLinyeModal(tKey) {
+    const sel = AppState.selectedLinyeRows || [];
+    if (!sel.length) return;
+    openModal(
+        `Toplu Linye Düzenle (${sel.length} satır)`,
+        `<div class="space-y-2.5 text-xs text-slate-700">
+            <p class="text-[11px] text-slate-600">Yalnızca doldurduğunuz alanlar seçili ${sel.length} satıra uygulanır.</p>
+            <div class="grid grid-cols-2 gap-2">
+                <div>
+                    <label class="block text-[11px] font-semibold text-slate-700 mb-0.5">Eğri</label>
+                    <input id="bulkLinyeCurve" type="text" placeholder="Örn: C, B, Tmş" class="w-full h-8 border border-slate-300 rounded-lg px-2 text-xs">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-semibold text-slate-700 mb-0.5">In (A)</label>
+                    <input id="bulkLinyeIn" type="text" placeholder="Örn: 16" class="w-full h-8 border border-slate-300 rounded-lg px-2 text-xs">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-semibold text-slate-700 mb-0.5">Faz Kesiti (mm²)</label>
+                    <input id="bulkLinyePhase" type="text" placeholder="Örn: 2,5" class="w-full h-8 border border-slate-300 rounded-lg px-2 text-xs">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-semibold text-slate-700 mb-0.5">Durum</label>
+                    <select id="bulkLinyeStatus" class="w-full h-8 border border-slate-300 rounded-lg px-2 text-xs bg-white">
+                        <option value="">Değiştirme</option>
+                        <option value="Uygun">✓ Uygun</option>
+                        <option value="Uygun Değil">✕ Uygun Değil</option>
+                        <option value="Uygulaması Yok">N Uyg. Yok</option>
+                    </select>
+                </div>
+            </div>
+        </div>`,
+        `<button type="button" onclick="closeModal()" class="px-3 py-2 rounded-lg bg-white border border-slate-300 text-slate-700 font-semibold text-xs">İptal</button>
+         <button type="button" onclick="applyBulkEditLinye('${tKey}')" class="px-3 py-2 rounded-lg bg-slate-900 text-white font-bold text-xs">Uygula</button>`
+    );
+}
+window.openBulkEditLinyeModal = openBulkEditLinyeModal;
+
+function applyBulkEditLinye(tKey) {
+    const rows = AppState.currentFormData?.tableRows?.[tKey] || [];
+    const sel = AppState.selectedLinyeRows || [];
+    if (!sel.length) return;
+    const curve = String(document.getElementById('bulkLinyeCurve')?.value || '').trim();
+    const inVal = String(document.getElementById('bulkLinyeIn')?.value || '').trim();
+    const phase = String(document.getElementById('bulkLinyePhase')?.value || '').trim();
+    const status = String(document.getElementById('bulkLinyeStatus')?.value || '').trim();
+    const backup = JSON.parse(JSON.stringify(rows));
+
+    sel.forEach(idx => {
+        const r = rows[idx];
+        if (!r) return;
+        if (curve) r['7f4bdff7-97bd-47dd-8151-7eacc32f5d8e'] = curve;
+        if (inVal) r['bd17d9ca-3087-4406-9f16-867d10642df6'] = inVal;
+        if (phase) r['8e43f81a-34b3-4c8e-9baf-e4161f5ba11e'] = phase;
+        if (status) r[TOPIC_3_3_RES_GUID] = status;
+    });
+    closeModal();
+    if (typeof syncAllDefectsToDefectNotes === 'function') syncAllDefectsToDefectNotes();
+    triggerAutoSave();
+    paintInspectionEditorUI();
+    showToast(`${sel.length} satır güncellendi`, 'success', {
+        actionLabel: 'Geri al',
+        duration: 5000,
+        onAction: () => {
+            AppState.currentFormData.tableRows[tKey] = backup;
+            if (typeof syncAllDefectsToDefectNotes === 'function') syncAllDefectsToDefectNotes();
+            triggerAutoSave();
+            paintInspectionEditorUI();
+            showToast('Toplu düzenleme geri alındı');
+        }
+    });
+}
+window.applyBulkEditLinye = applyBulkEditLinye;
+
+function bulkDeleteSelectedLinyeRows(tKey) {
+    const rows = AppState.currentFormData?.tableRows?.[tKey] || [];
+    const sel = [...new Set(AppState.selectedLinyeRows || [])].sort((a, b) => b - a);
+    if (!sel.length) return;
+    if (rows.length - sel.length < 1) {
+        return showToast('En az 1 ölçüm satırı kalmalıdır', 'warning');
+    }
+    const backup = JSON.parse(JSON.stringify(rows));
+    sel.forEach(idx => {
+        if (idx >= 0 && idx < rows.length) rows.splice(idx, 1);
+    });
+    AppState.selectedLinyeRows = [];
+    AppState.linyeMultiSelectMode = false;
+    if (typeof syncAllDefectsToDefectNotes === 'function') syncAllDefectsToDefectNotes();
+    triggerAutoSave();
+    paintInspectionEditorUI();
+    showToast(`${sel.length} satır silindi`, 'info', {
+        actionLabel: 'Geri al',
+        duration: 5000,
+        onAction: () => {
+            AppState.currentFormData.tableRows[tKey] = backup;
+            if (typeof syncAllDefectsToDefectNotes === 'function') syncAllDefectsToDefectNotes();
+            triggerAutoSave();
+            paintInspectionEditorUI();
+            showToast('Silinen satırlar geri yüklendi');
+        }
+    });
+}
+window.bulkDeleteSelectedLinyeRows = bulkDeleteSelectedLinyeRows;
 
 function createDefaultTopicRow(area, topic, rowNum) {
 
@@ -2442,6 +3218,7 @@ function handleTopicTableCell(tKey, rowIndex, qGuid, value) {
                 : TOPIC_3_5_RES_GUID;
 
         if (measuredCols[qGuid] && isElectricalMarkedX(value)) {
+            delete rows[rowIndex]._manualOverride;
             rows[rowIndex][resGuid] = 'Uygun Değil';
             if (typeof document !== 'undefined') {
                 const resEl = document.querySelector(`[data-table-cell="${tKey}_${rowIndex}_${resGuid}"]`);
@@ -2451,15 +3228,27 @@ function handleTopicTableCell(tKey, rowIndex, qGuid, value) {
                     resEl.classList.remove('border-slate-300', 'bg-white', 'text-slate-900');
                 }
             }
-        } else if (qGuid === resGuid && typeof document !== 'undefined') {
-            const resEl = document.querySelector(`[data-table-cell="${tKey}_${rowIndex}_${resGuid}"]`);
-            if (resEl) {
-                if (value === 'Uygun Değil' || value === 'X') {
-                    resEl.classList.add('border-rose-400', 'bg-rose-50', 'text-rose-700');
-                    resEl.classList.remove('border-slate-300', 'bg-white', 'text-slate-900');
+        } else if (qGuid === resGuid) {
+            if (tKey === 'topic_3_3') {
+                const panelIk3Now = parseElectricalNumber(AppState.currentFormData?.answers?.[`q_${ELEC_61_GUIDS.IK3}`]);
+                const tempRow = { ...rows[rowIndex], _manualOverride: false };
+                const autoEv = evaluateLinyeRowStatus(tempRow, panelIk3Now);
+                if (autoEv.hasAutoFail && (value === 'Uygun' || value === '✓' || value === 'Uygulaması Yok' || value === 'N')) {
+                    rows[rowIndex]._manualOverride = true;
                 } else {
-                    resEl.classList.remove('border-rose-400', 'bg-rose-50', 'text-rose-700');
-                    resEl.classList.add('border-slate-300', 'bg-white', 'text-slate-900');
+                    delete rows[rowIndex]._manualOverride;
+                }
+            }
+            if (typeof document !== 'undefined') {
+                const resEl = document.querySelector(`[data-table-cell="${tKey}_${rowIndex}_${resGuid}"]`);
+                if (resEl) {
+                    if (value === 'Uygun Değil' || value === 'X') {
+                        resEl.classList.add('border-rose-400', 'bg-rose-50', 'text-rose-700');
+                        resEl.classList.remove('border-slate-300', 'bg-white', 'text-slate-900');
+                    } else {
+                        resEl.classList.remove('border-rose-400', 'bg-rose-50', 'text-rose-700');
+                        resEl.classList.add('border-slate-300', 'bg-white', 'text-slate-900');
+                    }
                 }
             }
         }
@@ -2471,37 +3260,21 @@ function handleTopicTableCell(tKey, rowIndex, qGuid, value) {
             const gIb  = '16c7e5ea-b08e-4d33-b9f1-49c4ae6c1437';
             const gIz  = 'd3bb692d-56ca-4b1b-b609-81198be785b0';
             if (qGuid === gIn || qGuid === gIcu || qGuid === gIb || qGuid === gIz || qGuid === '8e43f81a-34b3-4c8e-9baf-e4161f5ba11e') {
-                const nIn  = parseElectricalNumber(r[gIn]);
-                const nIcu = parseElectricalNumber(r[gIcu]);
-                const nIb  = parseElectricalNumber(r[gIb]);
-                const nIz  = parseElectricalNumber(r[gIz]);
+                delete r._manualOverride;
                 const panelIk3 = parseElectricalNumber(AppState.currentFormData?.answers?.[`q_${ELEC_61_GUIDS.IK3}`]);
-                const badSet = new Set();
-                const violMsgs = [];
-                if (Number.isFinite(nIn) && Number.isFinite(nIz) && nIn > nIz) {
-                    badSet.add(gIn); badSet.add(gIz);
-                    violMsgs.push(`In (${nIn} A) > Iz (${nIz} A)`);
-                }
-                if (Number.isFinite(nIb) && Number.isFinite(nIn) && nIb > nIn) {
-                    badSet.add(gIb); badSet.add(gIn);
-                    violMsgs.push(`Ib (${nIb} A) > In (${nIn} A)`);
-                }
-                if (Number.isFinite(panelIk3) && Number.isFinite(nIcu) && panelIk3 > nIcu) {
-                    badSet.add(gIcu);
-                    violMsgs.push(`Ik3 (${panelIk3} kA) > Icu (${nIcu} kA)`);
-                }
+                const evAfter = evaluateLinyeRowStatus(r, panelIk3);
                 if (typeof document !== 'undefined') {
                     [gIn, gIcu, gIb, gIz].forEach(g => {
                         const el = document.querySelector(`[data-table-cell="${tKey}_${rowIndex}_${g}"]`);
                         if (!el) return;
-                        if (badSet.has(g) || isElectricalMarkedX(r[g])) {
+                        if (evAfter.badGuids.has(g) || isElectricalMarkedX(r[g])) {
                             el.classList.add('border-rose-400', 'bg-rose-50/60', 'text-rose-700', 'font-bold');
                         } else {
                             el.classList.remove('border-rose-400', 'bg-rose-50/60', 'text-rose-700', 'font-bold');
                         }
                     });
                 }
-                if (violMsgs.length > 0) {
+                if (evAfter.violations.length > 0) {
                     r[resGuid] = 'Uygun Değil';
                     if (typeof document !== 'undefined') {
                         const resEl = document.querySelector(`[data-table-cell="${tKey}_${rowIndex}_${resGuid}"]`);
@@ -2512,7 +3285,7 @@ function handleTopicTableCell(tKey, rowIndex, qGuid, value) {
                         }
                     }
                     if (typeof showToast === 'function') {
-                        showToast(`Satır #${rowIndex + 1} koordinasyon uyarısı: ${violMsgs.join(', ')}`, 'warning');
+                        showToast(`Satır #${rowIndex + 1} koordinasyon uyarısı: ${evAfter.violations.join(', ')}`, 'warning');
                     }
                 }
             }
@@ -2581,16 +3354,30 @@ function removeTopicTableRow(tKey, rowIndex) {
 
     if (rows.length <= 1) return showToast('En az 1 ölçüm satırı kalmalıdır', 'warning');
 
-    rows.splice(rowIndex, 1);
+    const removed = rows.splice(rowIndex, 1)[0];
 
     if (AppState.expandedTableRows && AppState.expandedTableRows[tKey] !== undefined && AppState.expandedTableRows[tKey] !== null) {
         if (AppState.expandedTableRows[tKey] === rowIndex) AppState.expandedTableRows[tKey] = null;
         else if (AppState.expandedTableRows[tKey] > rowIndex) AppState.expandedTableRows[tKey]--;
     }
 
+    if (typeof syncAllDefectsToDefectNotes === 'function') syncAllDefectsToDefectNotes();
     triggerAutoSave();
-
     paintInspectionEditorUI();
+
+    showToast(`Satır #${rowIndex + 1} silindi`, 'info', {
+        actionLabel: 'Geri al',
+        duration: 5000,
+        onAction: () => {
+            const curRows = AppState.currentFormData.tableRows[tKey] || [];
+            curRows.splice(Math.min(rowIndex, curRows.length), 0, removed);
+            AppState.currentFormData.tableRows[tKey] = curRows;
+            if (typeof syncAllDefectsToDefectNotes === 'function') syncAllDefectsToDefectNotes();
+            triggerAutoSave();
+            paintInspectionEditorUI();
+            showToast('Satır geri yüklendi');
+        }
+    });
 
 }
 

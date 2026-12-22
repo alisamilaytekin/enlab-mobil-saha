@@ -1121,8 +1121,9 @@ function toggleRowActionMenu(menuId, event) {
 
 
 let toastTimeoutId = null;
+let toastActionHandler = null;
 
-function showToast(msg, type = 'success') {
+function showToast(msg, type = 'success', options = null) {
 
     const toast = document.getElementById('toast');
 
@@ -1131,6 +1132,8 @@ function showToast(msg, type = 'success') {
     const toastIcon = document.getElementById('toastIcon');
 
     const toastIconWrapper = document.getElementById('toastIconWrapper');
+
+    const toastActionBtn = document.getElementById('toastActionBtn');
 
     if (!toast || !toastMsg) return;
 
@@ -1147,6 +1150,26 @@ function showToast(msg, type = 'success') {
 
 
     toastMsg.textContent = msg;
+
+    toastActionHandler = null;
+    if (toastActionBtn) {
+        if (options && typeof options.onAction === 'function') {
+            toastActionHandler = options.onAction;
+            toastActionBtn.textContent = options.actionLabel || 'Geri al';
+            toastActionBtn.classList.remove('hidden');
+            toastActionBtn.onclick = () => {
+                const fn = toastActionHandler;
+                toastActionHandler = null;
+                if (toastTimeoutId) { clearTimeout(toastTimeoutId); toastTimeoutId = null; }
+                toast.classList.remove('sonner-visible');
+                toastActionBtn.classList.add('hidden');
+                if (typeof fn === 'function') fn();
+            };
+        } else {
+            toastActionBtn.classList.add('hidden');
+            toastActionBtn.onclick = null;
+        }
+    }
 
 
 
@@ -1182,15 +1205,143 @@ function showToast(msg, type = 'success') {
 
     toast.classList.add('sonner-visible');
 
-
+    const duration = (options && Number(options.duration)) ? Number(options.duration) : (options && options.onAction ? 5000 : 2800);
 
     toastTimeoutId = setTimeout(() => {
 
         toast.classList.remove('sonner-visible');
+        if (toastActionBtn) toastActionBtn.classList.add('hidden');
+        toastActionHandler = null;
 
-    }, 2800);
+    }, duration);
 
 }
+
+// ============================================================================
+// TEMA YÖNETİMİ (AÇIK / KOYU / GÜNEŞ MODU) & SESLE YAZMA (tr-TR)
+// ============================================================================
+
+const UI_THEME_STORAGE_KEY = 'enlab_ui_theme';
+
+function getUiTheme() {
+    try {
+        const saved = localStorage.getItem(UI_THEME_STORAGE_KEY);
+        if (saved === 'dark' || saved === 'sunlight' || saved === 'light') return saved;
+    } catch (e) {}
+    return 'light';
+}
+window.getUiTheme = getUiTheme;
+
+function applyUiTheme(theme, persist = true) {
+    const valid = (theme === 'dark' || theme === 'sunlight') ? theme : 'light';
+    if (typeof document !== 'undefined') {
+        document.documentElement.setAttribute('data-theme', valid);
+        const meta = valid === 'dark'
+            ? { icon: 'fa-moon', label: 'Koyu Tema', title: 'Koyu Tema (Değiştirmek için dokunun)' }
+            : valid === 'sunlight'
+                ? { icon: 'fa-sun', label: 'Güneş Modu', title: 'Güneş Modu — Yüksek Kontrast (Değiştirmek için dokunun)' }
+                : { icon: 'fa-circle-half-stroke', label: 'Açık Tema', title: 'Açık Tema (Koyu / Güneş Modu için dokunun)' };
+        ['headerThemeToggleBtn', 'editorThemeToggleBtn'].forEach(btnId => {
+            const btn = document.getElementById(btnId);
+            if (btn) {
+                btn.title = meta.title;
+                btn.setAttribute('aria-label', meta.title);
+                btn.innerHTML = `<i class="fa-solid ${meta.icon} text-xs"></i>`;
+            }
+        });
+    }
+    if (persist) {
+        try { localStorage.setItem(UI_THEME_STORAGE_KEY, valid); } catch (e) {}
+    }
+    return valid;
+}
+window.applyUiTheme = applyUiTheme;
+
+function cycleUiTheme() {
+    const cur = getUiTheme();
+    const next = cur === 'light' ? 'sunlight' : (cur === 'sunlight' ? 'dark' : 'light');
+    applyUiTheme(next, true);
+    const names = { light: 'Açık Tema', sunlight: 'Güneş Modu (Yüksek Kontrast)', dark: 'Koyu Tema' };
+    showToast(`Görünüm: ${names[next]}`, 'info');
+}
+window.cycleUiTheme = cycleUiTheme;
+
+if (typeof document !== 'undefined') {
+    document.addEventListener('DOMContentLoaded', () => applyUiTheme(getUiTheme(), false));
+    applyUiTheme(getUiTheme(), false);
+}
+
+function isVoiceDictationSupported() {
+    return typeof window !== 'undefined' && Boolean(window.SpeechRecognition || window.webkitSpeechRecognition);
+}
+window.isVoiceDictationSupported = isVoiceDictationSupported;
+
+function renderVoiceInputButtonHtml(textareaId, fdFieldKey) {
+    if (!isVoiceDictationSupported()) return '';
+    const isRec = Boolean(AppState._activeVoiceTargetId === textareaId);
+    return `
+        <button type="button" onclick="toggleVoiceDictation('${textareaId}', '${fdFieldKey}')"
+            title="Sesle yaz (Türkçe)" aria-label="Sesle yaz"
+            class="h-7 px-2 rounded-md border text-[11px] font-semibold inline-flex items-center gap-1 transition ${
+                isRec
+                    ? 'bg-rose-600 text-white border-rose-600 animate-pulse'
+                    : 'bg-white hover:bg-slate-100 text-slate-700 border-slate-300'
+            }">
+            <i class="fa-solid fa-microphone text-[10px]"></i>
+            <span>${isRec ? 'Dinliyor…' : 'Sesle yaz'}</span>
+        </button>
+    `;
+}
+window.renderVoiceInputButtonHtml = renderVoiceInputButtonHtml;
+
+function toggleVoiceDictation(textareaId, fdFieldKey) {
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRec) return showToast('Bu cihazda sesle yazma desteklenmiyor', 'warning');
+
+    if (window._enlabVoiceRec) {
+        try { window._enlabVoiceRec.stop(); } catch (e) {}
+        window._enlabVoiceRec = null;
+        const wasSame = AppState._activeVoiceTargetId === textareaId;
+        AppState._activeVoiceTargetId = null;
+        if (typeof paintInspectionEditorUI === 'function') paintInspectionEditorUI();
+        if (wasSame) return;
+    }
+
+    const rec = new SpeechRec();
+    rec.lang = 'tr-TR';
+    rec.continuous = false;
+    rec.interimResults = false;
+    AppState._activeVoiceTargetId = textareaId;
+    window._enlabVoiceRec = rec;
+    if (typeof paintInspectionEditorUI === 'function') paintInspectionEditorUI();
+    showToast('Dinleniyor (Türkçe)... Konuşabilirsiniz', 'info');
+
+    rec.onresult = (event) => {
+        const transcript = Array.from(event.results || [])
+            .map(r => r[0]?.transcript || '')
+            .join(' ')
+            .trim();
+        if (transcript && AppState.currentFormData) {
+            const cur = String(AppState.currentFormData[fdFieldKey] || '').trim();
+            AppState.currentFormData[fdFieldKey] = cur ? `${cur}\n${transcript}` : transcript;
+            if (typeof triggerAutoSave === 'function') triggerAutoSave();
+            showToast('Ses metne eklendi');
+        }
+    };
+    rec.onerror = () => {
+        showToast('Ses algılanamadı', 'warning');
+    };
+    rec.onend = () => {
+        window._enlabVoiceRec = null;
+        AppState._activeVoiceTargetId = null;
+        if (typeof paintInspectionEditorUI === 'function') paintInspectionEditorUI();
+    };
+    try { rec.start(); } catch (e) {
+        window._enlabVoiceRec = null;
+        AppState._activeVoiceTargetId = null;
+    }
+}
+window.toggleVoiceDictation = toggleVoiceDictation;
 
 
 
@@ -1498,6 +1649,12 @@ async function navigateTo(route, params = {}) {
     AppState.currentRoute = route;
 
     AppState.currentParams = params;
+
+    const isEditorRoute = (route === 'inspection-complete');
+    const globalHeader = document.getElementById('appGlobalHeader');
+    const editorHeader = document.getElementById('editorTopHeader');
+    if (globalHeader) globalHeader.classList.toggle('hidden', isEditorRoute);
+    if (editorHeader && !isEditorRoute) editorHeader.classList.add('hidden');
 
     updateHeaderUserWidget();
 
