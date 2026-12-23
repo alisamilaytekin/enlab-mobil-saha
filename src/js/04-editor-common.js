@@ -673,13 +673,13 @@ function renderSharedCompanyInfoSection() {
 
             </div>
 
-            <div class="p-2.5 bg-slate-200/70 space-y-2.5 text-xs">
+            <div class="p-3 space-y-2.5 text-xs">
 
                 ${hasFirmData && !showFirmInputs ? `
                     <!-- SADE FİRMA ÖZET SATIRI -->
-                    <div onclick="toggleCompanyDetailsEdit()" class="p-2.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 cursor-pointer flex items-center justify-between gap-2 transition">
+                    <div onclick="toggleCompanyDetailsEdit()" class="p-2.5 rounded-lg bg-slate-50/80 hover:bg-slate-100/80 border border-slate-200 cursor-pointer flex items-center justify-between gap-2 transition">
                         <div class="min-w-0 flex-1 space-y-0.5">
-                            <div class="font-bold text-slate-900 truncate flex items-center gap-1.5">
+                            <div class="font-semibold text-slate-900 truncate flex items-center gap-1.5">
                                 <span>${escapeHtml(ci.firmName)}</span>
                                 ${ci.address ? `<span class="text-slate-400 font-normal">·</span><span class="text-slate-600 font-normal truncate">${escapeHtml(ci.address)}</span>` : ''}
                             </div>
@@ -689,120 +689,118 @@ function renderSharedCompanyInfoSection() {
                                 ${ci.contactEmail ? `<span>${escapeHtml(ci.contactEmail)}</span>` : ''}
                             </div>
                         </div>
-                        <span class="px-2.5 py-1 rounded-md bg-slate-100 border border-slate-300 text-slate-800 font-semibold text-[11px] shrink-0">Düzenle</span>
+                        <span class="px-2.5 py-1 rounded-md bg-white border border-slate-300 text-slate-700 font-semibold text-[11px] shrink-0">Düzenle</span>
                     </div>
                 ` : `
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 p-2.5 rounded-xl bg-white border border-slate-300">
-                        <div class="sm:col-span-2 p-2 rounded-lg bg-slate-50 border border-slate-200">
-                            <label class="block text-[11px] font-bold text-slate-800 mb-1">Firma Adı</label>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 p-2.5 rounded-lg bg-slate-50/70 border border-slate-200">
+                        <div class="sm:col-span-2">
+                            <label class="block text-[11px] font-semibold text-slate-700 mb-0.5">Firma Adı</label>
                             <input type="text" value="${escapeHtml(ci.firmName || '')}" placeholder=""
                                 oninput="AppState.currentFormData.companyInfo.firmName=this.value; triggerAutoSave();"
-                                class="w-full h-9 border-[1.5px] border-slate-400/90 rounded-md px-2.5 font-semibold text-slate-900 bg-white focus:border-slate-900 focus:outline-none">
+                                class="w-full h-8 border border-slate-300 rounded-lg px-2.5 font-semibold bg-white focus:border-slate-500 focus:outline-none">
                         </div>
 
-                        <div class="sm:col-span-2 p-2 rounded-lg bg-slate-50 border border-slate-200">
-                            <label class="block text-[11px] font-bold text-slate-800 mb-1">Periyodik Kontrol Adresi</label>
+                        <div class="sm:col-span-2">
+                            <label class="block text-[11px] font-semibold text-slate-700 mb-0.5">Periyodik Kontrol Adresi</label>
                             <input type="text" value="${escapeHtml(ci.address || '')}" placeholder=""
                                 oninput="AppState.currentFormData.companyInfo.address=this.value; triggerAutoSave();"
-                                class="w-full h-9 border-[1.5px] border-slate-400/90 rounded-md px-2.5 font-semibold text-slate-900 bg-white focus:border-slate-900 focus:outline-none">
+                                class="w-full h-8 border border-slate-300 rounded-lg px-2.5 bg-white focus:border-slate-500 focus:outline-none">
                         </div>
 
-                        <div class="p-2 rounded-lg bg-slate-50 border border-slate-200">
-                            <label class="block text-[11px] font-bold text-slate-800 mb-1">İSG-KATİP Sözleşme ID</label>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-700 mb-0.5">İSG-KATİP Sözleşme ID</label>
                             <input type="text" value="${escapeHtml(ci.isgKatipNo || '')}" placeholder=""
                                 oninput="AppState.currentFormData.companyInfo.isgKatipNo=this.value; triggerAutoSave();"
-                                class="w-full h-9 border-[1.5px] border-slate-400/90 rounded-md px-2.5 font-semibold text-slate-900 bg-white focus:border-slate-900 focus:outline-none">
+                                class="w-full h-8 border border-slate-300 rounded-lg px-2.5 bg-white focus:border-slate-500 focus:outline-none">
                         </div>
 
-                        <div class="p-2 rounded-lg bg-slate-50 border border-slate-200">
-                            <label class="block text-[11px] font-bold text-slate-800 mb-1">SGK Sicil No</label>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-700 mb-0.5">SGK Sicil No</label>
                             <input type="text" value="${escapeHtml(ci.sgkSicilNo || '')}" placeholder=""
                                 oninput="AppState.currentFormData.companyInfo.sgkSicilNo=this.value; triggerAutoSave();"
-                                class="w-full h-9 border-[1.5px] border-slate-400/90 rounded-md px-2.5 font-semibold text-slate-900 bg-white focus:border-slate-900 focus:outline-none">
+                                class="w-full h-8 border border-slate-300 rounded-lg px-2.5 bg-white focus:border-slate-500 focus:outline-none">
                         </div>
 
-                        <div class="sm:col-span-2 p-2 rounded-lg bg-slate-50 border border-slate-200">
-                            <label class="block text-[11px] font-bold text-slate-800 mb-1">Yetkili E-posta Adresi</label>
+                        <div class="sm:col-span-2">
+                            <label class="block text-[11px] font-semibold text-slate-700 mb-0.5">Yetkili E-posta Adresi</label>
                             <input type="email" value="${escapeHtml(ci.contactEmail || '')}" placeholder="yetkili@firma.com"
                                 oninput="AppState.currentFormData.companyInfo.contactEmail=this.value; AppState.currentInspection.contact_email=this.value; if(AppState.currentInspection.work_order_id && typeof saveWorkOrderEmailRealtime==='function'){saveWorkOrderEmailRealtime(AppState.currentInspection.work_order_id, this.value);} triggerAutoSave();"
-                                class="w-full h-9 border-[1.5px] border-slate-400/90 rounded-md px-2.5 font-semibold text-slate-900 bg-white focus:border-slate-900 focus:outline-none">
+                                class="w-full h-8 border border-slate-300 rounded-lg px-2.5 bg-white focus:border-slate-500 focus:outline-none">
                         </div>
                     </div>
                 `}
 
-                <div class="p-2.5 rounded-xl bg-white border border-slate-300 space-y-2">
-                    <div class="p-2 rounded-lg bg-slate-50 border border-slate-200">
-                        <label for="editorEquipmentNameInput" class="block text-[11px] font-bold text-slate-800 mb-1">Pano / Ekipman</label>
-                        <input id="editorEquipmentNameInput" type="text" value="${escapeHtml(insp.equipment_name || ci.equipmentName || '')}" placeholder="Örn: Ana Dağıtım Panosu"
-                            oninput="updateInspectionName(this.value);"
-                            class="w-full h-9 border-[1.5px] border-slate-400/90 rounded-md px-2.5 bg-white font-semibold text-slate-900 focus:border-slate-900 focus:outline-none">
+                <div>
+                    <label for="editorEquipmentNameInput" class="block text-[11px] font-semibold text-slate-700 mb-0.5">Pano / Ekipman</label>
+                    <input id="editorEquipmentNameInput" type="text" value="${escapeHtml(insp.equipment_name || ci.equipmentName || '')}" placeholder="Örn: Ana Dağıtım Panosu"
+                        oninput="updateInspectionName(this.value);"
+                        class="w-full h-8 border border-slate-300 rounded-lg px-2.5 bg-white font-semibold text-slate-900 focus:border-slate-500 focus:outline-none">
+                </div>
+
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-700 mb-0.5">Seri No / Pano Kodu</label>
+                        <input id="editorSerialCodeInput" type="text" value="${escapeHtml(ci.serialCode || '')}" placeholder="Örn: ADP-01"
+                            oninput="AppState.currentFormData.companyInfo.serialCode=this.value; AppState.currentInspection.serial_no=this.value; triggerAutoSave();"
+                            class="w-full h-8 border border-slate-300 rounded-lg px-2.5 bg-white font-semibold text-slate-900 focus:border-slate-500 focus:outline-none">
                     </div>
 
-                    <div class="grid grid-cols-2 gap-2">
-                        <div class="p-2 rounded-lg bg-slate-50 border border-slate-200">
-                            <label class="block text-[11px] font-bold text-slate-800 mb-1">Seri No / Pano Kodu</label>
-                            <input id="editorSerialCodeInput" type="text" value="${escapeHtml(ci.serialCode || '')}" placeholder="Örn: ADP-01"
-                                oninput="AppState.currentFormData.companyInfo.serialCode=this.value; AppState.currentInspection.serial_no=this.value; triggerAutoSave();"
-                                class="w-full h-9 border-[1.5px] border-slate-400/90 rounded-md px-2.5 bg-white font-semibold text-slate-900 focus:border-slate-900 focus:outline-none">
-                        </div>
-
-                        <div class="p-2 rounded-lg bg-slate-50 border border-slate-200">
-                            <label for="editorReportNoInput" class="block text-[11px] font-bold text-slate-800 mb-1">Rapor No</label>
-                            <input id="editorReportNoInput" type="text" value="${escapeHtml(ci.reportNo || insp.report_no || '')}" placeholder=""
-                                oninput="AppState.currentFormData.companyInfo.reportNo=this.value; AppState.currentInspection.report_no=this.value; triggerAutoSave();"
-                                class="w-full h-9 border-[1.5px] border-slate-400/90 rounded-md px-2.5 bg-white font-semibold text-slate-900 focus:border-slate-900 focus:outline-none">
-                        </div>
+                    <div>
+                        <label for="editorReportNoInput" class="block text-[11px] font-semibold text-slate-700 mb-0.5">Rapor No</label>
+                        <input id="editorReportNoInput" type="text" value="${escapeHtml(ci.reportNo || insp.report_no || '')}" placeholder=""
+                            oninput="AppState.currentFormData.companyInfo.reportNo=this.value; AppState.currentInspection.report_no=this.value; triggerAutoSave();"
+                            class="w-full h-8 border border-slate-300 rounded-lg px-2.5 bg-white font-semibold text-slate-900 focus:border-slate-500 focus:outline-none">
                     </div>
                 </div>
 
-                <div class="p-2.5 rounded-xl bg-white border border-slate-300 space-y-2.5">
+                <div class="pt-2 border-t border-slate-200 space-y-2">
 
                     <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
 
-                        <div class="p-2 rounded-lg bg-slate-50 border border-slate-200">
-                            <label class="block text-[11px] font-bold text-slate-800 mb-1">Başlangıç Tarihi</label>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-0.5">Başlangıç Tarihi</label>
                             <input type="date" id="editorStartDateInput" value="${escapeHtml(toIsoDate(ci.controlStartDate || insp.inspection_date) || getLocalTodayIso())}"
                                 onchange="updateReportDateTimeField('startDate', this.value)"
-                                class="w-full h-9 border-[1.5px] border-slate-400/90 rounded-md px-2 text-xs font-semibold text-slate-900 bg-white tracking-normal focus:border-slate-900 focus:outline-none">
+                                class="w-full h-8 border border-slate-300 rounded-lg px-2 text-xs font-semibold text-slate-900 bg-white tracking-normal">
                         </div>
 
-                        <div class="p-2 rounded-lg bg-slate-50 border border-slate-200">
-                            <label class="block text-[11px] font-bold text-slate-800 mb-1">Başlangıç Saati</label>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-0.5">Başlangıç Saati</label>
                             <input type="time" id="editorStartTimeInput" value="${escapeHtml(ci.controlStartTime || '')}"
                                 onchange="updateReportDateTimeField('startTime', this.value)"
-                                class="w-full h-9 border-[1.5px] border-slate-400/90 rounded-md px-2 text-xs font-semibold text-slate-900 bg-white tracking-normal focus:border-slate-900 focus:outline-none">
+                                class="w-full h-8 border border-slate-300 rounded-lg px-2 text-xs font-semibold text-slate-900 bg-white tracking-normal">
                         </div>
 
-                        <div class="p-2 rounded-lg bg-slate-50 border border-slate-200">
-                            <label class="block text-[11px] font-bold text-slate-800 mb-1">Bitiş Tarihi</label>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-0.5">Bitiş Tarihi</label>
                             <input type="date" id="editorEndDateInput" value="${escapeHtml(toIsoDate(ci.controlEndDate || ci.controlStartDate || insp.inspection_date) || getLocalTodayIso())}"
                                 onchange="updateReportDateTimeField('endDate', this.value)"
-                                class="w-full h-9 border-[1.5px] border-slate-400/90 rounded-md px-2 text-xs font-semibold text-slate-900 bg-white tracking-normal focus:border-slate-900 focus:outline-none">
+                                class="w-full h-8 border border-slate-300 rounded-lg px-2 text-xs font-semibold text-slate-900 bg-white tracking-normal">
                         </div>
 
-                        <div class="p-2 rounded-lg bg-slate-50 border border-slate-200">
-                            <label class="block text-[11px] font-bold text-slate-800 mb-1">Bitiş Saati</label>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-0.5">Bitiş Saati</label>
                             <input type="time" id="editorEndTimeInput" value="${escapeHtml(ci.controlEndTime || '')}"
                                 onchange="updateReportDateTimeField('endTime', this.value)"
-                                class="w-full h-9 border-[1.5px] border-slate-400/90 rounded-md px-2 text-xs font-semibold text-slate-900 bg-white tracking-normal focus:border-slate-900 focus:outline-none">
+                                class="w-full h-8 border border-slate-300 rounded-lg px-2 text-xs font-semibold text-slate-900 bg-white tracking-normal">
                         </div>
 
                     </div>
 
-                    <div class="flex items-center justify-between gap-2 flex-wrap pt-2 border-t border-slate-200">
+                    <div class="flex items-center justify-between gap-2 flex-wrap">
                         <div class="flex items-center gap-1 flex-wrap">
-                            <span class="text-[11px] font-bold text-slate-700 mr-0.5">Bitiş:</span>
-                            <button type="button" onclick="setReportEndTimeOffset(20)" class="h-7 px-2.5 rounded-md text-[11px] font-semibold border transition ${ci.selectedEndOffset === 20 ? 'bg-slate-900 text-white border-slate-900' : 'bg-white hover:bg-slate-50 text-slate-700 border-slate-400/80'}">+20dk</button>
-                            <button type="button" onclick="setReportEndTimeOffset(30)" class="h-7 px-2.5 rounded-md text-[11px] font-semibold border transition ${ci.selectedEndOffset === 30 ? 'bg-slate-900 text-white border-slate-900' : 'bg-white hover:bg-slate-50 text-slate-700 border-slate-400/80'}">+30dk</button>
-                            <button type="button" onclick="setReportEndTimeOffset(60)" class="h-7 px-2.5 rounded-md text-[11px] font-semibold border transition ${ci.selectedEndOffset === 60 ? 'bg-slate-900 text-white border-slate-900' : 'bg-white hover:bg-slate-50 text-slate-700 border-slate-400/80'}">+1s</button>
-                            <button type="button" onclick="setReportEndTimeNow()" class="h-7 px-2.5 rounded-md text-[11px] font-semibold border transition ${ci.selectedEndOffset === 'now' ? 'bg-slate-900 text-white border-slate-900' : 'bg-slate-100 hover:bg-slate-200 text-slate-800 border-slate-400/80'}">Şimdi</button>
+                            <span class="text-[11px] font-semibold text-slate-600 mr-0.5">Bitiş:</span>
+                            <button type="button" onclick="setReportEndTimeOffset(20)" class="h-7 px-2.5 rounded text-[11px] font-semibold border transition ${ci.selectedEndOffset === 20 ? 'bg-slate-900 text-white border-slate-900' : 'bg-white hover:bg-slate-50 text-slate-700 border-slate-300'}">+20dk</button>
+                            <button type="button" onclick="setReportEndTimeOffset(30)" class="h-7 px-2.5 rounded text-[11px] font-semibold border transition ${ci.selectedEndOffset === 30 ? 'bg-slate-900 text-white border-slate-900' : 'bg-white hover:bg-slate-50 text-slate-700 border-slate-300'}">+30dk</button>
+                            <button type="button" onclick="setReportEndTimeOffset(60)" class="h-7 px-2.5 rounded text-[11px] font-semibold border transition ${ci.selectedEndOffset === 60 ? 'bg-slate-900 text-white border-slate-900' : 'bg-white hover:bg-slate-50 text-slate-700 border-slate-300'}">+1s</button>
+                            <button type="button" onclick="setReportEndTimeNow()" class="h-7 px-2.5 rounded text-[11px] font-semibold border transition ${ci.selectedEndOffset === 'now' ? 'bg-slate-900 text-white border-slate-900' : 'bg-slate-100 hover:bg-slate-200 text-slate-800 border-slate-300'}">Şimdi</button>
                         </div>
 
                         <div class="flex items-center gap-1.5">
-                            <label class="text-[11px] font-bold text-slate-700">Sonraki:</label>
+                            <label class="text-[11px] font-semibold text-slate-600">Sonraki:</label>
                             <input type="date" id="editorQuickNextDateInput" value="${escapeHtml(toIsoDate(AppState.currentFormData.nextInspectionDate || ci.nextControlDate) || '')}"
                                 onchange="updateReportNextDateManual(this.value)"
-                                class="h-8 border-[1.5px] border-slate-400/90 rounded-md px-2 text-xs font-semibold text-slate-900 bg-white tracking-normal focus:border-slate-900 focus:outline-none">
+                                class="h-7 border border-slate-300 rounded-md px-2 text-xs font-semibold text-slate-900 bg-white tracking-normal">
                         </div>
                     </div>
 
@@ -971,55 +969,55 @@ function renderSharedMeasuringDevicesSection(title = 'Ölçüm Aletleri Bilgiler
 
                                     oninput="updateMeasuringDeviceCell(${dIdx}, 'name', this.value)"
 
-                                    class="w-full h-9 px-2.5 border-[1.5px] ${isLockedManaged ? 'border-slate-300 bg-slate-100 text-slate-700' : 'border-slate-400/90 bg-white text-slate-900 focus:border-slate-900'} rounded-md font-semibold focus:outline-none">
+                                    class="w-full px-2 py-1.5 border border-slate-300 rounded-lg ${isLockedManaged ? 'bg-slate-100 text-slate-700' : 'bg-white'} font-semibold">
 
                             </div>
 
                             <div>
 
-                                <label class="block text-[11px] font-bold text-slate-800 mb-1">Seri No</label>
+                                <label class="block text-xs font-bold text-slate-700">Seri No</label>
 
                                 <input type="text" value="${escapeHtml(dev.serial || '')}" placeholder="" ${isLockedManaged ? 'readonly' : ''}
 
                                     oninput="updateMeasuringDeviceCell(${dIdx}, 'serial', this.value)"
 
-                                    class="w-full h-9 px-2.5 border-[1.5px] ${isLockedManaged ? 'border-slate-300 bg-slate-100 text-slate-700' : 'border-slate-400/90 bg-white text-slate-900 focus:border-slate-900'} rounded-md font-semibold focus:outline-none">
+                                    class="w-full px-2 py-1.5 border border-slate-300 rounded-lg ${isLockedManaged ? 'bg-slate-100 text-slate-700' : 'bg-white'}">
 
                             </div>
 
                             <div>
 
-                                <label class="block text-[11px] font-bold text-slate-800 mb-1">Sertifika No</label>
+                                <label class="block text-xs font-bold text-slate-700">Sertifika No</label>
 
                                 <input type="text" value="${escapeHtml(dev.certNo || '')}" placeholder="" ${isLockedManaged ? 'readonly' : ''}
 
                                     oninput="updateMeasuringDeviceCell(${dIdx}, 'certNo', this.value)"
 
-                                    class="w-full h-9 px-2.5 border-[1.5px] ${isLockedManaged ? 'border-slate-300 bg-slate-100 text-slate-700' : 'border-slate-400/90 bg-white text-slate-900 focus:border-slate-900'} rounded-md font-semibold focus:outline-none">
+                                    class="w-full px-2 py-1.5 border border-slate-300 rounded-lg ${isLockedManaged ? 'bg-slate-100 text-slate-700' : 'bg-white'}">
 
                             </div>
 
                             <div>
 
-                                <label class="block text-[11px] font-bold text-slate-800 mb-1">Kalibrasyon Tarihi</label>
+                                <label class="block text-xs font-bold text-slate-700">Kalibrasyon Tarihi</label>
 
                                 <input type="text" value="${escapeHtml(dev.calDate || '')}" placeholder="" ${isLockedManaged ? 'readonly' : ''}
 
                                     oninput="updateMeasuringDeviceCell(${dIdx}, 'calDate', this.value)"
 
-                                    class="w-full h-9 px-2.5 border-[1.5px] ${isLockedManaged ? 'border-slate-300 bg-slate-100 text-slate-700' : 'border-slate-400/90 bg-white text-slate-900 focus:border-slate-900'} rounded-md font-semibold focus:outline-none">
+                                    class="w-full px-2 py-1.5 border border-slate-300 rounded-lg ${isLockedManaged ? 'bg-slate-100 text-slate-700' : 'bg-white'}">
 
                             </div>
 
                             <div>
 
-                                <label class="block text-[11px] font-bold text-slate-800 mb-1">Geçerlilik Tarihi</label>
+                                <label class="block text-xs font-bold text-slate-700">Geçerlilik Tarihi</label>
 
                                 <input type="text" value="${escapeHtml(dev.validDate || '')}" placeholder="" ${isLockedManaged ? 'readonly' : ''}
 
                                     oninput="updateMeasuringDeviceCell(${dIdx}, 'validDate', this.value)"
 
-                                    class="w-full h-9 px-2.5 border-[1.5px] ${isLockedManaged ? 'border-slate-300 bg-slate-100 text-slate-700' : 'border-slate-400/90 bg-white text-slate-900 focus:border-slate-900'} rounded-md font-semibold focus:outline-none">
+                                    class="w-full px-2 py-1.5 border border-slate-300 rounded-lg ${isLockedManaged ? 'bg-slate-100 text-slate-700' : 'bg-white'}">
 
                             </div>
 
@@ -1029,7 +1027,7 @@ function renderSharedMeasuringDevicesSection(title = 'Ölçüm Aletleri Bilgiler
                     </div>
         `;
     }).join('') : `
-        <div class="p-4 rounded-xl border-2 border-dashed border-slate-300 bg-white text-center space-y-2.5">
+        <div class="p-4 rounded-xl border-2 border-dashed border-slate-200 bg-slate-50/70 text-center space-y-2.5">
             <div class="text-xs font-bold text-slate-700">Bu raporda henüz ölçüm cihazı tanımlı değil.</div>
             <div class="flex items-center justify-center gap-2 flex-wrap">
                 ${hasCatalogUi ? `
@@ -1091,7 +1089,7 @@ function renderSharedMeasuringDevicesSection(title = 'Ölçüm Aletleri Bilgiler
 
             </div>
 
-            <div class="p-2.5 bg-slate-200/70 space-y-2 text-xs">
+            <div class="p-2.5 space-y-2 text-xs">
 
                 ${cardsHtml}
 

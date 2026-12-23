@@ -605,13 +605,13 @@ function renderEvaluationAndFooterSection() {
 
             </div>
 
-            <div class="p-2.5 bg-slate-200/70 space-y-2.5">
+            <div class="p-3 space-y-5">
 
-            <div class="p-2.5 rounded-xl bg-white border border-slate-300 space-y-2">
+            <div>
 
-                <div class="flex items-center justify-between gap-2 flex-wrap">
+                <div class="flex items-center justify-between gap-2 mb-1.5 flex-wrap">
 
-                    <label class="block text-xs font-bold text-slate-900">7. Kusur Açıklamaları / Uygunsuzluklar</label>
+                    <label class="block text-xs font-semibold text-slate-800">7. Kusur Açıklamaları / Uygunsuzluklar</label>
 
                     <div class="flex items-center gap-2">
                         <button type="button"
@@ -638,13 +638,13 @@ function renderEvaluationAndFooterSection() {
                                 <textarea id="defectNotesTextarea" rows="${rowEst}"
                                     oninput="AppState.currentFormData.defectNotes=this.value; this.style.height='auto'; this.style.height=this.scrollHeight+'px'; triggerAutoSave();"
                                     placeholder="Gözle kontrol ve ölçümlerde işaretlenen kusurlar buraya otomatik eklenir..."
-                                    class="w-full border-[1.5px] border-slate-400/90 rounded-lg p-2.5 text-xs font-medium text-slate-900 leading-relaxed focus:border-slate-900 focus:outline-none bg-white overflow-hidden resize-none">${escapeHtml(fd.defectNotes || '')}</textarea>
+                                    class="w-full border border-slate-300 rounded-lg p-2.5 text-xs text-slate-800 leading-relaxed focus:border-slate-500 focus:outline-none bg-slate-50/50 focus:bg-white overflow-hidden resize-none">${escapeHtml(fd.defectNotes || '')}</textarea>
                                 ${typeof renderVoiceInputButtonHtml === 'function' ? renderVoiceInputButtonHtml('defectNotesTextarea', 'defectNotes') : ''}
                             </div>
                         `;
                     }
                     return `
-                        <div class="space-y-2">
+                        <div class="space-y-1.5">
                             ${rawLines.map((line, lIdx) => {
                                 const cleaned = line.replace(/^[•\-\*]\s*/, '');
                                 const match = cleaned.match(/^\[([^\]]+)\]:\s*(.*)$/);
@@ -652,7 +652,7 @@ function renderEvaluationAndFooterSection() {
                                 const body = (match ? match[2] : cleaned).replace(/\s*\*\*+\s*$/, '');
                                 const canJump = Boolean(match && is2201);
                                 return `
-                                    <div class="p-2.5 rounded-lg bg-rose-50/70 border border-rose-300 space-y-1.5">
+                                    <div class="p-2.5 rounded-lg bg-rose-50/50 border border-rose-200 space-y-1.5">
                                         <div class="flex items-start justify-between gap-2">
                                             <button type="button" ${canJump ? `onclick="jumpToDefectSourceItem('${escapeForJs(tag)}')"` : ''}
                                                 class="text-left min-w-0 flex-1 ${canJump ? 'cursor-pointer hover:underline' : 'cursor-default'}">
@@ -667,7 +667,7 @@ function renderEvaluationAndFooterSection() {
                                                     Düzenle
                                                 </button>
                                                 <button type="button" onclick="removeSingleDefectLineWithUndo(${lIdx})"
-                                                    class="h-6 px-2 rounded bg-white hover:bg-rose-100 text-rose-700 border border-rose-300 text-[10px] font-semibold">
+                                                    class="h-6 px-2 rounded bg-white hover:bg-rose-100 text-rose-700 border border-rose-200 text-[10px] font-semibold">
                                                     Kaldır
                                                 </button>
                                             </div>
@@ -685,8 +685,8 @@ function renderEvaluationAndFooterSection() {
             ${is2201 ? `
                 <button type="button"
                     onclick="AppState.showAllAreas=false; AppState.activeAreaIndex=4; paintInspectionEditorUI(); document.getElementById('pageContent')?.scrollTo({top:0,behavior:'smooth'});"
-                    class="w-full px-3 py-2.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 flex items-center justify-between gap-2 text-left transition">
-                    <span class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                    class="w-full px-3 py-2 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 flex items-center justify-between gap-2 text-left transition">
+                    <span class="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
                         <i class="fa-regular fa-images text-slate-600"></i>
                         <span>8. Ekipman Fotoğrafları (${photoCount} fotoğraf)</span>
                     </span>
@@ -697,10 +697,10 @@ function renderEvaluationAndFooterSection() {
                 </button>
             ` : ''}
 
-            <div class="p-2.5 rounded-xl bg-white border border-slate-300 space-y-1.5">
+            <div>
 
-                <div class="flex items-center justify-between gap-2">
-                    <label for="generalNotesTextarea" class="block text-xs font-bold text-slate-900">9. Notlar (İsteğe Bağlı)</label>
+                <div class="flex items-center justify-between gap-2 mb-1">
+                    <label for="generalNotesTextarea" class="block text-xs font-semibold text-slate-800">9. Notlar (İsteğe Bağlı)</label>
                     ${typeof renderVoiceInputButtonHtml === 'function' ? renderVoiceInputButtonHtml('generalNotesTextarea', 'generalNotes') : ''}
                 </div>
 
@@ -710,23 +710,23 @@ function renderEvaluationAndFooterSection() {
 
                     placeholder="Boş bırakılırsa 2.1'deki Proje / Tek Hat Şeması seçiminize göre otomatik standart not yazılır..."
 
-                    class="w-full border-[1.5px] border-slate-400/90 rounded-lg p-2.5 text-xs font-medium text-slate-900 focus:border-slate-900 focus:outline-none bg-white">${fd.generalNotes || ''}</textarea>
+                    class="w-full border border-slate-300 rounded-lg p-2 text-slate-800 focus:border-slate-500 focus:outline-none bg-slate-50/50 focus:bg-white">${fd.generalNotes || ''}</textarea>
 
             </div>
 
-            <div class="p-2.5 rounded-xl bg-white border border-slate-300 space-y-2">
+            <div class="space-y-2 pt-3 border-t border-slate-200">
 
                 <div>
 
-                    <label class="block text-xs font-bold text-slate-900 mb-1.5">10. Sonuç ve Kanaat</label>
+                    <label class="block text-xs font-semibold text-slate-800 mb-1.5">10. Sonuç ve Kanaat</label>
 
                     <div class="grid grid-cols-2 gap-2">
                         <button type="button"
                             onclick="setOverallResultWithGuard('UYGUN')"
-                            class="h-10 px-3 rounded-lg border-[1.5px] font-bold text-xs flex items-center justify-center gap-1.5 transition active:scale-95 ${
+                            class="h-10 px-3 rounded-lg border font-bold text-xs flex items-center justify-center gap-1.5 transition active:scale-95 ${
                                 isSuitable
                                     ? 'border-emerald-600 bg-emerald-600 text-white'
-                                    : 'border-slate-400/80 bg-white text-slate-700 hover:bg-slate-50'
+                                    : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
                             }">
                             <i class="fa-solid fa-check"></i>
                             <span>UYGUN</span>

@@ -1517,7 +1517,7 @@ function renderPhotoSectionUI() {
 
             </div>
 
-            <div class="p-2.5 bg-slate-200/70 space-y-2.5">
+            <div class="p-3 space-y-2.5">
 
             <!-- Upload / Camera Buttons -->
 
@@ -1533,7 +1533,7 @@ function renderPhotoSectionUI() {
 
                 </label>
 
-                <label class="flex items-center justify-center gap-1.5 h-9 px-3 rounded-lg border-[1.5px] border-slate-400/90 bg-white hover:bg-slate-50 text-slate-800 font-semibold text-xs cursor-pointer active:scale-95 transition text-center">
+                <label class="flex items-center justify-center gap-1.5 h-9 px-3 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-xs cursor-pointer active:scale-95 transition text-center">
 
                     <i class="fa-regular fa-images text-xs"></i>
 
@@ -1551,7 +1551,7 @@ function renderPhotoSectionUI() {
 
             ${photos.length === 0 ? `
 
-                <div class="py-5 text-center text-slate-500 bg-white rounded-xl border border-dashed border-slate-300 text-xs font-medium">
+                <div class="py-4 text-center text-slate-400 bg-slate-50 rounded-xl border border-dashed border-slate-200 text-xs">
 
                     Henüz fotoğraf eklenmedi.
 
@@ -1559,7 +1559,7 @@ function renderPhotoSectionUI() {
 
             ` : `
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
 
                     ${photos.map((ph, idx) => {
                         const photoNum = idx + 1;
@@ -1573,7 +1573,7 @@ function renderPhotoSectionUI() {
                         }
 
                         return `
-                        <div class="bg-white rounded-xl border border-slate-300 overflow-hidden flex flex-col shadow-xs">
+                        <div class="bg-slate-50 rounded-xl border border-slate-200 overflow-hidden flex flex-col shadow-2xs">
                             <div class="relative bg-black h-36 flex items-center justify-center cursor-pointer group" onclick="openPhotoPreviewModal(${idx})">
                                 <img src="${ph.dataUrl}" class="max-h-full max-w-full object-contain">
                                 <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition flex items-center justify-center text-white text-xs font-bold gap-1">
@@ -1589,12 +1589,12 @@ function renderPhotoSectionUI() {
                                 ` : ''}
                             </div>
                             <div class="p-2.5 space-y-2 flex-1 flex flex-col justify-between">
-                                <div class="p-2 rounded-lg bg-slate-50 border border-slate-200">
+                                <div>
                                     <label class="block text-[11px] font-bold text-slate-800 mb-1">Açıklama</label>
                                     <input type="text" id="photoCaptionInput_${idx}" value="${(typeof escapeHtml !== 'undefined' ? escapeHtml(curCaption) : curCaption)}"
                                         placeholder="Fotoğraf hakkında açıklama / tespit giriniz..."
                                         oninput="updatePhotoCaption(${idx}, this.value)"
-                                        class="w-full h-9 border-[1.5px] border-slate-400/90 rounded-md px-2.5 text-xs font-semibold text-slate-900 bg-white focus:border-slate-900 focus:outline-none">
+                                        class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs text-slate-700 bg-white focus:border-sky-500 focus:outline-none">
                                 </div>
                                 <div class="flex items-center justify-between pt-2 border-t border-slate-200 text-[11px]">
                                     <div class="flex items-center gap-2.5">
@@ -1605,7 +1605,7 @@ function renderPhotoSectionUI() {
                                             <i class="fa-solid fa-floppy-disk"></i> Galeri
                                         </button>
                                     </div>
-                                    <button onclick="removeReportPhoto(${idx})" class="text-slate-500 hover:text-rose-600 font-bold flex items-center gap-1 active:scale-95">
+                                    <button onclick="removeReportPhoto(${idx})" class="text-slate-400 hover:text-rose-600 font-bold flex items-center gap-1 active:scale-95">
                                         <i class="fa-regular fa-trash-can"></i> Sil
                                     </button>
                                 </div>
