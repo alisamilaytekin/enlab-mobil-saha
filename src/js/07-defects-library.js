@@ -898,7 +898,7 @@ function jumpToDefectSourceItem(tagText) {
     if (!clean) return;
     if (clean.startsWith('6.1') || clean.startsWith('6.2') || clean.startsWith('6.3')) {
         AppState.showAllAreas = false;
-        AppState.activeAreaIndex = 3;
+        AppState.activeAreaIndex = clean.includes('linye') ? 31 : 3;
         paintInspectionEditorUI();
         document.getElementById('pageContent')?.scrollTo({ top: 0, behavior: 'smooth' });
         return;

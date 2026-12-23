@@ -624,40 +624,43 @@ function evaluateLinyeRowStatus(rowObj, panelIk3 = NaN) {
 window.evaluateLinyeRowStatus = evaluateLinyeRowStatus;
 
 function getElectricalMeasurementStats(fd) {
-    if (!fd) return { linyeTotal: 0, measurementDefectCount: 0 };
+    if (!fd) return { linyeTotal: 0, linyeDefectCount: 0, otherMeasDefectCount: 0, measurementDefectCount: 0 };
     const answers = fd.answers || {};
     const panelIk3 = parseElectricalNumber(answers[`q_${ELEC_61_GUIDS.IK3}`]);
     const tr = fd.tableRows || {};
     const linyeRows = Array.isArray(tr.topic_3_3) ? tr.topic_3_3 : [];
-    let defectCount = 0;
+    let linyeDefectCount = 0;
+    let otherMeasDefectCount = 0;
 
     ELECTRICAL_61_X_DEFECTS.forEach(item => {
-        if (isElectricalMarkedX(answers[`q_${item.guid}`])) defectCount++;
+        if (isElectricalMarkedX(answers[`q_${item.guid}`])) otherMeasDefectCount++;
     });
 
     linyeRows.forEach(r => {
         if (!r || typeof r !== 'object') return;
         const evalRes = evaluateLinyeRowStatus(r, panelIk3);
-        if (evalRes.isBad) defectCount++;
+        if (evalRes.isBad) linyeDefectCount++;
     });
 
     (tr.topic_3_4 || []).forEach(r => {
         if (!r || typeof r !== 'object') return;
         const resVal = String(r[TOPIC_3_4_RES_GUID] || '').trim();
         const hasX = Object.keys(TOPIC_3_4_MEASURED_COLS).some(g => isElectricalMarkedX(r[g]));
-        if (hasX || resVal === 'Uygun Değil' || resVal === 'X') defectCount++;
+        if (hasX || resVal === 'Uygun Değil' || resVal === 'X') otherMeasDefectCount++;
     });
 
     (tr.topic_3_5 || []).forEach(r => {
         if (!r || typeof r !== 'object') return;
         const resVal = String(r[TOPIC_3_5_RES_GUID] || '').trim();
         const hasX = Object.keys(TOPIC_3_5_MEASURED_COLS).some(g => isElectricalMarkedX(r[g]));
-        if (hasX || resVal === 'Uygun Değil' || resVal === 'X') defectCount++;
+        if (hasX || resVal === 'Uygun Değil' || resVal === 'X') otherMeasDefectCount++;
     });
 
     return {
         linyeTotal: linyeRows.length,
-        measurementDefectCount: defectCount
+        linyeDefectCount,
+        otherMeasDefectCount,
+        measurementDefectCount: linyeDefectCount + otherMeasDefectCount
     };
 }
 window.getElectricalMeasurementStats = getElectricalMeasurementStats;
@@ -1157,28 +1160,30 @@ function renderElectrical2201Editor() {
 
     const measStats = getElectricalMeasurementStats(fd);
     const linyeCount = Math.max(measStats.linyeTotal, 1);
-    const measDefectCount = measStats.measurementDefectCount;
+    const linyeDefectCount = measStats.linyeDefectCount || 0;
+    const otherMeasDefectCount = measStats.otherMeasDefectCount || 0;
     const photoCount = (fd.photos || []).length;
 
-    // 5 Net, Kompakt Adım (390px'te kesilmeyecek flex-auto düzen)
+    // 6 Net, Kompakt Adım — 6.1 Linye ayrı tam sayfa sekmesinde
     const steps = [
         { short: 'Genel', id: 0 },
         { short: 'Gözle', id: 2, defectCount: visualDefectCount },
-        { short: measDefectCount > 0 ? 'Ölçüm' : `Ölçüm (${linyeCount})`, id: 3, defectCount: measDefectCount },
+        { short: 'Ölçüm', id: 3, defectCount: otherMeasDefectCount },
+        { short: linyeDefectCount > 0 ? 'Linye' : `Linye (${linyeCount})`, id: 31, defectCount: linyeDefectCount },
         { short: photoCount > 0 ? `Foto (${photoCount})` : 'Foto', id: 4 },
         { short: 'Sonuç', id: 5, isBad: fd.overallResult === 'UYGUN DEĞİL' }
     ];
 
     const tabsHtml = `
-        <div id="editorStepTabsBar" class="sticky top-0 z-20 bg-white/95 backdrop-blur-sm p-1 rounded-xl border border-slate-200 flex items-center gap-1">
+        <div id="editorStepTabsBar" class="sticky top-0 z-20 bg-white/95 backdrop-blur-sm p-1 rounded-xl border border-slate-200 flex items-center gap-0.5 overflow-x-auto no-scrollbar">
             ${steps.map(s => {
                 const isActive = activeIdx === s.id;
                 const badgeHtml = s.defectCount > 0
-                    ? `<span class="ml-1 px-1 py-0.5 rounded-full text-[9px] font-bold leading-none shrink-0 ${isActive ? 'bg-rose-500 text-white' : 'bg-rose-600 text-white'}">${s.defectCount}✕</span>`
-                    : (s.isBad ? `<span class="ml-1 w-1.5 h-1.5 rounded-full shrink-0 ${isActive ? 'bg-rose-400' : 'bg-rose-600'}" aria-label="Uygun Değil"></span>` : '');
+                    ? `<span class="ml-0.5 px-1 py-0.5 rounded-full text-[9px] font-bold leading-none shrink-0 ${isActive ? 'bg-rose-500 text-white' : 'bg-rose-600 text-white'}">${s.defectCount}✕</span>`
+                    : (s.isBad ? `<span class="ml-0.5 w-1.5 h-1.5 rounded-full shrink-0 ${isActive ? 'bg-rose-400' : 'bg-rose-600'}" aria-label="Uygun Değil"></span>` : '');
                 return `
                     <button type="button" onclick="AppState.showAllAreas = false; AppState.activeAreaIndex = ${s.id}; paintInspectionEditorUI(); document.getElementById('pageContent')?.scrollTo({top: 0, behavior: 'smooth'});"
-                        class="h-8 px-1.5 flex-auto min-w-0 rounded-lg text-[11px] font-semibold text-center whitespace-nowrap transition flex items-center justify-center ${
+                        class="h-8 px-1.5 flex-auto min-w-0 rounded-lg text-[10.5px] font-semibold text-center whitespace-nowrap transition flex items-center justify-center ${
                             isActive
                                 ? 'bg-slate-900 text-white'
                                 : 'text-slate-700 hover:bg-slate-100'
@@ -1198,6 +1203,8 @@ function renderElectrical2201Editor() {
 
     const showTab3 = (activeIdx === 3);
 
+    const showTabLinye = (activeIdx === 31);
+
     const showTab4 = (activeIdx === 4);
 
     const showTab5 = (activeIdx === 5);
@@ -1214,7 +1221,14 @@ function renderElectrical2201Editor() {
 
     const area2Html = (showTab2 && areas[2]) ? renderElectrical2201AreaBlock(areas[2], '5') : '';
 
-    const area3Html = (showTab3 && areas[3]) ? renderElectrical2201AreaBlock(areas[3], '6') : '';
+    const area3Html = (showTab3 && areas[3]) ? renderElectrical2201AreaBlock(areas[3], '6', { excludeLinye: true }) : '';
+
+    const linyeTopicObj = areas[3]?.topics?.find(t => t.index === 3);
+    const linyeTabHtml = (showTabLinye && areas[3] && linyeTopicObj) ? `
+        <div class="bg-white rounded-xl border border-slate-300 shadow-xs overflow-hidden">
+            ${renderElectrical2201Topic(areas[3], linyeTopicObj, '6')}
+        </div>
+    ` : '';
 
     const photosHtml = showTab4 ? renderPhotoSectionUI() : '';
 
@@ -1238,6 +1252,8 @@ function renderElectrical2201Editor() {
             ${area2Html}
 
             ${area3Html}
+
+            ${linyeTabHtml}
 
             ${photosHtml}
 
@@ -1324,8 +1340,8 @@ function renderElectricalInlineStepFooter() {
     const insp = AppState.currentInspection;
     const fd = AppState.currentFormData;
     if (!insp || !fd) return '';
-    const order = [0, 2, 3, 4, 5];
-    const labels = { 0: 'Genel', 2: 'Gözle', 3: 'Ölçüm', 4: 'Foto', 5: 'Sonuç' };
+    const order = [0, 2, 3, 31, 4, 5];
+    const labels = { 0: 'Genel', 2: 'Gözle', 3: 'Ölçüm', 31: 'Linye', 4: 'Foto', 5: 'Sonuç' };
     const curId = order.includes(AppState.activeAreaIndex) ? AppState.activeAreaIndex : 0;
     const pos = order.indexOf(curId);
     const prevId = pos > 0 ? order[pos - 1] : null;
@@ -1355,12 +1371,15 @@ function renderElectricalInlineStepFooter() {
 }
 window.renderElectricalInlineStepFooter = renderElectricalInlineStepFooter;
 
-function renderElectrical2201AreaBlock(area, secNum) {
+function renderElectrical2201AreaBlock(area, secNum, opts = {}) {
 
     const areaHeading = getConciseAreaHeading(area);
     const stdApplied = Boolean(AppState.currentFormData?._standard21Applied);
     const comp = area.index === 2 ? getElectricalCompletionReport(AppState.currentInspection, AppState.currentFormData) : null;
     const onlyDefects = Boolean(AppState.visualOnlyDefects);
+    const visibleTopics = (opts && opts.excludeLinye && area.index === 3)
+        ? area.topics.filter(t => t.index !== 3)
+        : area.topics;
 
     return `
 
@@ -1438,7 +1457,7 @@ function renderElectrical2201AreaBlock(area, secNum) {
 
             <div class="${(area.index === 0 || area.index === 2 || area.index === 3) ? 'bg-slate-200/70 space-y-3' : 'p-2.5 space-y-2.5'}">
 
-                ${area.topics.map(topic => renderElectrical2201Topic(area, topic, secNum)).join('')}
+                ${visibleTopics.map(topic => renderElectrical2201Topic(area, topic, secNum)).join('')}
 
             </div>
 
@@ -3527,49 +3546,40 @@ function autofillThermalCamera(tKey) {
 
 
 // ============================================================================
-// PANO GRUP KURUCU (6.1 LİNYE SET / BLOK OLUŞTURUCU)
+// PANO GRUP KURUCU (6.1 LİNYE SET / BLOK OLUŞTURUCU — GERÇEKÇİ SVG & MANUEL ÇİP)
 // ============================================================================
 
 const LINYE_GROUP_CUSTOM_SETS_KEY = 'enlab_linye_custom_sets_v1';
 
 const LINYE_GROUP_PREFIX_CHIPS = ['Ayd', 'Priz', 'Klima', 'UPS', 'Makine', 'Kat', 'Ana'];
+const LINYE_CURVE_CHIPS = ['B', 'C', 'D', 'Tmş', 'Rccb'];
+const LINYE_RCD_CURVE_CHIPS = ['Rccb', 'Rcbo', 'B', 'C'];
+const LINYE_POLE_CHIPS = ['1', '2', '3', '4'];
+const LINYE_AMP_CHIPS_MCB = ['6', '10', '16', '20', '25', '32', '40', '50', '63', '80', '100'];
+const LINYE_AMP_CHIPS_TMS = ['63', '100', '125', '160', '200', '250', '315', '400', '630'];
+const LINYE_AMP_CHIPS_RCD = ['16', '25', '32', '40', '63', '80', '100', '125'];
+const LINYE_CABLE_CHIPS = ['1,5', '2,5', '4', '6', '10', '16', '25', '35', '50', '70', '95', '120'];
 
-const LINYE_FEEDER_PRESETS = [
-    { id: 'mcb_3p_c25', label: '3P C25 (4mm²)', curve: 'C', poles: '3', inAmp: '25', icu: '10', phase: '4', npen: '4', pe: '4', ib: '20', iz: '36', rcdI: '-', rcdT: '-', rcdMatch: 'rccb_4p_25_30' },
-    { id: 'mcb_3p_c32', label: '3P C32 (6mm²)', curve: 'C', poles: '3', inAmp: '32', icu: '10', phase: '6', npen: '6', pe: '6', ib: '26', iz: '46', rcdI: '-', rcdT: '-', rcdMatch: 'rccb_4p_40_30' },
-    { id: 'mcb_3p_c40', label: '3P C40 (10mm²)', curve: 'C', poles: '3', inAmp: '40', icu: '10', phase: '10', npen: '10', pe: '10', ib: '32', iz: '63', rcdI: '-', rcdT: '-', rcdMatch: 'rccb_4p_40_30' },
-    { id: 'mcb_3p_c63', label: '3P C63 (16mm²)', curve: 'C', poles: '3', inAmp: '63', icu: '10', phase: '16', npen: '16', pe: '16', ib: '50', iz: '85', rcdI: '-', rcdT: '-', rcdMatch: 'rccb_4p_63_30' },
-    { id: 'mcb_1p_c25', label: '1P C25 (4mm²)', curve: 'C', poles: '1', inAmp: '25', icu: '6', phase: '4', npen: '4', pe: '4', ib: '20', iz: '36', rcdI: '-', rcdT: '-', rcdMatch: 'rccb_2p_25_30' },
-    { id: 'mcb_1p_c32', label: '1P C32 (6mm²)', curve: 'C', poles: '1', inAmp: '32', icu: '6', phase: '6', npen: '6', pe: '6', ib: '25', iz: '46', rcdI: '-', rcdT: '-', rcdMatch: 'rccb_2p_40_30' },
-    { id: 'tms_3p_100', label: 'TMŞ 100A (35mm²)', curve: 'Tmş', poles: '3', inAmp: '100', icu: '25', phase: '35', npen: '35', pe: '16', ib: '80', iz: '138', rcdI: '-', rcdT: '-', isTms: true },
-    { id: 'tms_3p_160', label: 'TMŞ 160A (50mm²)', curve: 'Tmş', poles: '3', inAmp: '160', icu: '25', phase: '50', npen: '50', pe: '25', ib: '130', iz: '168', rcdI: '-', rcdT: '-', isTms: true },
-    { id: 'tms_3p_250', label: 'TMŞ 250A (70mm²)', curve: 'Tmş', poles: '3', inAmp: '250', icu: '36', phase: '70', npen: '70', pe: '35', ib: '200', iz: '213', rcdI: '-', rcdT: '-', isTms: true },
-    { id: 'tms_3p_400', label: 'TMŞ 400A (120mm²)', curve: 'Tmş', poles: '3', inAmp: '400', icu: '36', phase: '120', npen: '120', pe: '70', ib: '280', iz: '299', rcdI: '-', rcdT: '-', isTms: true }
-];
+function createBlankLinyeSpec(overrides = {}) {
+    return Object.assign({
+        curve: '',
+        poles: '',
+        inAmp: '',
+        icu: '',
+        phase: '',
+        npen: '',
+        pe: '',
+        ib: '',
+        iz: ''
+    }, overrides);
+}
 
-const LINYE_RCD_PRESETS = [
-    { id: 'rccb_4p_25_30', label: '4P 25A 30mA (4mm²)', curve: 'Rccb', poles: '4', inAmp: '25', icu: '10', phase: '4', npen: '4', pe: '4', ib: '20', iz: '36', rcdI: '30', rcdT: '25' },
-    { id: 'rccb_4p_40_30', label: '4P 40A 30mA (10mm²)', curve: 'Rccb', poles: '4', inAmp: '40', icu: '10', phase: '10', npen: '10', pe: '10', ib: '32', iz: '63', rcdI: '30', rcdT: '25' },
-    { id: 'rccb_4p_63_30', label: '4P 63A 30mA (16mm²)', curve: 'Rccb', poles: '4', inAmp: '63', icu: '10', phase: '16', npen: '16', pe: '16', ib: '50', iz: '85', rcdI: '30', rcdT: '25' },
-    { id: 'rccb_4p_63_300', label: '4P 63A 300mA (16mm²)', curve: 'Rccb', poles: '4', inAmp: '63', icu: '10', phase: '16', npen: '16', pe: '16', ib: '50', iz: '85', rcdI: '300', rcdT: '35' },
-    { id: 'rccb_4p_100_300', label: '4P 100A 300mA (35mm²)', curve: 'Rccb', poles: '4', inAmp: '100', icu: '10', phase: '35', npen: '35', pe: '16', ib: '80', iz: '138', rcdI: '300', rcdT: '35' },
-    { id: 'rccb_2p_25_30', label: '2P 25A 30mA (4mm²)', curve: 'Rccb', poles: '2', inAmp: '25', icu: '6', phase: '4', npen: '4', pe: '4', ib: '20', iz: '36', rcdI: '30', rcdT: '25' },
-    { id: 'rccb_2p_40_30', label: '2P 40A 30mA (6mm²)', curve: 'Rccb', poles: '2', inAmp: '40', icu: '6', phase: '6', npen: '6', pe: '6', ib: '32', iz: '46', rcdI: '30', rcdT: '25' }
-];
-
-const LINYE_EXIT_PRESETS = [
-    { id: 'mcb_1p_b10', label: '1P B10 (1,5mm²)', curve: 'B', poles: '1', inAmp: '10', icu: '6', phase: '1,5', npen: '1,5', pe: '1,5', ib: '8', iz: '19,5' },
-    { id: 'mcb_1p_b16', label: '1P B16 (2,5mm²)', curve: 'B', poles: '1', inAmp: '16', icu: '6', phase: '2,5', npen: '2,5', pe: '2,5', ib: '12', iz: '27' },
-    { id: 'mcb_1p_c10', label: '1P C10 (1,5mm²)', curve: 'C', poles: '1', inAmp: '10', icu: '6', phase: '1,5', npen: '1,5', pe: '1,5', ib: '8', iz: '19,5' },
-    { id: 'mcb_1p_c16', label: '1P C16 (2,5mm²)', curve: 'C', poles: '1', inAmp: '16', icu: '6', phase: '2,5', npen: '2,5', pe: '2,5', ib: '12', iz: '27' },
-    { id: 'mcb_1p_c20', label: '1P C20 (4mm²)', curve: 'C', poles: '1', inAmp: '20', icu: '6', phase: '4', npen: '4', pe: '4', ib: '16', iz: '36' },
-    { id: 'mcb_1p_c25', label: '1P C25 (4mm²)', curve: 'C', poles: '1', inAmp: '25', icu: '6', phase: '4', npen: '4', pe: '4', ib: '20', iz: '36' },
-    { id: 'mcb_1p_c32', label: '1P C32 (6mm²)', curve: 'C', poles: '1', inAmp: '32', icu: '6', phase: '6', npen: '6', pe: '6', ib: '25', iz: '46' },
-    { id: 'mcb_3p_c16', label: '3P C16 (2,5mm²)', curve: 'C', poles: '3', inAmp: '16', icu: '10', phase: '2,5', npen: '2,5', pe: '2,5', ib: '12', iz: '27' },
-    { id: 'mcb_3p_c25', label: '3P C25 (4mm²)', curve: 'C', poles: '3', inAmp: '25', icu: '10', phase: '4', npen: '4', pe: '4', ib: '20', iz: '36' },
-    { id: 'mcb_3p_c32', label: '3P C32 (6mm²)', curve: 'C', poles: '3', inAmp: '32', icu: '10', phase: '6', npen: '6', pe: '6', ib: '26', iz: '46' },
-    { id: 'mcb_3p_c40', label: '3P C40 (10mm²)', curve: 'C', poles: '3', inAmp: '40', icu: '10', phase: '10', npen: '10', pe: '10', ib: '32', iz: '63' }
-];
+function createBlankLinyeExit(overrides = {}) {
+    return Object.assign({
+        suffix: 'sigorta',
+        count: 10
+    }, createBlankLinyeSpec(), overrides);
+}
 
 const LINYE_GROUP_BUILTIN_TEMPLATES = [
     {
@@ -3581,11 +3591,11 @@ const LINYE_GROUP_BUILTIN_TEMPLATES = [
             autoNum: false,
             feederEnabled: true,
             feederName: 'besleme',
-            feederPresetId: 'mcb_3p_c25',
+            feeder: createBlankLinyeSpec(),
             rcdEnabled: true,
             rcdName: 'kakr',
-            rcdPresetId: 'rccb_4p_25_30',
-            exits: [{ presetId: 'mcb_1p_c16', suffix: 'sigorta', count: 10 }]
+            rcd: Object.assign(createBlankLinyeSpec({ curve: 'Rccb' }), { nominalMa: '30' }),
+            exits: [createBlankLinyeExit({ suffix: 'sigorta', count: 10 })]
         }
     },
     {
@@ -3597,11 +3607,11 @@ const LINYE_GROUP_BUILTIN_TEMPLATES = [
             autoNum: false,
             feederEnabled: false,
             feederName: 'besleme',
-            feederPresetId: 'mcb_3p_c25',
+            feeder: createBlankLinyeSpec(),
             rcdEnabled: true,
             rcdName: 'kakr',
-            rcdPresetId: 'rccb_4p_25_30',
-            exits: [{ presetId: 'mcb_1p_c16', suffix: 'sigorta', count: 10 }]
+            rcd: Object.assign(createBlankLinyeSpec({ curve: 'Rccb' }), { nominalMa: '30' }),
+            exits: [createBlankLinyeExit({ suffix: 'sigorta', count: 10 })]
         }
     },
     {
@@ -3613,26 +3623,42 @@ const LINYE_GROUP_BUILTIN_TEMPLATES = [
             autoNum: false,
             feederEnabled: true,
             feederName: 'besleme',
-            feederPresetId: 'mcb_3p_c32',
+            feeder: createBlankLinyeSpec(),
             rcdEnabled: false,
             rcdName: 'kakr',
-            rcdPresetId: 'rccb_4p_40_30',
-            exits: [{ presetId: 'mcb_1p_c20', suffix: 'sigorta', count: 6 }]
+            rcd: Object.assign(createBlankLinyeSpec({ curve: 'Rccb' }), { nominalMa: '30' }),
+            exits: [createBlankLinyeExit({ suffix: 'sigorta', count: 6 })]
         }
     },
     {
-        id: 'main_tms',
-        label: 'Ana TMŞ',
-        shortLabel: 'Ana TMŞ',
+        id: 'tms_rcd',
+        label: 'TMŞ + KAKR',
+        shortLabel: 'TMŞ · KAKR',
         config: {
             prefix: 'Ana',
             autoNum: false,
             feederEnabled: true,
             feederName: 'şalter',
-            feederPresetId: 'tms_3p_250',
-            rcdEnabled: false,
+            feeder: createBlankLinyeSpec({ curve: 'Tmş' }),
+            rcdEnabled: true,
             rcdName: 'kakr',
-            rcdPresetId: 'rccb_4p_100_300',
+            rcd: Object.assign(createBlankLinyeSpec({ curve: 'Rccb' }), { nominalMa: '300' }),
+            exits: []
+        }
+    },
+    {
+        id: 'mcb_rcd',
+        label: 'Sigorta + KAKR',
+        shortLabel: 'Sigorta · KAKR',
+        config: {
+            prefix: 'Priz',
+            autoNum: false,
+            feederEnabled: true,
+            feederName: 'sigorta',
+            feeder: createBlankLinyeSpec(),
+            rcdEnabled: true,
+            rcdName: 'kakr',
+            rcd: Object.assign(createBlankLinyeSpec({ curve: 'Rccb' }), { nominalMa: '30' }),
             exits: []
         }
     },
@@ -3645,11 +3671,27 @@ const LINYE_GROUP_BUILTIN_TEMPLATES = [
             autoNum: false,
             feederEnabled: true,
             feederName: 'şalter',
-            feederPresetId: 'tms_3p_100',
+            feeder: createBlankLinyeSpec({ curve: 'Tmş' }),
             rcdEnabled: true,
             rcdName: 'kakr',
-            rcdPresetId: 'rccb_4p_100_300',
-            exits: [{ presetId: 'mcb_3p_c25', suffix: 'sigorta', count: 6 }]
+            rcd: Object.assign(createBlankLinyeSpec({ curve: 'Rccb' }), { nominalMa: '300' }),
+            exits: [createBlankLinyeExit({ suffix: 'sigorta', count: 6 })]
+        }
+    },
+    {
+        id: 'main_tms',
+        label: 'Ana TMŞ',
+        shortLabel: 'Ana TMŞ',
+        config: {
+            prefix: 'Ana',
+            autoNum: false,
+            feederEnabled: true,
+            feederName: 'şalter',
+            feeder: createBlankLinyeSpec({ curve: 'Tmş' }),
+            rcdEnabled: false,
+            rcdName: 'kakr',
+            rcd: Object.assign(createBlankLinyeSpec({ curve: 'Rccb' }), { nominalMa: '300' }),
+            exits: []
         }
     },
     {
@@ -3661,14 +3703,47 @@ const LINYE_GROUP_BUILTIN_TEMPLATES = [
             autoNum: false,
             feederEnabled: false,
             feederName: 'besleme',
-            feederPresetId: 'mcb_3p_c25',
+            feeder: createBlankLinyeSpec(),
             rcdEnabled: false,
             rcdName: 'kakr',
-            rcdPresetId: 'rccb_4p_25_30',
-            exits: [{ presetId: 'mcb_1p_c16', suffix: 'sigorta', count: 10 }]
+            rcd: Object.assign(createBlankLinyeSpec({ curve: 'Rccb' }), { nominalMa: '30' }),
+            exits: [createBlankLinyeExit({ suffix: 'sigorta', count: 10 })]
         }
     }
 ];
+
+function isLinyeCurveTms(curve) {
+    const c = String(curve || '').trim().toLowerCase();
+    return c === 'tmş' || c === 'tms' || c === 'mccb';
+}
+
+function normalizeLinyeGroupConfig(rawCfg) {
+    const src = rawCfg && typeof rawCfg === 'object' ? JSON.parse(JSON.stringify(rawCfg)) : {};
+    const feeder = createBlankLinyeSpec(src.feeder && typeof src.feeder === 'object' ? src.feeder : {});
+    if (!src.feeder && typeof src.feederPresetId === 'string' && src.feederPresetId.startsWith('tms_')) {
+        feeder.curve = 'Tmş';
+    }
+    const rcd = Object.assign(createBlankLinyeSpec({ curve: 'Rccb' }), { nominalMa: '30' }, src.rcd && typeof src.rcd === 'object' ? src.rcd : {});
+    if (!src.rcd && typeof src.rcdPresetId === 'string' && src.rcdPresetId.endsWith('_300')) {
+        rcd.nominalMa = '300';
+    }
+    const exits = Array.isArray(src.exits)
+        ? src.exits.map(ex => createBlankLinyeExit(ex && typeof ex === 'object' ? ex : {}))
+        : [];
+    return {
+        prefix: src.prefix !== undefined ? String(src.prefix) : 'Ayd',
+        autoNum: Boolean(src.autoNum),
+        feederEnabled: src.feederEnabled !== undefined ? Boolean(src.feederEnabled) : true,
+        feederName: src.feederName !== undefined ? String(src.feederName) : 'besleme',
+        feeder,
+        rcdEnabled: src.rcdEnabled !== undefined ? Boolean(src.rcdEnabled) : true,
+        rcdName: src.rcdName !== undefined ? String(src.rcdName) : 'kakr',
+        rcd,
+        rcdTripI: src.rcdTripI || '',
+        rcdTripT: src.rcdTripT || '',
+        exits
+    };
+}
 
 function getSavedLinyeGroupSets() {
     try {
@@ -3710,28 +3785,28 @@ function generateRandomLinyeRcdValues(nominalMa = '30', prevI = '', prevT = '') 
 
 function ensureGroupRcdTripValues(st, forceRoll = false) {
     if (!st) return;
-    const rSpec = LINYE_RCD_PRESETS.find(x => x.id === st.rcdPresetId) || LINYE_RCD_PRESETS[0];
+    const nom = st.rcd?.nominalMa || '30';
     if (forceRoll || !String(st.rcdTripI || '').trim() || !String(st.rcdTripT || '').trim()) {
-        const rolled = generateRandomLinyeRcdValues(rSpec.rcdI, st.rcdTripI, st.rcdTripT);
+        const rolled = generateRandomLinyeRcdValues(nom, st.rcdTripI, st.rcdTripT);
         st.rcdTripI = rolled.rcdI;
         st.rcdTripT = rolled.rcdT;
     }
 }
 
 function buildLinyeRowObject(name, spec, rcdOverride = null) {
-    const rcdI = rcdOverride ? rcdOverride.rcdI : (spec.rcdI ?? '-');
-    const rcdT = rcdOverride ? rcdOverride.rcdT : (spec.rcdT ?? '-');
+    const rcdI = rcdOverride ? rcdOverride.rcdI : '-';
+    const rcdT = rcdOverride ? rcdOverride.rcdT : '-';
     return {
         '405e297d-cea7-45ec-9c1e-6e2116cfb541': name,
-        '7f4bdff7-97bd-47dd-8151-7eacc32f5d8e': spec.curve || '',
-        '8c397b2d-a229-4bc9-b4ff-5fc78dd5a102': spec.poles || '',
-        'bd17d9ca-3087-4406-9f16-867d10642df6': spec.inAmp || '',
-        'ee0ef618-52cb-4dd9-9361-15200dcee077': spec.icu || '',
-        '8e43f81a-34b3-4c8e-9baf-e4161f5ba11e': spec.phase || '',
-        '07697e7d-212a-4c84-be0e-fd64e539b5b0': spec.npen || '',
-        'e16540f3-b6b7-486a-8f40-2722add48bb7': spec.pe || '',
-        '16c7e5ea-b08e-4d33-b9f1-49c4ae6c1437': spec.ib || '',
-        'd3bb692d-56ca-4b1b-b609-81198be785b0': spec.iz || '',
+        '7f4bdff7-97bd-47dd-8151-7eacc32f5d8e': String(spec.curve || '').trim(),
+        '8c397b2d-a229-4bc9-b4ff-5fc78dd5a102': String(spec.poles || '').trim(),
+        'bd17d9ca-3087-4406-9f16-867d10642df6': String(spec.inAmp || '').trim(),
+        'ee0ef618-52cb-4dd9-9361-15200dcee077': String(spec.icu || '').trim(),
+        '8e43f81a-34b3-4c8e-9baf-e4161f5ba11e': String(spec.phase || '').trim(),
+        '07697e7d-212a-4c84-be0e-fd64e539b5b0': String(spec.npen || '').trim(),
+        'e16540f3-b6b7-486a-8f40-2722add48bb7': String(spec.pe || '').trim(),
+        '16c7e5ea-b08e-4d33-b9f1-49c4ae6c1437': String(spec.ib || '').trim(),
+        'd3bb692d-56ca-4b1b-b609-81198be785b0': String(spec.iz || '').trim(),
         'e42d31e0-dbc3-4e34-88c2-5e95f8e85636': rcdI,
         '016eca98-d8f9-4a4d-bdfd-36160d324726': rcdT,
         '241bf571-43dd-46d1-836d-ecdff0c7acd2': 'Uygun'
@@ -3751,305 +3826,374 @@ function truncSvgText(str, maxLen = 14) {
     return s.slice(0, Math.max(1, maxLen - 1)) + '…';
 }
 
-function computeLinyeGroupPreview(st) {
+function formatLinyeSpecRating(spec, fallback = 'Seçiniz') {
+    const c = String(spec?.curve || '').trim();
+    const p = String(spec?.poles || '').trim();
+    const a = String(spec?.inAmp || '').trim();
     const parts = [];
+    if (c) parts.push(c);
+    if (p) parts.push(`${p}P`);
+    if (a) parts.push(`${a}A`);
+    return parts.length ? parts.join(' ') : fallback;
+}
+
+function formatLinyeSpecSub(spec) {
+    const ph = String(spec?.phase || '').trim();
+    const ib = String(spec?.ib || '').trim();
+    const iz = String(spec?.iz || '').trim();
+    const parts = [];
+    if (ph) parts.push(`${ph}mm²`);
+    if (ib || iz) parts.push(`${ib || '-'}/${iz || '-'}A`);
+    return parts.join(' · ');
+}
+
+function computeLinyeGroupPreview(st) {
     let total = 0;
     let totalExits = 0;
-    if (st.feederEnabled) {
-        const fSpec = LINYE_FEEDER_PRESETS.find(x => x.id === st.feederPresetId) || LINYE_FEEDER_PRESETS[0];
-        parts.push({ label: `1× ${combineLinyePartName(st.prefix, st.feederName)}`, meta: `${fSpec.curve} ${fSpec.poles}P ${fSpec.inAmp}A`, count: 1 });
-        total += 1;
-    }
-    if (st.rcdEnabled) {
-        const rSpec = LINYE_RCD_PRESETS.find(x => x.id === st.rcdPresetId) || LINYE_RCD_PRESETS[0];
-        parts.push({ label: `1× ${combineLinyePartName(st.prefix, st.rcdName)}`, meta: `${rSpec.poles}P ${rSpec.inAmp}A ${st.rcdTripI || rSpec.rcdI}mA`, count: 1 });
-        total += 1;
-    }
+    if (st.feederEnabled) total += 1;
+    if (st.rcdEnabled) total += 1;
     (st.exits || []).forEach(ex => {
         const cnt = Math.max(0, Math.min(100, parseInt(ex.count, 10) || 0));
-        if (cnt <= 0) return;
-        const eSpec = LINYE_EXIT_PRESETS.find(x => x.id === ex.presetId) || LINYE_EXIT_PRESETS[3];
-        parts.push({ label: `${cnt}× ${combineLinyePartName(st.prefix, ex.suffix)}`, meta: `${eSpec.poles}P ${eSpec.curve}${eSpec.inAmp}A`, count: cnt });
         total += cnt;
         totalExits += cnt;
     });
-    return { parts, total, totalExits };
+    return { total, totalExits };
 }
 
 function generateLinyeGroupRows(st) {
     const rows = [];
-    const rSpec = st.rcdEnabled ? (LINYE_RCD_PRESETS.find(x => x.id === st.rcdPresetId) || LINYE_RCD_PRESETS[0]) : null;
     if (st.rcdEnabled) ensureGroupRcdTripValues(st, false);
 
     // KAKR aktifse aynı IΔ (mA) ve TΔ (ms) değerleri grubun besleme, KAKR ve tüm çıkış sigortalarına yazılır
-    const groupRcdOverride = (st.rcdEnabled && rSpec)
+    const groupRcdOverride = st.rcdEnabled
         ? {
-            rcdI: String(st.rcdTripI || rSpec.rcdI || '24').trim(),
-            rcdT: String(st.rcdTripT || rSpec.rcdT || '24').trim()
+            rcdI: String(st.rcdTripI || '').trim() || '-',
+            rcdT: String(st.rcdTripT || '').trim() || '-'
         }
         : { rcdI: '-', rcdT: '-' };
 
     if (st.feederEnabled) {
-        const fSpec = LINYE_FEEDER_PRESETS.find(x => x.id === st.feederPresetId) || LINYE_FEEDER_PRESETS[0];
-        rows.push(buildLinyeRowObject(combineLinyePartName(st.prefix, st.feederName), fSpec, groupRcdOverride));
+        rows.push(buildLinyeRowObject(combineLinyePartName(st.prefix, st.feederName), st.feeder || {}, groupRcdOverride));
     }
-    if (st.rcdEnabled && rSpec) {
-        rows.push(buildLinyeRowObject(combineLinyePartName(st.prefix, st.rcdName), rSpec, groupRcdOverride));
+    if (st.rcdEnabled) {
+        rows.push(buildLinyeRowObject(combineLinyePartName(st.prefix, st.rcdName), st.rcd || { curve: 'Rccb' }, groupRcdOverride));
     }
     (st.exits || []).forEach(ex => {
         const cnt = Math.max(0, Math.min(100, parseInt(ex.count, 10) || 0));
         if (cnt <= 0) return;
-        const eSpec = LINYE_EXIT_PRESETS.find(x => x.id === ex.presetId) || LINYE_EXIT_PRESETS[3];
         const baseLabel = combineLinyePartName(st.prefix, ex.suffix);
         for (let i = 0; i < cnt; i++) {
             const rowName = st.autoNum ? `${baseLabel} ${i + 1}` : baseLabel;
-            rows.push(buildLinyeRowObject(rowName, eSpec, groupRcdOverride));
+            rows.push(buildLinyeRowObject(rowName, ex, groupRcdOverride));
         }
     });
     return rows;
 }
 
+// Gerçekçi Kompakt Şalter (TMŞ / MCCB) vektör ikonu
+function renderRealisticTmsSvg(x, y, w, h, accent = 'var(--lgb-tms-accent)') {
+    const cx = x + w / 2;
+    const lugXs = [x + w * 0.24, cx, x + w * 0.76];
+    return `
+        <!-- Üst ve alt bakır/çelik cıvatalı bara pabuçları -->
+        ${lugXs.map(lx => `
+            <rect x="${lx - 3}" y="${y - 2}" width="6" height="4" rx="0.8" fill="var(--lgb-wire)" opacity="0.85"/>
+            <circle cx="${lx}" cy="${y + 3.8}" r="2" fill="var(--lgb-ghost-fill)" stroke="var(--lgb-wire)" stroke-width="0.9"/>
+            <rect x="${lx - 3}" y="${y + h - 2}" width="6" height="4" rx="0.8" fill="var(--lgb-wire)" opacity="0.85"/>
+            <circle cx="${lx}" cy="${y + h - 3.8}" r="2" fill="var(--lgb-ghost-fill)" stroke="var(--lgb-wire)" stroke-width="0.9"/>
+        `).join('')}
+        <!-- Kompakt kalıplı gövde -->
+        <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3.5" fill="var(--lgb-card-fill)" stroke="${accent}" stroke-width="1.4"/>
+        <!-- Üst/alt soğutma kaburgaları -->
+        <line x1="${x + 4}" y1="${y + 7.5}" x2="${x + w - 4}" y2="${y + 7.5}" stroke="var(--lgb-grid)" stroke-width="0.9"/>
+        <line x1="${x + 4}" y1="${y + h - 7.5}" x2="${x + w - 4}" y2="${y + h - 7.5}" stroke="var(--lgb-grid)" stroke-width="0.9"/>
+        <!-- Orta mandal yuvası ve ağır siyah/amber kol -->
+        <rect x="${cx - 9}" y="${y + h * 0.28}" width="18" height="${h * 0.44}" rx="2.5" fill="var(--lgb-ghost-fill)" stroke="${accent}" stroke-width="1"/>
+        <rect x="${cx - 5.5}" y="${y + h * 0.34}" width="11" height="4.5" rx="1" fill="#10b981"/>
+        <rect x="${cx - 6.5}" y="${y + h * 0.47}" width="13" height="6.5" rx="1.4" fill="${accent}"/>
+        <line x1="${cx - 3.5}" y1="${y + h * 0.56}" x2="${cx + 3.5}" y2="${y + h * 0.56}" stroke="#ffffff" stroke-width="1.3" stroke-linecap="round"/>
+        <!-- Termik/manyetik ayar potansiyometresi (Ir) -->
+        <circle cx="${x + w - 6.5}" cy="${y + h * 0.63}" r="2.2" fill="var(--lgb-card-fill)" stroke="var(--lgb-subtext)" stroke-width="0.8"/>
+        <line x1="${x + w - 7.7}" y1="${y + h * 0.63}" x2="${x + w - 5.3}" y2="${y + h * 0.63}" stroke="var(--lgb-subtext)" stroke-width="0.8"/>
+    `;
+}
+
+// Gerçekçi DIN-Ray Otomatik Sigorta (MCB) vektör ikonu (1P–4P modüler kutuplu)
+function renderRealisticMcbSvg(x, y, w, h, poles = 3, accent = 'var(--lgb-feeder-accent)') {
+    const pCount = Math.max(1, Math.min(4, parseInt(poles, 10) || 3));
+    const pw = w / pCount;
+    let modules = '';
+    for (let i = 0; i < pCount; i++) {
+        const mx = x + i * pw;
+        const mcx = mx + pw / 2;
+        modules += `
+            <rect x="${mx}" y="${y}" width="${pw}" height="${h}" rx="${i === 0 || i === pCount - 1 ? 2.5 : 0.8}" fill="var(--lgb-card-fill)" stroke="${accent}" stroke-width="1.15"/>
+            <!-- Üst ve alt klemens vida başı -->
+            <circle cx="${mcx}" cy="${y + 4.2}" r="2" fill="var(--lgb-ghost-fill)" stroke="var(--lgb-wire)" stroke-width="0.85"/>
+            <line x1="${mcx - 1.4}" y1="${y + 4.2}" x2="${mcx + 1.4}" y2="${y + 4.2}" stroke="var(--lgb-wire)" stroke-width="0.7"/>
+            <circle cx="${mcx}" cy="${y + h - 4.2}" r="2" fill="var(--lgb-ghost-fill)" stroke="var(--lgb-wire)" stroke-width="0.85"/>
+            <line x1="${mcx - 1.4}" y1="${y + h - 4.2}" x2="${mcx + 1.4}" y2="${y + h - 4.2}" stroke="var(--lgb-wire)" stroke-width="0.7"/>
+            <!-- Kontak durum penceresi (I-ON yeşil) -->
+            <rect x="${mcx - 2.3}" y="${y + 8.5}" width="4.6" height="2.6" rx="0.7" fill="#10b981"/>
+        `;
+    }
+    // Ortak birleşik mandal kolu (ganged toggle lever)
+    const leverX = x + 3;
+    const leverW = w - 6;
+    const leverY = y + h * 0.44;
+    modules += `
+        <rect x="${leverX}" y="${leverY}" width="${leverW}" height="6.2" rx="1.6" fill="${accent}"/>
+        <rect x="${leverX + 1.5}" y="${leverY + 1.2}" width="${Math.max(2, leverW - 3)}" height="2" rx="0.8" fill="#ffffff" opacity="0.35"/>
+    `;
+    return modules;
+}
+
+// Gerçekçi DIN-Ray Kaçak Akım Rölesi (KAKR / RCCB) vektör ikonu
+function renderRealisticRcdSvg(x, y, w, h, poles = 4, accent = 'var(--lgb-rcd-accent)') {
+    const pCount = (parseInt(poles, 10) === 2) ? 2 : 4;
+    const pw = w / pCount;
+    let screws = '';
+    for (let i = 0; i < pCount; i++) {
+        const mcx = x + i * pw + pw / 2;
+        if (i > 0) {
+            screws += `<line x1="${x + i * pw}" y1="${y + 1}" x2="${x + i * pw}" y2="${y + h - 1}" stroke="var(--lgb-grid)" stroke-width="0.8"/>`;
+        }
+        screws += `
+            <circle cx="${mcx}" cy="${y + 4.2}" r="1.9" fill="var(--lgb-ghost-fill)" stroke="var(--lgb-wire)" stroke-width="0.85"/>
+            <circle cx="${mcx}" cy="${y + h - 4.2}" r="1.9" fill="var(--lgb-ghost-fill)" stroke="var(--lgb-wire)" stroke-width="0.85"/>
+        `;
+    }
+    return `
+        <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="var(--lgb-card-fill)" stroke="${accent}" stroke-width="1.35"/>
+        ${screws}
+        <!-- Sol tarafta gerçekçi TEST (T) butonu -->
+        <rect x="${x + 4}" y="${y + 9.5}" width="12" height="9.5" rx="2" fill="#f59e0b" stroke="#b45309" stroke-width="0.8"/>
+        <text x="${x + 10}" y="${y + 16.5}" text-anchor="middle" font-size="7" font-weight="900" font-family="sans-serif" fill="#ffffff">T</text>
+        <!-- Sağ tarafta KAKR mandalı + yeşil kontak penceresi -->
+        <rect x="${x + w - 18}" y="${y + 8.5}" width="12" height="2.8" rx="0.8" fill="#10b981"/>
+        <rect x="${x + w - 19}" y="${y + 13}" width="14" height="6.5" rx="1.6" fill="${accent}"/>
+        <rect x="${x + w - 17}" y="${y + 14.3}" width="10" height="1.8" rx="0.7" fill="#ffffff" opacity="0.4"/>
+    `;
+}
+
+// Gerçekçi Tarak Baralı Çıkış Sigorta Bankası (4 mini DIN-ray MCB yan yana)
+function renderRealisticExitBankSvg(x, y, w, h, accent = 'var(--lgb-exit-accent)') {
+    const count = 4;
+    const gap = 2;
+    const mw = (w - gap * (count - 1)) / count;
+    let items = '';
+    // Üst bakır/turuncu yalıtımlı tarak bara (comb busbar)
+    items += `<rect x="${x + 2}" y="${y - 3.5}" width="${w - 4}" height="3" rx="1" fill="#d97706"/>`;
+    for (let i = 0; i < count; i++) {
+        const mx = x + i * (mw + gap);
+        const mcx = mx + mw / 2;
+        items += `
+            <line x1="${mcx}" y1="${y - 0.5}" x2="${mcx}" y2="${y + 2}" stroke="#b45309" stroke-width="1.4"/>
+            <rect x="${mx}" y="${y}" width="${mw}" height="${h}" rx="2" fill="var(--lgb-card-fill)" stroke="${accent}" stroke-width="1.15"/>
+            <circle cx="${mcx}" cy="${y + 3.8}" r="1.6" fill="var(--lgb-ghost-fill)" stroke="var(--lgb-wire)" stroke-width="0.75"/>
+            <rect x="${mcx - 2.2}" y="${y + 7.5}" width="4.4" height="2.2" rx="0.6" fill="#10b981"/>
+            <rect x="${mx + 2.2}" y="${y + h * 0.44}" width="${mw - 4.4}" height="5.5" rx="1.2" fill="${accent}"/>
+            <circle cx="${mcx}" cy="${y + h - 3.8}" r="1.6" fill="var(--lgb-ghost-fill)" stroke="var(--lgb-wire)" stroke-width="0.75"/>
+        `;
+    }
+    return items;
+}
+
 function renderLinyeTopologyMiniSvg(cfg) {
-    const fSpec = cfg.feederEnabled ? (LINYE_FEEDER_PRESETS.find(x => x.id === cfg.feederPresetId) || LINYE_FEEDER_PRESETS[0]) : null;
-    const isTms = Boolean(fSpec && fSpec.isTms);
-    const hasFeeder = Boolean(cfg.feederEnabled);
-    const hasRcd = Boolean(cfg.rcdEnabled);
-    const hasExits = Array.isArray(cfg.exits) && cfg.exits.some(ex => (parseInt(ex.count, 10) || 0) > 0);
+    const norm = normalizeLinyeGroupConfig(cfg);
+    const isTms = isLinyeCurveTms(norm.feeder?.curve);
+    const hasFeeder = norm.feederEnabled;
+    const hasRcd = norm.rcdEnabled;
+    const hasExits = norm.exits.some(ex => (parseInt(ex.count, 10) || 0) > 0);
 
     const blocks = [];
     if (hasFeeder) blocks.push(isTms ? 'tms' : 'mcb');
     if (hasRcd) blocks.push('rcd');
     if (hasExits) blocks.push('exits');
 
-    const w = 112;
-    const h = 40;
-    const gap = 9;
-    const blockWidths = { tms: 30, mcb: 24, rcd: 26, exits: 32 };
+    const w = 114;
+    const h = 42;
+    const gap = 8;
+    const blockWidths = { tms: 28, mcb: 26, rcd: 28, exits: 36 };
     const totalW = blocks.reduce((acc, b) => acc + blockWidths[b], 0) + Math.max(0, blocks.length - 1) * gap;
-    let curX = Math.max(10, Math.round((w - totalW) / 2));
+    let curX = Math.max(8, Math.round((w - totalW) / 2));
 
     let svgParts = [];
-    svgParts.push(`<line x1="4" y1="20" x2="${curX}" y2="20" stroke="var(--lgb-wire)" stroke-width="1.6"/>`);
-    svgParts.push(`<circle cx="4" cy="20" r="2.2" fill="var(--lgb-wire)"/>`);
+    // Arka plan 35mm DIN rayı
+    svgParts.push(`<rect x="2" y="17" width="${w - 4}" height="8" rx="1.5" fill="var(--lgb-grid)" opacity="0.65"/>`);
+    svgParts.push(`<line x1="2" y1="21" x2="${curX}" y2="21" stroke="var(--lgb-wire)" stroke-width="1.5"/>`);
 
     blocks.forEach((b, idx) => {
         const bw = blockWidths[b];
         if (idx > 0) {
-            svgParts.push(`<line x1="${curX - gap}" y1="20" x2="${curX}" y2="20" stroke="var(--lgb-wire)" stroke-width="1.6"/>`);
+            svgParts.push(`<line x1="${curX - gap}" y1="21" x2="${curX}" y2="21" stroke="var(--lgb-wire)" stroke-width="1.5"/>`);
         }
         if (b === 'tms') {
-            svgParts.push(`
-                <rect x="${curX}" y="5" width="${bw}" height="30" rx="4" fill="var(--lgb-card-fill)" stroke="var(--lgb-tms-accent)" stroke-width="1.7"/>
-                <rect x="${curX + 1}" y="6" width="${bw - 2}" height="5" rx="2" fill="var(--lgb-tms-accent)"/>
-                <rect x="${curX + 10}" y="14" width="10" height="9" rx="1.5" fill="var(--lgb-tms-accent)" opacity="0.22" stroke="var(--lgb-tms-accent)" stroke-width="1"/>
-                <line x1="${curX + 12}" y1="18.5" x2="${curX + 18}" y2="18.5" stroke="var(--lgb-tms-accent)" stroke-width="2" stroke-linecap="round"/>
-                <text x="${curX + bw / 2}" y="32" text-anchor="middle" font-size="6.5" font-weight="800" font-family="monospace" fill="var(--lgb-text)">TMŞ</text>
-            `);
+            svgParts.push(renderRealisticTmsSvg(curX, 5, bw, 32));
         } else if (b === 'mcb') {
-            svgParts.push(`
-                <rect x="${curX}" y="7" width="${bw}" height="26" rx="3.5" fill="var(--lgb-card-fill)" stroke="var(--lgb-feeder-accent)" stroke-width="1.5"/>
-                <rect x="${curX + 1}" y="8" width="${bw - 2}" height="4" rx="1.5" fill="var(--lgb-feeder-accent)"/>
-                <line x1="${curX + 7}" y1="20" x2="${curX + 17}" y2="15" stroke="var(--lgb-feeder-accent)" stroke-width="1.8" stroke-linecap="round"/>
-                <circle cx="${curX + 7}" cy="20" r="1.4" fill="var(--lgb-feeder-accent)"/>
-                <text x="${curX + bw / 2}" y="30" text-anchor="middle" font-size="6.2" font-weight="800" font-family="monospace" fill="var(--lgb-text)">ŞLT</text>
-            `);
+            svgParts.push(renderRealisticMcbSvg(curX, 7, bw, 28, 3));
         } else if (b === 'rcd') {
-            svgParts.push(`
-                <rect x="${curX}" y="7" width="${bw}" height="26" rx="3.5" fill="var(--lgb-card-fill)" stroke="var(--lgb-rcd-accent)" stroke-width="1.5"/>
-                <rect x="${curX + 1}" y="8" width="${bw - 2}" height="4" rx="1.5" fill="var(--lgb-rcd-accent)"/>
-                <rect x="${curX + 4}" y="15" width="6" height="5" rx="1" fill="var(--lgb-rcd-accent)" opacity="0.25" stroke="var(--lgb-rcd-accent)" stroke-width="0.9"/>
-                <text x="${curX + 7}" y="19.2" text-anchor="middle" font-size="4.6" font-weight="800" fill="var(--lgb-rcd-accent)">T</text>
-                <line x1="${curX + 13}" y1="20" x2="${curX + 21}" y2="15.5" stroke="var(--lgb-rcd-accent)" stroke-width="1.6" stroke-linecap="round"/>
-                <text x="${curX + bw / 2}" y="30" text-anchor="middle" font-size="6.2" font-weight="800" font-family="monospace" fill="var(--lgb-rcd-accent)">IΔn</text>
-            `);
+            svgParts.push(renderRealisticRcdSvg(curX, 7, bw, 28, 4));
         } else if (b === 'exits') {
-            const bx = curX;
-            svgParts.push(`
-                <line x1="${bx}" y1="9" x2="${bx}" y2="31" stroke="var(--lgb-wire)" stroke-width="1.5"/>
-                <line x1="${bx}" y1="10" x2="${bx + 5}" y2="10" stroke="var(--lgb-wire)" stroke-width="1.3"/>
-                <line x1="${bx}" y1="20" x2="${bx + 5}" y2="20" stroke="var(--lgb-wire)" stroke-width="1.3"/>
-                <line x1="${bx}" y1="30" x2="${bx + 5}" y2="30" stroke="var(--lgb-wire)" stroke-width="1.3"/>
-                <rect x="${bx + 5}" y="5.5" width="26" height="8.5" rx="2" fill="var(--lgb-card-fill)" stroke="var(--lgb-exit-accent)" stroke-width="1.3"/>
-                <rect x="${bx + 5}" y="15.8" width="26" height="8.5" rx="2" fill="var(--lgb-card-fill)" stroke="var(--lgb-exit-accent)" stroke-width="1.3"/>
-                <rect x="${bx + 5}" y="26" width="26" height="8.5" rx="2" fill="var(--lgb-card-fill)" stroke="var(--lgb-exit-accent)" stroke-width="1.3"/>
-                <line x1="${bx + 9}" y1="9.8" x2="${bx + 26}" y2="9.8" stroke="var(--lgb-exit-accent)" stroke-width="1.5" stroke-linecap="round"/>
-                <line x1="${bx + 9}" y1="20" x2="${bx + 26}" y2="20" stroke="var(--lgb-exit-accent)" stroke-width="1.5" stroke-linecap="round"/>
-                <line x1="${bx + 9}" y1="30.2" x2="${bx + 26}" y2="30.2" stroke="var(--lgb-exit-accent)" stroke-width="1.5" stroke-linecap="round"/>
-            `);
+            svgParts.push(renderRealisticExitBankSvg(curX, 9, bw, 26));
         }
         curX += bw + gap;
     });
 
-    return `<svg viewBox="0 0 ${w} ${h}" class="w-full h-9 block select-none" aria-hidden="true">${svgParts.join('')}</svg>`;
+    return `<svg viewBox="0 0 ${w} ${h}" class="w-full h-10 block select-none" aria-hidden="true">${svgParts.join('')}</svg>`;
 }
 
 function renderLinyeLiveInteractiveSvg(st) {
-    const fSpec = LINYE_FEEDER_PRESETS.find(x => x.id === st.feederPresetId) || LINYE_FEEDER_PRESETS[0];
-    const rSpec = LINYE_RCD_PRESETS.find(x => x.id === st.rcdPresetId) || LINYE_RCD_PRESETS[0];
+    const fSpec = st.feeder || createBlankLinyeSpec();
+    const rSpec = st.rcd || Object.assign(createBlankLinyeSpec({ curve: 'Rccb' }), { nominalMa: '30' });
     const prev = computeLinyeGroupPreview(st);
     const activeNode = st.activeNode || (st.feederEnabled ? 'feeder' : (st.rcdEnabled ? 'rcd' : 'exits'));
 
-    const fIsTms = Boolean(fSpec.isTms);
+    const fIsTms = isLinyeCurveTms(fSpec.curve);
     const fAccent = fIsTms ? 'var(--lgb-tms-accent)' : 'var(--lgb-feeder-accent)';
     const fTitle = escapeHtml(truncSvgText(combineLinyePartName(st.prefix, st.feederName), 13));
-    const fRating = escapeHtml(fIsTms ? `TMŞ ${fSpec.inAmp}A` : `${fSpec.curve} ${fSpec.poles}P · ${fSpec.inAmp}A`);
-    const fCable = escapeHtml(`${fSpec.phase}mm² · ${fSpec.ib}/${fSpec.iz}A`);
+    const fRating = escapeHtml(formatLinyeSpecRating(fSpec, fIsTms ? 'TMŞ · Seç' : 'Eğri / In seç'));
+    const fSub = escapeHtml(formatLinyeSpecSub(fSpec) || 'Ib / Iz elle');
 
     const rTitle = escapeHtml(truncSvgText(combineLinyePartName(st.prefix, st.rcdName), 13));
-    const rRating = escapeHtml(`${rSpec.poles}P · ${rSpec.inAmp}A`);
-    const rTripI = String(st.rcdTripI || rSpec.rcdI || '24').trim();
-    const rTripT = String(st.rcdTripT || rSpec.rcdT || '24').trim();
-    const rSub = escapeHtml(`${rTripI}mA · ${rTripT}ms`);
+    const rRating = escapeHtml(formatLinyeSpecRating(rSpec, 'Rccb · Seç'));
+    const rTripI = String(st.rcdTripI || '').trim();
+    const rTripT = String(st.rcdTripT || '').trim();
+    const rSub = escapeHtml((rTripI || rTripT) ? `${rTripI || '-'}mA · ${rTripT || '-'}ms` : `${rSpec.nominalMa || '30'}mA`);
 
     const activeExits = (st.exits || []).filter(ex => (parseInt(ex.count, 10) || 0) > 0);
     const hasExits = activeExits.length > 0;
     const firstExit = activeExits[0];
-    const firstExitSpec = firstExit ? (LINYE_EXIT_PRESETS.find(x => x.id === firstExit.presetId) || LINYE_EXIT_PRESETS[3]) : null;
 
     let exitLine1 = '';
     let exitLine2 = '';
-    if (activeExits.length === 1 && firstExitSpec) {
-        exitLine1 = escapeHtml(`${firstExitSpec.poles}P ${firstExitSpec.curve}${firstExitSpec.inAmp}A · ${firstExitSpec.phase}mm²`);
-        exitLine2 = escapeHtml(truncSvgText(combineLinyePartName(st.prefix, firstExit.suffix), 14));
+    if (activeExits.length === 1 && firstExit) {
+        exitLine1 = escapeHtml(formatLinyeSpecRating(firstExit, 'Eğri / In seç'));
+        const eSub = formatLinyeSpecSub(firstExit);
+        exitLine2 = escapeHtml(truncSvgText(eSub || combineLinyePartName(st.prefix, firstExit.suffix), 15));
     } else if (activeExits.length > 1) {
-        const s1 = LINYE_EXIT_PRESETS.find(x => x.id === activeExits[0].presetId) || LINYE_EXIT_PRESETS[3];
-        const s2 = LINYE_EXIT_PRESETS.find(x => x.id === activeExits[1].presetId) || LINYE_EXIT_PRESETS[0];
-        exitLine1 = escapeHtml(`${activeExits[0].count}× ${s1.curve}${s1.inAmp}A + ${activeExits[1].count}× ${s2.curve}${s2.inAmp}A`);
-        exitLine2 = activeExits.length > 2
-            ? escapeHtml(`+${activeExits.length - 2} çıkış daha`)
-            : escapeHtml(`${activeExits.length} karma çıkış`);
+        exitLine1 = escapeHtml(`${activeExits[0].count}× ${formatLinyeSpecRating(activeExits[0], 'Sig')}`);
+        exitLine2 = escapeHtml(`+${activeExits.length - 1} farklı çıkış (${prev.totalExits} adet)`);
     }
 
     const focusPointer = (cx) => `
-        <polygon points="${cx - 6},104 ${cx + 6},104 ${cx},112" fill="var(--lgb-focus)"/>
+        <polygon points="${cx - 6},112 ${cx + 6},112 ${cx},120" fill="var(--lgb-focus)"/>
     `;
 
     const wire12Color = (st.feederEnabled || st.rcdEnabled || hasExits) ? 'var(--lgb-wire)' : 'var(--lgb-wire-off)';
     const wire23Color = hasExits ? 'var(--lgb-wire)' : 'var(--lgb-wire-off)';
 
     return `
-        <svg viewBox="0 0 360 116" class="w-full h-auto block select-none rounded-xl border border-slate-200" style="background: var(--lgb-bg);" role="img" aria-label="Pano grup şeması">
+        <svg viewBox="0 0 360 124" class="w-full h-auto block select-none rounded-xl border border-slate-200" style="background: var(--lgb-bg);" role="img" aria-label="Pano grup şeması">
             <defs>
                 <pattern id="lgbTechGrid" width="12" height="12" patternUnits="userSpaceOnUse">
-                    <path d="M 12 0 L 0 0 0 12" fill="none" stroke="var(--lgb-grid)" stroke-width="0.6" opacity="0.65"/>
+                    <path d="M 12 0 L 0 0 0 12" fill="none" stroke="var(--lgb-grid)" stroke-width="0.6" opacity="0.55"/>
                 </pattern>
             </defs>
-            <rect width="360" height="116" fill="url(#lgbTechGrid)"/>
+            <rect width="360" height="124" fill="url(#lgbTechGrid)"/>
+
+            <!-- ARKA PLAN METALİK 35mm DIN RAYI -->
+            <rect x="14" y="45" width="338" height="14" rx="2" fill="var(--lgb-grid)" opacity="0.72"/>
+            <line x1="14" y1="47" x2="352" y2="47" stroke="var(--lgb-wire-off)" stroke-width="0.9"/>
+            <line x1="14" y1="57" x2="352" y2="57" stroke="var(--lgb-wire-off)" stroke-width="0.9"/>
 
             <!-- SOL ANA BARA (L1 / L2 / L3) -->
-            <rect x="7" y="14" width="4" height="80" rx="2" fill="var(--lgb-wire)"/>
-            <circle cx="9" cy="26" r="2.2" fill="#f59e0b"/>
-            <circle cx="9" cy="54" r="2.2" fill="#0284c7"/>
-            <circle cx="9" cy="82" r="2.2" fill="#10b981"/>
-            <line x1="11" y1="54" x2="24" y2="54" stroke="${wire12Color}" stroke-width="2"/>
+            <rect x="6" y="14" width="4.5" height="84" rx="2" fill="var(--lgb-wire)"/>
+            <circle cx="8.2" cy="26" r="2.2" fill="#f59e0b"/>
+            <circle cx="8.2" cy="52" r="2.2" fill="#0284c7"/>
+            <circle cx="8.2" cy="78" r="2.2" fill="#10b981"/>
+            <line x1="10.5" y1="52" x2="22" y2="52" stroke="${wire12Color}" stroke-width="2"/>
 
             <!-- BAĞLANTI 1 -> 2 -->
-            <line x1="112" y1="54" x2="130" y2="54" stroke="${wire12Color}" stroke-width="2" ${(!st.rcdEnabled && !hasExits) ? 'stroke-dasharray="3 3"' : ''}/>
-            <polygon points="124,50.5 129.5,54 124,57.5" fill="${wire12Color}"/>
+            <line x1="112" y1="52" x2="128" y2="52" stroke="${wire12Color}" stroke-width="2" ${(!st.rcdEnabled && !hasExits) ? 'stroke-dasharray="3 3"' : ''}/>
+            <polygon points="122,48.5 127.5,52 122,55.5" fill="${wire12Color}"/>
 
             <!-- BAĞLANTI 2 -> 3 -->
-            <line x1="218" y1="54" x2="232" y2="54" stroke="${wire23Color}" stroke-width="2" ${!hasExits ? 'stroke-dasharray="3 3"' : ''}/>
+            <line x1="218" y1="52" x2="232" y2="52" stroke="${wire23Color}" stroke-width="2" ${!hasExits ? 'stroke-dasharray="3 3"' : ''}/>
             ${hasExits ? `
-                <line x1="232" y1="26" x2="232" y2="82" stroke="var(--lgb-wire)" stroke-width="2"/>
-                <line x1="232" y1="26" x2="240" y2="26" stroke="var(--lgb-wire)" stroke-width="1.8"/>
-                <line x1="232" y1="54" x2="240" y2="54" stroke="var(--lgb-wire)" stroke-width="1.8"/>
-                <line x1="232" y1="82" x2="240" y2="82" stroke="var(--lgb-wire)" stroke-width="1.8"/>
+                <polygon points="231,48.5 236.5,52 231,55.5" fill="var(--lgb-wire)"/>
             ` : `
-                <line x1="232" y1="54" x2="240" y2="54" stroke="var(--lgb-wire-off)" stroke-width="1.8" stroke-dasharray="3 3"/>
+                <line x1="232" y1="52" x2="240" y2="52" stroke="var(--lgb-wire-off)" stroke-width="1.8" stroke-dasharray="3 3"/>
             `}
 
             <!-- 1. BLOK: GRUP ŞALTERİ / ANA TMŞ -->
             <g class="lgb-svg-node" onclick="selectOrToggleLinyeSvgNode('feeder')">
                 ${st.feederEnabled ? `
-                    ${activeNode === 'feeder' ? `<rect x="21" y="7" width="94" height="94" rx="10" fill="none" stroke="var(--lgb-focus)" stroke-width="2.4"/>` : ''}
-                    <rect x="24" y="10" width="88" height="88" rx="8" fill="var(--lgb-card-fill)" stroke="${fAccent}" stroke-width="1.6"/>
-                    <path d="M 24 18 Q 24 10 32 10 L 104 10 Q 112 10 112 18 L 112 27 L 24 27 Z" fill="${fAccent}"/>
-                    <text x="31" y="21.5" font-size="7.5" font-weight="800" font-family="sans-serif" fill="#ffffff" letter-spacing="0.4">${fIsTms ? 'ANA TMŞ' : 'GRUP ŞALTER'}</text>
+                    ${activeNode === 'feeder' ? `<rect x="19" y="5" width="96" height="102" rx="10" fill="none" stroke="var(--lgb-focus)" stroke-width="2.4"/>` : ''}
+                    <rect x="22" y="8" width="90" height="96" rx="8" fill="var(--lgb-card-fill)" stroke="${fAccent}" stroke-width="1.5"/>
+                    <path d="M 22 16 Q 22 8 30 8 L 104 8 Q 112 8 112 16 L 112 24 L 22 24 Z" fill="${fAccent}"/>
+                    <text x="29" y="19" font-size="7.3" font-weight="800" font-family="sans-serif" fill="#ffffff" letter-spacing="0.4">${fIsTms ? 'ANA TMŞ' : 'ŞALTER / SİG.'}</text>
                     <g onclick="event.stopPropagation(); toggleLinyeSvgNodeEnabled('feeder')" style="cursor:pointer;">
-                        <circle cx="103" cy="18.5" r="6" fill="rgba(255,255,255,0.2)"/>
-                        <text x="103" y="21.3" text-anchor="middle" font-size="9" font-weight="800" fill="#ffffff">×</text>
+                        <circle cx="103" cy="16" r="5.5" fill="rgba(255,255,255,0.2)"/>
+                        <text x="103" y="18.8" text-anchor="middle" font-size="8.8" font-weight="800" fill="#ffffff">×</text>
                     </g>
-                    ${fIsTms ? `
-                        <rect x="54" y="32" width="28" height="16" rx="3" fill="${fAccent}" opacity="0.14" stroke="${fAccent}" stroke-width="1.2"/>
-                        <rect x="61" y="36" width="14" height="8" rx="1.5" fill="${fAccent}"/>
-                        <line x1="65" y1="40" x2="71" y2="40" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round"/>
-                    ` : `
-                        <line x1="48" y1="41" x2="57" y2="41" stroke="var(--lgb-wire)" stroke-width="1.5"/>
-                        <line x1="57" y1="41" x2="76" y2="33" stroke="${fAccent}" stroke-width="2.2" stroke-linecap="round"/>
-                        <circle cx="57" cy="41" r="2" fill="${fAccent}"/>
-                        <circle cx="77" cy="41" r="2" fill="var(--lgb-wire)"/>
-                        <line x1="77" y1="41" x2="88" y2="41" stroke="var(--lgb-wire)" stroke-width="1.5"/>
-                    `}
-                    <text x="68" y="63" text-anchor="middle" font-size="10.5" font-weight="800" font-family="monospace" fill="var(--lgb-text)">${fRating}</text>
-                    <text x="68" y="76" text-anchor="middle" font-size="7.8" font-weight="600" font-family="monospace" fill="var(--lgb-subtext)">${fCable}</text>
-                    <text x="68" y="90" text-anchor="middle" font-size="8.2" font-weight="700" font-family="sans-serif" fill="var(--lgb-text)">${fTitle}</text>
-                    ${activeNode === 'feeder' ? focusPointer(68) : ''}
+                    <!-- Gerçekçi TMŞ veya MCB çizimi -->
+                    ${fIsTms
+                        ? renderRealisticTmsSvg(47, 29, 40, 32, fAccent)
+                        : renderRealisticMcbSvg(45, 29, 44, 30, fSpec.poles || 3, fAccent)
+                    }
+                    <text x="67" y="74" text-anchor="middle" font-size="9.5" font-weight="800" font-family="monospace" fill="var(--lgb-text)">${fRating}</text>
+                    <text x="67" y="86" text-anchor="middle" font-size="7.5" font-weight="600" font-family="monospace" fill="var(--lgb-subtext)">${fSub}</text>
+                    <text x="67" y="98" text-anchor="middle" font-size="7.8" font-weight="700" font-family="sans-serif" fill="var(--lgb-text)">${fTitle}</text>
+                    ${activeNode === 'feeder' ? focusPointer(67) : ''}
                 ` : `
-                    <line x1="24" y1="54" x2="112" y2="54" stroke="var(--lgb-wire)" stroke-width="2" stroke-dasharray="4 3"/>
-                    <rect x="26" y="20" width="84" height="68" rx="8" fill="var(--lgb-ghost-fill)" stroke="${activeNode === 'feeder' ? 'var(--lgb-focus)' : 'var(--lgb-card-stroke)'}" stroke-width="${activeNode === 'feeder' ? '2' : '1.4'}" stroke-dasharray="4 3" opacity="0.92"/>
-                    <circle cx="68" cy="44" r="10" fill="var(--lgb-card-fill)" stroke="var(--lgb-card-stroke)" stroke-width="1.2"/>
-                    <text x="68" y="48" text-anchor="middle" font-size="13" font-weight="800" fill="var(--lgb-subtext)">+</text>
-                    <text x="68" y="69" text-anchor="middle" font-size="8.5" font-weight="700" font-family="sans-serif" fill="var(--lgb-subtext)">Şalter Ekle</text>
-                    ${activeNode === 'feeder' ? focusPointer(68) : ''}
+                    <line x1="22" y1="52" x2="112" y2="52" stroke="var(--lgb-wire)" stroke-width="2" stroke-dasharray="4 3"/>
+                    <rect x="24" y="20" width="86" height="70" rx="8" fill="var(--lgb-ghost-fill)" stroke="${activeNode === 'feeder' ? 'var(--lgb-focus)' : 'var(--lgb-card-stroke)'}" stroke-width="${activeNode === 'feeder' ? '2' : '1.4'}" stroke-dasharray="4 3" opacity="0.94"/>
+                    <circle cx="67" cy="45" r="10" fill="var(--lgb-card-fill)" stroke="var(--lgb-card-stroke)" stroke-width="1.2"/>
+                    <text x="67" y="49" text-anchor="middle" font-size="13" font-weight="800" fill="var(--lgb-subtext)">+</text>
+                    <text x="67" y="70" text-anchor="middle" font-size="8.5" font-weight="700" font-family="sans-serif" fill="var(--lgb-subtext)">Şalter Ekle</text>
+                    ${activeNode === 'feeder' ? focusPointer(67) : ''}
                 `}
             </g>
 
             <!-- 2. BLOK: KAÇAK AKIM (KAKR / RCCB) -->
             <g class="lgb-svg-node" onclick="selectOrToggleLinyeSvgNode('rcd')">
                 ${st.rcdEnabled ? `
-                    ${activeNode === 'rcd' ? `<rect x="127" y="7" width="94" height="94" rx="10" fill="none" stroke="var(--lgb-focus)" stroke-width="2.4"/>` : ''}
-                    <rect x="130" y="10" width="88" height="88" rx="8" fill="var(--lgb-card-fill)" stroke="var(--lgb-rcd-accent)" stroke-width="1.6"/>
-                    <path d="M 130 18 Q 130 10 138 10 L 210 10 Q 218 10 218 18 L 218 27 L 130 27 Z" fill="var(--lgb-rcd-accent)"/>
-                    <text x="137" y="21.5" font-size="7.5" font-weight="800" font-family="sans-serif" fill="#ffffff" letter-spacing="0.4">KAKR · RCCB</text>
+                    ${activeNode === 'rcd' ? `<rect x="125" y="5" width="96" height="102" rx="10" fill="none" stroke="var(--lgb-focus)" stroke-width="2.4"/>` : ''}
+                    <rect x="128" y="8" width="90" height="96" rx="8" fill="var(--lgb-card-fill)" stroke="var(--lgb-rcd-accent)" stroke-width="1.5"/>
+                    <path d="M 128 16 Q 128 8 136 8 L 210 8 Q 218 8 218 16 L 218 24 L 128 24 Z" fill="var(--lgb-rcd-accent)"/>
+                    <text x="135" y="19" font-size="7.3" font-weight="800" font-family="sans-serif" fill="#ffffff" letter-spacing="0.4">KAKR · RCCB</text>
                     <g onclick="event.stopPropagation(); toggleLinyeSvgNodeEnabled('rcd')" style="cursor:pointer;">
-                        <circle cx="209" cy="18.5" r="6" fill="rgba(255,255,255,0.22)"/>
-                        <text x="209" y="21.3" text-anchor="middle" font-size="9" font-weight="800" fill="#ffffff">×</text>
+                        <circle cx="209" cy="16" r="5.5" fill="rgba(255,255,255,0.22)"/>
+                        <text x="209" y="18.8" text-anchor="middle" font-size="8.8" font-weight="800" fill="#ffffff">×</text>
                     </g>
-                    <rect x="143" y="33" width="14" height="13" rx="2.5" fill="var(--lgb-rcd-accent)" opacity="0.18" stroke="var(--lgb-rcd-accent)" stroke-width="1.2"/>
-                    <text x="150" y="42.5" text-anchor="middle" font-size="8.5" font-weight="800" font-family="monospace" fill="var(--lgb-rcd-accent)">T</text>
-                    <ellipse cx="182" cy="39.5" rx="11" ry="6" fill="none" stroke="var(--lgb-rcd-accent)" stroke-width="1.6"/>
-                    <line x1="166" y1="39.5" x2="198" y2="39.5" stroke="var(--lgb-wire)" stroke-width="1.3"/>
-                    <text x="174" y="63" text-anchor="middle" font-size="10.5" font-weight="800" font-family="monospace" fill="var(--lgb-text)">${rRating}</text>
-                    <text x="174" y="76" text-anchor="middle" font-size="8.2" font-weight="700" font-family="monospace" fill="var(--lgb-rcd-accent)">${rSub}</text>
-                    <text x="174" y="90" text-anchor="middle" font-size="8.2" font-weight="700" font-family="sans-serif" fill="var(--lgb-text)">${rTitle}</text>
-                    ${activeNode === 'rcd' ? focusPointer(174) : ''}
+                    <!-- Gerçekçi DIN-ray RCCB çizimi -->
+                    ${renderRealisticRcdSvg(149, 29, 48, 30, rSpec.poles || 4, 'var(--lgb-rcd-accent)')}
+                    <text x="173" y="74" text-anchor="middle" font-size="9.5" font-weight="800" font-family="monospace" fill="var(--lgb-text)">${rRating}</text>
+                    <text x="173" y="86" text-anchor="middle" font-size="8" font-weight="700" font-family="monospace" fill="var(--lgb-rcd-accent)">${rSub}</text>
+                    <text x="173" y="98" text-anchor="middle" font-size="7.8" font-weight="700" font-family="sans-serif" fill="var(--lgb-text)">${rTitle}</text>
+                    ${activeNode === 'rcd' ? focusPointer(173) : ''}
                 ` : `
-                    <line x1="130" y1="54" x2="218" y2="54" stroke="${wire23Color}" stroke-width="2" stroke-dasharray="4 3"/>
-                    <rect x="132" y="20" width="84" height="68" rx="8" fill="var(--lgb-ghost-fill)" stroke="${activeNode === 'rcd' ? 'var(--lgb-focus)' : 'var(--lgb-card-stroke)'}" stroke-width="${activeNode === 'rcd' ? '2' : '1.4'}" stroke-dasharray="4 3" opacity="0.92"/>
-                    <circle cx="174" cy="44" r="10" fill="var(--lgb-card-fill)" stroke="var(--lgb-card-stroke)" stroke-width="1.2"/>
-                    <text x="174" y="48" text-anchor="middle" font-size="13" font-weight="800" fill="var(--lgb-subtext)">+</text>
-                    <text x="174" y="69" text-anchor="middle" font-size="8.5" font-weight="700" font-family="sans-serif" fill="var(--lgb-subtext)">KAKR Ekle</text>
-                    ${activeNode === 'rcd' ? focusPointer(174) : ''}
+                    <line x1="128" y1="52" x2="218" y2="52" stroke="${wire23Color}" stroke-width="2" stroke-dasharray="4 3"/>
+                    <rect x="130" y="20" width="86" height="70" rx="8" fill="var(--lgb-ghost-fill)" stroke="${activeNode === 'rcd' ? 'var(--lgb-focus)' : 'var(--lgb-card-stroke)'}" stroke-width="${activeNode === 'rcd' ? '2' : '1.4'}" stroke-dasharray="4 3" opacity="0.94"/>
+                    <circle cx="173" cy="45" r="10" fill="var(--lgb-card-fill)" stroke="var(--lgb-card-stroke)" stroke-width="1.2"/>
+                    <text x="173" y="49" text-anchor="middle" font-size="13" font-weight="800" fill="var(--lgb-subtext)">+</text>
+                    <text x="173" y="70" text-anchor="middle" font-size="8.5" font-weight="700" font-family="sans-serif" fill="var(--lgb-subtext)">KAKR Ekle</text>
+                    ${activeNode === 'rcd' ? focusPointer(173) : ''}
                 `}
             </g>
 
             <!-- 3. BLOK: ÇIKIŞ SİGORTALARI -->
             <g class="lgb-svg-node" onclick="selectOrToggleLinyeSvgNode('exits')">
                 ${hasExits ? `
-                    ${prev.totalExits > 1 ? `<rect x="246" y="14" width="104" height="86" rx="8" fill="var(--lgb-card-fill)" stroke="var(--lgb-exit-accent)" stroke-width="1.1" opacity="0.45"/>` : ''}
-                    ${activeNode === 'exits' ? `<rect x="237" y="7" width="110" height="94" rx="10" fill="none" stroke="var(--lgb-focus)" stroke-width="2.4"/>` : ''}
-                    <rect x="240" y="10" width="104" height="88" rx="8" fill="var(--lgb-card-fill)" stroke="var(--lgb-exit-accent)" stroke-width="1.6"/>
-                    <path d="M 240 18 Q 240 10 248 10 L 336 10 Q 344 10 344 18 L 344 27 L 240 27 Z" fill="var(--lgb-exit-accent)"/>
-                    <text x="247" y="21.5" font-size="7.3" font-weight="800" font-family="sans-serif" fill="#ffffff" letter-spacing="0.3">ÇIKIŞLAR</text>
-                    <rect x="309" y="12.5" width="31" height="12" rx="4" fill="#0f172a"/>
-                    <text x="324.5" y="21" text-anchor="middle" font-size="8.2" font-weight="800" font-family="monospace" fill="#ffffff">×${prev.totalExits}</text>
-                    <g opacity="0.9">
-                        <rect x="253" y="34" width="22" height="17" rx="2.5" fill="var(--lgb-exit-accent)" opacity="0.14" stroke="var(--lgb-exit-accent)" stroke-width="1.1"/>
-                        <line x1="259" y1="43" x2="269" y2="43" stroke="var(--lgb-exit-accent)" stroke-width="2.2" stroke-linecap="round"/>
-                        <rect x="281" y="34" width="22" height="17" rx="2.5" fill="var(--lgb-exit-accent)" opacity="0.14" stroke="var(--lgb-exit-accent)" stroke-width="1.1"/>
-                        <line x1="287" y1="43" x2="297" y2="43" stroke="var(--lgb-exit-accent)" stroke-width="2.2" stroke-linecap="round"/>
-                        <rect x="309" y="34" width="22" height="17" rx="2.5" fill="var(--lgb-exit-accent)" opacity="0.14" stroke="var(--lgb-exit-accent)" stroke-width="1.1"/>
-                        <line x1="315" y1="43" x2="325" y2="43" stroke="var(--lgb-exit-accent)" stroke-width="2.2" stroke-linecap="round"/>
-                    </g>
-                    <text x="292" y="70" text-anchor="middle" font-size="9" font-weight="800" font-family="monospace" fill="var(--lgb-text)">${exitLine1}</text>
-                    <text x="292" y="86" text-anchor="middle" font-size="8.4" font-weight="700" font-family="sans-serif" fill="var(--lgb-subtext)">${exitLine2}</text>
+                    ${prev.totalExits > 1 ? `<rect x="245" y="12" width="106" height="94" rx="8" fill="var(--lgb-card-fill)" stroke="var(--lgb-exit-accent)" stroke-width="1.1" opacity="0.45"/>` : ''}
+                    ${activeNode === 'exits' ? `<rect x="236" y="5" width="112" height="102" rx="10" fill="none" stroke="var(--lgb-focus)" stroke-width="2.4"/>` : ''}
+                    <rect x="239" y="8" width="106" height="96" rx="8" fill="var(--lgb-card-fill)" stroke="var(--lgb-exit-accent)" stroke-width="1.5"/>
+                    <path d="M 239 16 Q 239 8 247 8 L 337 8 Q 345 8 345 16 L 345 24 L 239 24 Z" fill="var(--lgb-exit-accent)"/>
+                    <text x="246" y="19" font-size="7.3" font-weight="800" font-family="sans-serif" fill="#ffffff" letter-spacing="0.3">ÇIKIŞLAR</text>
+                    <rect x="310" y="10.5" width="31" height="11.5" rx="4" fill="#0f172a"/>
+                    <text x="325.5" y="18.8" text-anchor="middle" font-size="8" font-weight="800" font-family="monospace" fill="#ffffff">×${prev.totalExits}</text>
+                    <!-- Gerçekçi tarak baralı 4'lü MCB sigorta bankası -->
+                    ${renderRealisticExitBankSvg(254, 32, 76, 27, 'var(--lgb-exit-accent)')}
+                    <text x="292" y="75" text-anchor="middle" font-size="9.2" font-weight="800" font-family="monospace" fill="var(--lgb-text)">${exitLine1}</text>
+                    <text x="292" y="90" text-anchor="middle" font-size="7.8" font-weight="600" font-family="sans-serif" fill="var(--lgb-subtext)">${exitLine2}</text>
                     ${activeNode === 'exits' ? focusPointer(292) : ''}
                 ` : `
-                    <rect x="242" y="20" width="102" height="68" rx="8" fill="var(--lgb-ghost-fill)" stroke="${activeNode === 'exits' ? 'var(--lgb-focus)' : 'var(--lgb-card-stroke)'}" stroke-width="${activeNode === 'exits' ? '2' : '1.4'}" stroke-dasharray="4 3" opacity="0.92"/>
-                    <circle cx="293" cy="44" r="10" fill="var(--lgb-card-fill)" stroke="var(--lgb-card-stroke)" stroke-width="1.2"/>
-                    <text x="293" y="48" text-anchor="middle" font-size="13" font-weight="800" fill="var(--lgb-subtext)">+</text>
-                    <text x="293" y="69" text-anchor="middle" font-size="8.5" font-weight="700" font-family="sans-serif" fill="var(--lgb-subtext)">Çıkış Ekle</text>
-                    ${activeNode === 'exits' ? focusPointer(293) : ''}
+                    <rect x="240" y="20" width="104" height="70" rx="8" fill="var(--lgb-ghost-fill)" stroke="${activeNode === 'exits' ? 'var(--lgb-focus)' : 'var(--lgb-card-stroke)'}" stroke-width="${activeNode === 'exits' ? '2' : '1.4'}" stroke-dasharray="4 3" opacity="0.94"/>
+                    <circle cx="292" cy="45" r="10" fill="var(--lgb-card-fill)" stroke="var(--lgb-card-stroke)" stroke-width="1.2"/>
+                    <text x="292" y="49" text-anchor="middle" font-size="13" font-weight="800" fill="var(--lgb-subtext)">+</text>
+                    <text x="292" y="70" text-anchor="middle" font-size="8.5" font-weight="700" font-family="sans-serif" fill="var(--lgb-subtext)">Çıkış Ekle</text>
+                    ${activeNode === 'exits' ? focusPointer(292) : ''}
                 `}
             </g>
         </svg>
@@ -4057,14 +4201,14 @@ function renderLinyeLiveInteractiveSvg(st) {
 }
 
 function getDefaultLinyeGroupBuilderState(tKey = 'topic_3_3') {
-    const base = JSON.parse(JSON.stringify(LINYE_GROUP_BUILTIN_TEMPLATES[0].config));
-    const st = Object.assign({ tKey, activeTemplateId: 'full_set', activeNode: 'exits' }, base);
+    const norm = normalizeLinyeGroupConfig(LINYE_GROUP_BUILTIN_TEMPLATES[0].config);
+    const st = Object.assign({ tKey, activeTemplateId: 'full_set', activeNode: 'feeder' }, norm);
     ensureGroupRcdTripValues(st, true);
     return st;
 }
 
 function openLinyeGroupBuilderModal(tKey = 'topic_3_3') {
-    if (!AppState.linyeGroupBuilder) {
+    if (!AppState.linyeGroupBuilder || !AppState.linyeGroupBuilder.feeder) {
         AppState.linyeGroupBuilder = getDefaultLinyeGroupBuilderState(tKey);
     } else {
         AppState.linyeGroupBuilder.tKey = tKey;
@@ -4098,17 +4242,122 @@ function updateLinyeGroupPreviewOnly() {
     }
 }
 
+function renderLinyeManualSpecEditor(spec, targetType, exitIdx = -1, accentCls = 'bg-slate-900 text-white border-slate-900') {
+    const isRcd = (targetType === 'rcd');
+    const isTms = isLinyeCurveTms(spec.curve);
+    const curveList = isRcd ? LINYE_RCD_CURVE_CHIPS : LINYE_CURVE_CHIPS;
+    const poleList = isRcd ? ['2', '4'] : LINYE_POLE_CHIPS;
+    const ampList = isRcd ? LINYE_AMP_CHIPS_RCD : (isTms ? LINYE_AMP_CHIPS_TMS : LINYE_AMP_CHIPS_MCB);
+    const argPrefix = `'${targetType}', ${exitIdx}`;
+
+    return `
+        <div class="space-y-2">
+            <!-- Eğri/Tip + Kutup -->
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+                <div class="flex items-center gap-1 flex-wrap">
+                    ${curveList.map(c => {
+                        const active = String(spec.curve || '').trim().toLowerCase() === c.toLowerCase();
+                        return `
+                            <button type="button" onclick="toggleLinyeSpecChip(${argPrefix}, 'curve', '${c}')"
+                                class="h-7 px-2 rounded-md font-mono text-[11px] font-bold border active:scale-95 transition ${
+                                    active ? accentCls : 'bg-slate-50 hover:bg-slate-100 text-slate-800 border-slate-300'
+                                }">
+                                ${c}
+                            </button>
+                        `;
+                    }).join('')}
+                </div>
+                <div class="flex items-center gap-1">
+                    ${poleList.map(p => {
+                        const active = String(spec.poles || '').trim() === p;
+                        return `
+                            <button type="button" onclick="toggleLinyeSpecChip(${argPrefix}, 'poles', '${p}')"
+                                class="h-7 px-2 rounded-md font-mono text-[11px] font-bold border active:scale-95 transition ${
+                                    active ? accentCls : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-300'
+                                }">
+                                ${p}P
+                            </button>
+                        `;
+                    }).join('')}
+                </div>
+            </div>
+
+            <!-- Nominal Akım In (A) -->
+            <div class="space-y-1">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-[10px] font-bold text-slate-500">In (A)</span>
+                    <input type="text" inputmode="decimal" value="${escapeHtml(spec.inAmp || '')}" placeholder="Diğer A"
+                        oninput="setLinyeSpecInput(${argPrefix}, 'inAmp', this.value)"
+                        class="w-20 h-6 border border-slate-300 rounded-md px-1.5 font-mono font-bold text-[11px] bg-white text-slate-900 focus:border-slate-500 focus:outline-none">
+                </div>
+                <div class="flex items-center gap-1 flex-wrap">
+                    ${ampList.map(a => {
+                        const active = String(spec.inAmp || '').trim() === a;
+                        return `
+                            <button type="button" onclick="toggleLinyeSpecChip(${argPrefix}, 'inAmp', '${a}')"
+                                class="h-7 min-w-[34px] px-1.5 rounded-md font-mono text-[11px] font-bold border active:scale-95 transition ${
+                                    active ? accentCls : 'bg-white hover:bg-slate-100 text-slate-800 border-slate-300'
+                                }">
+                                ${a}
+                            </button>
+                        `;
+                    }).join('')}
+                </div>
+            </div>
+
+            <!-- Faz Kesiti (mm²) -->
+            <div class="space-y-1">
+                <span class="block text-[10px] font-bold text-slate-500">Kesit (mm²)</span>
+                <div class="flex items-center gap-1 overflow-x-auto pb-0.5 no-scrollbar">
+                    ${LINYE_CABLE_CHIPS.map(sec => {
+                        const active = String(spec.phase || '').trim() === sec;
+                        return `
+                            <button type="button" onclick="toggleLinyeSpecChip(${argPrefix}, 'phase', '${sec}')"
+                                class="h-6 px-2 rounded-md font-mono text-[10px] font-bold border shrink-0 active:scale-95 transition ${
+                                    active ? accentCls : 'bg-white hover:bg-slate-100 text-slate-700 border-slate-300'
+                                }">
+                                ${sec}
+                            </button>
+                        `;
+                    }).join('')}
+                </div>
+            </div>
+
+            <!-- Manuel Icu / Ib / Iz girişleri -->
+            <div class="grid grid-cols-3 gap-1.5 pt-0.5">
+                <div>
+                    <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Icu (kA)</label>
+                    <input type="text" inputmode="decimal" value="${escapeHtml(spec.icu || '')}" placeholder="kA"
+                        oninput="setLinyeSpecInput(${argPrefix}, 'icu', this.value)"
+                        class="w-full h-7 border border-slate-300 rounded-md px-2 font-mono font-bold text-xs bg-white text-slate-900 focus:border-slate-500 focus:outline-none">
+                </div>
+                <div>
+                    <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Ib (A)</label>
+                    <input type="text" inputmode="decimal" value="${escapeHtml(spec.ib || '')}" placeholder="Elle gir"
+                        oninput="setLinyeSpecInput(${argPrefix}, 'ib', this.value)"
+                        class="w-full h-7 border border-slate-300 rounded-md px-2 font-mono font-bold text-xs bg-white text-slate-900 focus:border-slate-500 focus:outline-none">
+                </div>
+                <div>
+                    <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Iz (A)</label>
+                    <input type="text" inputmode="decimal" value="${escapeHtml(spec.iz || '')}" placeholder="Elle gir"
+                        oninput="setLinyeSpecInput(${argPrefix}, 'iz', this.value)"
+                        class="w-full h-7 border border-slate-300 rounded-md px-2 font-mono font-bold text-xs bg-white text-slate-900 focus:border-slate-500 focus:outline-none">
+                </div>
+            </div>
+        </div>
+    `;
+}
+
 function renderLinyeGroupNodeInspector(st) {
-    const activeNode = st.activeNode || 'exits';
-    const mcbFeeders = LINYE_FEEDER_PRESETS.filter(p => !p.isTms);
-    const tmsFeeders = LINYE_FEEDER_PRESETS.filter(p => p.isTms);
+    const activeNode = st.activeNode || 'feeder';
 
     if (activeNode === 'feeder') {
-        const fSpec = LINYE_FEEDER_PRESETS.find(x => x.id === st.feederPresetId) || LINYE_FEEDER_PRESETS[0];
+        const fSpec = st.feeder || createBlankLinyeSpec();
+        const isTms = isLinyeCurveTms(fSpec.curve);
         return `
-            <div class="p-2.5 rounded-xl border border-slate-300 border-l-4 ${fSpec.isTms ? 'border-l-amber-600' : 'border-l-slate-900'} bg-white space-y-2">
+            <div class="p-2.5 rounded-xl border border-slate-300 border-l-4 ${isTms ? 'border-l-amber-600' : 'border-l-slate-900'} bg-white space-y-2">
                 <div class="flex items-center justify-between gap-2">
-                    <span class="font-bold text-xs text-slate-900 truncate">Grup Şalteri / Ana TMŞ</span>
+                    <span class="font-bold text-xs text-slate-900 truncate">${isTms ? 'Ana / Grup TMŞ' : 'Grup Şalteri / Sigorta'}</span>
                     <div class="flex items-center gap-1.5 shrink-0">
                         <input type="text" value="${escapeHtml(st.feederName || '')}" placeholder="besleme"
                             oninput="setLinyeGroupBuilderField('feederName', this.value, false)"
@@ -4123,46 +4372,17 @@ function renderLinyeGroupNodeInspector(st) {
                         </button>
                     </div>
                 </div>
-                ${st.feederEnabled ? `
-                    <div class="space-y-1.5">
-                        <div class="flex items-center gap-1 flex-wrap">
-                            ${mcbFeeders.map(p => {
-                                const active = st.feederPresetId === p.id;
-                                return `
-                                    <button type="button" onclick="selectLinyeGroupFeederPreset('${p.id}')"
-                                        class="h-7 px-2 rounded-md font-mono text-[10px] font-semibold border transition ${
-                                            active
-                                                ? 'bg-slate-900 text-white border-slate-900'
-                                                : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200'
-                                        }">
-                                        ${p.label}
-                                    </button>
-                                `;
-                            }).join('')}
-                        </div>
-                        <div class="flex items-center gap-1 flex-wrap pt-0.5 border-t border-slate-100">
-                            ${tmsFeeders.map(p => {
-                                const active = st.feederPresetId === p.id;
-                                return `
-                                    <button type="button" onclick="selectLinyeGroupFeederPreset('${p.id}')"
-                                        class="h-7 px-2 rounded-md font-mono text-[10px] font-semibold border transition ${
-                                            active
-                                                ? 'bg-amber-700 text-white border-amber-700'
-                                                : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200'
-                                        }">
-                                        ${p.label}
-                                    </button>
-                                `;
-                            }).join('')}
-                        </div>
-                    </div>
-                ` : ''}
+                ${st.feederEnabled
+                    ? renderLinyeManualSpecEditor(fSpec, 'feeder', -1, isTms ? 'bg-amber-700 text-white border-amber-700' : 'bg-slate-900 text-white border-slate-900')
+                    : ''}
             </div>
         `;
     }
 
     if (activeNode === 'rcd') {
         ensureGroupRcdTripValues(st, false);
+        const rSpec = st.rcd || Object.assign(createBlankLinyeSpec({ curve: 'Rccb' }), { nominalMa: '30' });
+        const nom = String(rSpec.nominalMa || '30');
         return `
             <div class="p-2.5 rounded-xl border border-slate-300 border-l-4 border-l-emerald-600 bg-white space-y-2">
                 <div class="flex items-center justify-between gap-2">
@@ -4182,40 +4402,37 @@ function renderLinyeGroupNodeInspector(st) {
                     </div>
                 </div>
                 ${st.rcdEnabled ? `
-                    <div class="flex items-center gap-1 flex-wrap">
-                        ${LINYE_RCD_PRESETS.map(p => {
-                            const active = st.rcdPresetId === p.id;
-                            return `
-                                <button type="button" onclick="selectLinyeGroupRcdPreset('${p.id}')"
-                                    class="h-7 px-2 rounded-md font-mono text-[10px] font-semibold border transition ${
-                                        active
-                                            ? 'bg-emerald-700 text-white border-emerald-700'
-                                            : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200'
-                                    }">
-                                    ${p.label}
-                                </button>
-                            `;
-                        }).join('')}
-                    </div>
-                    <div class="pt-1.5 border-t border-slate-100 flex items-end gap-1.5">
-                        <div class="flex-1 min-w-0">
-                            <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">IΔ (mA)</label>
-                            <input type="text" inputmode="decimal" value="${escapeHtml(st.rcdTripI || '')}"
-                                oninput="setLinyeGroupBuilderField('rcdTripI', this.value, false)"
-                                class="w-full h-7 border border-slate-300 rounded-md px-2 font-mono font-bold text-xs bg-white text-slate-900 focus:border-emerald-600 focus:outline-none">
+                    ${renderLinyeManualSpecEditor(rSpec, 'rcd', -1, 'bg-emerald-700 text-white border-emerald-700')}
+                    <div class="pt-1.5 border-t border-slate-100 space-y-1.5">
+                        <div class="flex items-center gap-1.5">
+                            <button type="button" onclick="setLinyeRcdNominalMa('30')"
+                                class="h-6 px-2 rounded-md font-mono text-[10px] font-bold border transition ${nom === '30' ? 'bg-emerald-700 text-white border-emerald-700' : 'bg-slate-50 text-slate-700 border-slate-300'}">
+                                30mA
+                            </button>
+                            <button type="button" onclick="setLinyeRcdNominalMa('300')"
+                                class="h-6 px-2 rounded-md font-mono text-[10px] font-bold border transition ${nom === '300' ? 'bg-emerald-700 text-white border-emerald-700' : 'bg-slate-50 text-slate-700 border-slate-300'}">
+                                300mA
+                            </button>
                         </div>
-                        <div class="flex-1 min-w-0">
-                            <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">TΔ (ms)</label>
-                            <input type="text" inputmode="decimal" value="${escapeHtml(st.rcdTripT || '')}"
-                                oninput="setLinyeGroupBuilderField('rcdTripT', this.value, false)"
-                                class="w-full h-7 border border-slate-300 rounded-md px-2 font-mono font-bold text-xs bg-white text-slate-900 focus:border-emerald-600 focus:outline-none">
+                        <div class="flex items-end gap-1.5">
+                            <div class="flex-1 min-w-0">
+                                <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">IΔ (mA)</label>
+                                <input type="text" inputmode="decimal" value="${escapeHtml(st.rcdTripI || '')}"
+                                    oninput="setLinyeGroupBuilderField('rcdTripI', this.value, false)"
+                                    class="w-full h-7 border border-slate-300 rounded-md px-2 font-mono font-bold text-xs bg-white text-slate-900 focus:border-emerald-600 focus:outline-none">
+                            </div>
+                            <div class="flex-1 min-w-0">
+                                <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">TΔ (ms)</label>
+                                <input type="text" inputmode="decimal" value="${escapeHtml(st.rcdTripT || '')}"
+                                    oninput="setLinyeGroupBuilderField('rcdTripT', this.value, false)"
+                                    class="w-full h-7 border border-slate-300 rounded-md px-2 font-mono font-bold text-xs bg-white text-slate-900 focus:border-emerald-600 focus:outline-none">
+                            </div>
+                            <button type="button" onclick="randomizeLinyeGroupRcdValues()"
+                                class="h-7 px-2.5 rounded-md bg-emerald-50 hover:bg-emerald-100 active:scale-95 text-emerald-800 border border-emerald-300 text-[11px] font-bold inline-flex items-center gap-1 shrink-0 transition">
+                                <i class="fa-solid fa-shuffle text-[10px]"></i>
+                                <span>Rastgele</span>
+                            </button>
                         </div>
-                        <button type="button" onclick="randomizeLinyeGroupRcdValues()"
-                            class="h-7 px-2.5 rounded-md bg-emerald-50 hover:bg-emerald-100 active:scale-95 text-emerald-800 border border-emerald-300 text-[11px] font-bold inline-flex items-center gap-1 shrink-0 transition"
-                            title="Rastgele açma değerleri üret">
-                            <i class="fa-solid fa-shuffle text-[10px]"></i>
-                            <span>Rastgele</span>
-                        </button>
                     </div>
                 ` : ''}
             </div>
@@ -4235,41 +4452,32 @@ function renderLinyeGroupNodeInspector(st) {
             ${(!st.exits || st.exits.length === 0) ? `
                 <div class="text-[11px] text-slate-500 py-1">Çıkış yok.</div>
             ` : `
-                <div class="space-y-2">
+                <div class="space-y-2.5">
                     ${st.exits.map((ex, eIdx) => `
-                        <div class="p-2 rounded-lg border border-slate-200 bg-slate-50/70 space-y-1.5">
-                            <div class="flex items-center gap-1.5">
-                                <select onchange="updateLinyeGroupExit(${eIdx}, 'presetId', this.value, true)"
-                                    class="flex-1 h-7 border border-slate-300 rounded-md px-1.5 text-[11px] font-mono font-semibold bg-white text-slate-900 focus:outline-none">
-                                    ${LINYE_EXIT_PRESETS.map(ep => `
-                                        <option value="${ep.id}" ${ex.presetId === ep.id ? 'selected' : ''}>${ep.label}</option>
-                                    `).join('')}
-                                </select>
+                        <div class="p-2 rounded-lg border border-slate-200 bg-slate-50/70 space-y-2">
+                            <div class="flex items-center justify-between gap-1.5 flex-wrap">
                                 <input type="text" value="${escapeHtml(ex.suffix || '')}" placeholder="sigorta"
                                     oninput="updateLinyeGroupExit(${eIdx}, 'suffix', this.value, false)"
-                                    class="w-24 h-7 border border-slate-300 rounded-md px-2 text-[11px] font-medium bg-white text-slate-800 focus:outline-none">
-                                <button type="button" onclick="removeLinyeGroupExitLine(${eIdx})" title="Kaldır"
-                                    class="h-7 w-7 rounded-md bg-white hover:bg-rose-50 text-rose-600 border border-slate-200 text-xs font-bold shrink-0">
-                                    ×
-                                </button>
-                            </div>
-                            <div class="flex items-center justify-between gap-2 flex-wrap">
+                                    class="w-24 h-7 border border-slate-300 rounded-md px-2 text-[11px] font-semibold bg-white text-slate-800 focus:outline-none">
                                 <div class="flex items-center gap-1">
                                     <button type="button" onclick="stepLinyeGroupExitCount(${eIdx}, -1)"
-                                        class="h-7 w-8 rounded-md bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 font-bold text-xs active:scale-95">−</button>
+                                        class="h-7 w-7 rounded-md bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 font-bold text-xs active:scale-95">−</button>
                                     <input type="number" min="1" max="100" value="${ex.count}"
                                         oninput="updateLinyeGroupExit(${eIdx}, 'count', Math.max(0, Math.min(100, parseInt(this.value || '0', 10) || 0)), false)"
-                                        class="w-14 h-7 border border-slate-300 rounded-md text-center font-mono font-bold text-xs bg-white text-slate-900">
+                                        class="w-12 h-7 border border-slate-300 rounded-md text-center font-mono font-bold text-xs bg-white text-slate-900">
                                     <button type="button" onclick="stepLinyeGroupExitCount(${eIdx}, 1)"
-                                        class="h-7 w-8 rounded-md bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 font-bold text-xs active:scale-95">+</button>
-                                </div>
-                                <div class="flex items-center gap-1">
+                                        class="h-7 w-7 rounded-md bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 font-bold text-xs active:scale-95">+</button>
                                     <button type="button" onclick="stepLinyeGroupExitCount(${eIdx}, 5)"
-                                        class="h-7 px-2 rounded-md bg-white hover:bg-slate-100 border border-slate-300 font-mono text-[10px] font-semibold text-slate-700 active:scale-95">+5</button>
+                                        class="h-7 px-1.5 rounded-md bg-white hover:bg-slate-100 border border-slate-300 font-mono text-[10px] font-semibold text-slate-700 active:scale-95">+5</button>
                                     <button type="button" onclick="stepLinyeGroupExitCount(${eIdx}, 10)"
-                                        class="h-7 px-2 rounded-md bg-white hover:bg-slate-100 border border-slate-300 font-mono text-[10px] font-semibold text-slate-700 active:scale-95">+10</button>
+                                        class="h-7 px-1.5 rounded-md bg-white hover:bg-slate-100 border border-slate-300 font-mono text-[10px] font-semibold text-slate-700 active:scale-95">+10</button>
+                                    <button type="button" onclick="removeLinyeGroupExitLine(${eIdx})" title="Kaldır"
+                                        class="h-7 w-7 rounded-md bg-white hover:bg-rose-50 text-rose-600 border border-slate-200 text-xs font-bold shrink-0">
+                                        ×
+                                    </button>
                                 </div>
                             </div>
+                            ${renderLinyeManualSpecEditor(ex, 'exit', eIdx, 'bg-sky-700 text-white border-sky-700')}
                         </div>
                     `).join('')}
                 </div>
@@ -4349,7 +4557,7 @@ function renderLinyeGroupBuilderModal(useOpenModal = false) {
                 </div>
             </div>
 
-            <!-- CANLI İNTERAKTİF SVG ŞEMA + DOĞRUDAN BAĞLI DÜZENLEYİCİ -->
+            <!-- CANLI GERÇEKÇİ SVG ŞEMA + DOĞRUDAN BAĞLI DÜZENLEYİCİ -->
             <div class="space-y-1.5">
                 <div id="lgbLiveSvgWrap">
                     ${renderLinyeLiveInteractiveSvg(st)}
@@ -4389,6 +4597,68 @@ function renderLinyeGroupBuilderModal(useOpenModal = false) {
     }
 }
 
+function getLinyeSpecTarget(st, targetType, exitIdx) {
+    if (!st) return null;
+    if (targetType === 'feeder') {
+        if (!st.feeder) st.feeder = createBlankLinyeSpec();
+        return st.feeder;
+    }
+    if (targetType === 'rcd') {
+        if (!st.rcd) st.rcd = Object.assign(createBlankLinyeSpec({ curve: 'Rccb' }), { nominalMa: '30' });
+        return st.rcd;
+    }
+    if (targetType === 'exit' && Array.isArray(st.exits) && st.exits[exitIdx]) {
+        return st.exits[exitIdx];
+    }
+    return null;
+}
+
+function toggleLinyeSpecChip(targetType, exitIdx, field, value) {
+    const st = AppState.linyeGroupBuilder;
+    const spec = getLinyeSpecTarget(st, targetType, exitIdx);
+    if (!spec) return;
+    const isSame = String(spec[field] || '').trim().toLowerCase() === String(value).trim().toLowerCase();
+    const nextVal = isSame ? '' : value;
+    spec[field] = nextVal;
+
+    // Faz kesiti seçildiğinde yalnızca N/PEN ve PE kesiti eşlenir; Ib ve Iz kesinlikle elle girilir
+    if (field === 'phase') {
+        if (nextVal) {
+            spec.npen = nextVal;
+            const peMap = STANDARD_CABLE_IZ_MAP[nextVal];
+            spec.pe = peMap ? peMap.pe : nextVal;
+        } else {
+            spec.npen = '';
+            spec.pe = '';
+        }
+    }
+    if (targetType === 'feeder' && field === 'curve') {
+        if (isLinyeCurveTms(nextVal) && st.feederName === 'besleme') st.feederName = 'şalter';
+        else if (!isLinyeCurveTms(nextVal) && st.feederName === 'şalter' && st.prefix !== 'Ana') st.feederName = 'besleme';
+    }
+    renderLinyeGroupBuilderModal(false);
+}
+window.toggleLinyeSpecChip = toggleLinyeSpecChip;
+
+function setLinyeSpecInput(targetType, exitIdx, field, value) {
+    const st = AppState.linyeGroupBuilder;
+    const spec = getLinyeSpecTarget(st, targetType, exitIdx);
+    if (!spec) return;
+    spec[field] = value;
+    updateLinyeGroupPreviewOnly();
+}
+window.setLinyeSpecInput = setLinyeSpecInput;
+
+function setLinyeRcdNominalMa(nomMa) {
+    const st = AppState.linyeGroupBuilder;
+    if (!st) return;
+    if (!st.rcd) st.rcd = Object.assign(createBlankLinyeSpec({ curve: 'Rccb' }), { nominalMa: '30' });
+    st.rcd.nominalMa = String(nomMa || '30');
+    ensureGroupRcdTripValues(st, true);
+    renderLinyeGroupBuilderModal(false);
+}
+window.setLinyeRcdNominalMa = setLinyeRcdNominalMa;
+
 function randomizeLinyeGroupRcdValues() {
     const st = AppState.linyeGroupBuilder;
     if (!st) return;
@@ -4407,7 +4677,7 @@ function selectOrToggleLinyeSvgNode(node) {
         st.rcdEnabled = true;
         ensureGroupRcdTripValues(st, true);
     } else if (node === 'exits' && (!st.exits || st.exits.length === 0)) {
-        st.exits = [{ presetId: 'mcb_1p_c16', suffix: 'sigorta', count: 6 }];
+        st.exits = [createBlankLinyeExit({ suffix: 'sigorta', count: 6 })];
     }
     st.activeNode = node;
     renderLinyeGroupBuilderModal(false);
@@ -4439,8 +4709,9 @@ function applyLinyeGroupBuiltinTemplate(tplId) {
     const tpl = LINYE_GROUP_BUILTIN_TEMPLATES.find(t => t.id === tplId);
     if (!tpl || !AppState.linyeGroupBuilder) return;
     const tKey = AppState.linyeGroupBuilder.tKey || 'topic_3_3';
-    const nextNode = (tpl.config.exits && tpl.config.exits.length > 0) ? 'exits' : (tpl.config.feederEnabled ? 'feeder' : 'rcd');
-    const nextSt = Object.assign({ tKey, activeTemplateId: tplId, activeNode: nextNode }, JSON.parse(JSON.stringify(tpl.config)));
+    const norm = normalizeLinyeGroupConfig(tpl.config);
+    const nextNode = norm.feederEnabled ? 'feeder' : (norm.rcdEnabled ? 'rcd' : 'exits');
+    const nextSt = Object.assign({ tKey, activeTemplateId: tplId, activeNode: nextNode }, norm);
     if (nextSt.rcdEnabled) ensureGroupRcdTripValues(nextSt, true);
     AppState.linyeGroupBuilder = nextSt;
     renderLinyeGroupBuilderModal(false);
@@ -4453,9 +4724,8 @@ function selectLinyeGroupPrefix(chip) {
     st.prefix = chip;
     if (chip === 'Ana') {
         st.feederName = 'şalter';
-    } else if (st.feederName === 'şalter') {
-        const fSpec = LINYE_FEEDER_PRESETS.find(x => x.id === st.feederPresetId);
-        if (!fSpec || !fSpec.isTms) st.feederName = 'besleme';
+    } else if (st.feederName === 'şalter' && !isLinyeCurveTms(st.feeder?.curve)) {
+        st.feederName = 'besleme';
     }
     renderLinyeGroupBuilderModal(false);
 }
@@ -4471,46 +4741,11 @@ function setLinyeGroupBuilderField(field, value, rerender = false) {
 }
 window.setLinyeGroupBuilderField = setLinyeGroupBuilderField;
 
-function selectLinyeGroupFeederPreset(presetId) {
-    const st = AppState.linyeGroupBuilder;
-    if (!st) return;
-    st.feederPresetId = presetId;
-    const fSpec = LINYE_FEEDER_PRESETS.find(x => x.id === presetId);
-    if (fSpec) {
-        if (fSpec.isTms && st.feederName === 'besleme') st.feederName = 'şalter';
-        if (!fSpec.isTms && st.feederName === 'şalter' && st.prefix !== 'Ana') st.feederName = 'besleme';
-        if (st.rcdEnabled && fSpec.rcdMatch) {
-            const oldR = LINYE_RCD_PRESETS.find(x => x.id === st.rcdPresetId);
-            const newR = LINYE_RCD_PRESETS.find(x => x.id === fSpec.rcdMatch);
-            st.rcdPresetId = fSpec.rcdMatch;
-            if (oldR && newR && oldR.rcdI !== newR.rcdI) {
-                ensureGroupRcdTripValues(st, true);
-            }
-        }
-    }
-    renderLinyeGroupBuilderModal(false);
-}
-window.selectLinyeGroupFeederPreset = selectLinyeGroupFeederPreset;
-
-function selectLinyeGroupRcdPreset(presetId) {
-    const st = AppState.linyeGroupBuilder;
-    if (!st) return;
-    const oldR = LINYE_RCD_PRESETS.find(x => x.id === st.rcdPresetId);
-    const newR = LINYE_RCD_PRESETS.find(x => x.id === presetId);
-    st.rcdPresetId = presetId;
-    if (!oldR || !newR || oldR.rcdI !== newR.rcdI) {
-        ensureGroupRcdTripValues(st, true);
-    }
-    renderLinyeGroupBuilderModal(false);
-}
-window.selectLinyeGroupRcdPreset = selectLinyeGroupRcdPreset;
-
 function addLinyeGroupExitLine() {
     const st = AppState.linyeGroupBuilder;
     if (!st) return;
     if (!Array.isArray(st.exits)) st.exits = [];
-    const defaultPreset = st.exits.length === 0 ? 'mcb_1p_c16' : 'mcb_1p_b10';
-    st.exits.push({ presetId: defaultPreset, suffix: 'sigorta', count: 4 });
+    st.exits.push(createBlankLinyeExit({ suffix: 'sigorta', count: 4 }));
     st.activeNode = 'exits';
     renderLinyeGroupBuilderModal(false);
 }
@@ -4573,8 +4808,9 @@ function applySavedLinyeGroupSet(idx) {
     const item = list[idx];
     if (!item || !item.config || !AppState.linyeGroupBuilder) return;
     const tKey = AppState.linyeGroupBuilder.tKey || 'topic_3_3';
-    const nextNode = (item.config.exits && item.config.exits.length > 0) ? 'exits' : (item.config.feederEnabled ? 'feeder' : 'rcd');
-    const nextSt = Object.assign({ tKey, activeTemplateId: null, activeNode: nextNode }, JSON.parse(JSON.stringify(item.config)));
+    const norm = normalizeLinyeGroupConfig(item.config);
+    const nextNode = norm.feederEnabled ? 'feeder' : (norm.rcdEnabled ? 'rcd' : 'exits');
+    const nextSt = Object.assign({ tKey, activeTemplateId: null, activeNode: nextNode }, norm);
     if (nextSt.rcdEnabled) ensureGroupRcdTripValues(nextSt, true);
     AppState.linyeGroupBuilder = nextSt;
     renderLinyeGroupBuilderModal(false);
@@ -4623,7 +4859,6 @@ function applyLinyeGroupBuilder(keepOpen = false) {
     if (!keepOpen) {
         closeModal();
     } else if (st.rcdEnabled) {
-        // Sonraki grup için yeni rastgele RCD ölçüm değerleri hazırla
         ensureGroupRcdTripValues(st, true);
         renderLinyeGroupBuilderModal(false);
     }
