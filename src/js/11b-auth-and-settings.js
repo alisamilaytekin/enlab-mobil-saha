@@ -1958,6 +1958,10 @@ async function renderSettingsPage() {
 
             ${typeof MeasuringDevicesManager !== 'undefined' ? MeasuringDevicesManager.renderSettingsCardHtml() : ''}
 
+            <!-- 2C. KABLO AKIM TAŞIMA TABLOSU (1. / 2. / 3. GRUP) -->
+
+            ${typeof CableAmpacityTableManager !== 'undefined' ? CableAmpacityTableManager.renderSettingsCardHtml() : ''}
+
 
 
             <!-- 3. ŞİRKET & KURUMSAL LOGO YÖNETİMİ (ÇOKLU ŞİRKET / WHITE-LABEL) -->

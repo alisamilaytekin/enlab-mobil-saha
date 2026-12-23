@@ -728,7 +728,7 @@ function renderSharedCompanyInfoSection() {
                 <div class="grid grid-cols-2 gap-2">
                     <div>
                         <label class="block text-[11px] font-semibold text-slate-700 mb-0.5">Seri No / Pano Kodu</label>
-                        <input type="text" value="${escapeHtml(ci.serialCode || '')}" placeholder="Örn: ADP-01"
+                        <input id="editorSerialCodeInput" type="text" value="${escapeHtml(ci.serialCode || '')}" placeholder="Örn: ADP-01"
                             oninput="AppState.currentFormData.companyInfo.serialCode=this.value; AppState.currentInspection.serial_no=this.value; triggerAutoSave();"
                             class="w-full h-8 border border-slate-300 rounded-lg px-2.5 bg-white font-semibold text-slate-900 focus:border-slate-500 focus:outline-none">
                     </div>

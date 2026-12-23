@@ -1722,7 +1722,7 @@ function getPrePdfValidationIssues(insp, fd) {
             severity: 'warning',
             label: 'Seri No / Pano Kodu boş',
             tabIndex: 0,
-            focusSelector: 'input[placeholder="Örn: ADP-01"]'
+            focusSelector: '#editorSerialCodeInput'
         });
     }
     if (!reportNo) {
@@ -1801,9 +1801,11 @@ function printOfficialReport(directPrint = false, customTarget = null, silentRen
     if (!skipValidation && typeof openModal === 'function') {
         const issues = getPrePdfValidationIssues(insp, fd);
         if (issues.length > 0) {
-            const rowsHtml = issues.map(item => `
+            const rowsHtml = issues.map(item => {
+                const safeSel = String(item.focusSelector || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '&quot;');
+                return `
                 <button type="button"
-                    onclick="jumpToPrePdfIssue(${item.tabIndex}, '${(item.focusSelector || '').replace(/'/g, "\\'")}')"
+                    onclick="jumpToPrePdfIssue(${item.tabIndex}, '${safeSel}')"
                     class="w-full p-2.5 rounded-lg border text-left flex items-center justify-between gap-2 transition ${
                         item.severity === 'error'
                             ? 'bg-rose-50 border-rose-200 text-rose-900 hover:bg-rose-100/70'
@@ -1815,7 +1817,8 @@ function printOfficialReport(directPrint = false, customTarget = null, silentRen
                     </span>
                     <span class="text-[11px] font-bold shrink-0 underline">Git →</span>
                 </button>
-            `).join('');
+            `;
+            }).join('');
 
             openModal(
                 'PDF Öncesi Eksik Kontrolü',

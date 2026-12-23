@@ -642,6 +642,10 @@ function getElectricalMeasurementStats(fd) {
         if (evalRes.isBad) linyeDefectCount++;
     });
 
+    if (fd.loadScheduleStatus === 'Uygun Değil') {
+        linyeDefectCount++;
+    }
+
     (tr.topic_3_4 || []).forEach(r => {
         if (!r || typeof r !== 'object') return;
         const resVal = String(r[TOPIC_3_4_RES_GUID] || '').trim();
@@ -675,6 +679,10 @@ function getElectrical61DefectLines(fd) {
             lines.push(item.line);
         }
     });
+
+    if (fd.loadScheduleStatus === 'Uygun Değil') {
+        lines.push('• [6.1 Yükleme Cetveli]: Pano yükleme cetveli ve faz/devre yük dağılımı uygun değildir.');
+    }
 
     const tr = fd.tableRows || {};
 
@@ -2245,35 +2253,422 @@ function getShortTopicQuestionLabel(areaIdx, topicIdx, questionText) {
 
 }
 
+const DEFAULT_CABLE_AMPACITY_ROWS = [
+    { sec: '0,75', pe: '0,75', g1: { amp: '-',   fuse: '-'   }, g2: { amp: '13',  fuse: '10'  }, g3: { amp: '16',  fuse: '16'  } },
+    { sec: '1',    pe: '1',    g1: { amp: '12',  fuse: '10'  }, g2: { amp: '16',  fuse: '16'  }, g3: { amp: '20',  fuse: '20'  } },
+    { sec: '1,5',  pe: '1,5',  g1: { amp: '16',  fuse: '16'  }, g2: { amp: '20',  fuse: '20'  }, g3: { amp: '25',  fuse: '25'  } },
+    { sec: '2,5',  pe: '2,5',  g1: { amp: '21',  fuse: '20'  }, g2: { amp: '27',  fuse: '25'  }, g3: { amp: '34',  fuse: '35'  } },
+    { sec: '4',    pe: '4',    g1: { amp: '27',  fuse: '25'  }, g2: { amp: '36',  fuse: '35'  }, g3: { amp: '45',  fuse: '50'  } },
+    { sec: '6',    pe: '6',    g1: { amp: '35',  fuse: '35'  }, g2: { amp: '47',  fuse: '50'  }, g3: { amp: '57',  fuse: '63'  } },
+    { sec: '10',   pe: '10',   g1: { amp: '48',  fuse: '50'  }, g2: { amp: '65',  fuse: '63'  }, g3: { amp: '78',  fuse: '80'  } },
+    { sec: '16',   pe: '16',   g1: { amp: '65',  fuse: '63'  }, g2: { amp: '87',  fuse: '80'  }, g3: { amp: '104', fuse: '100' } },
+    { sec: '25',   pe: '16',   g1: { amp: '88',  fuse: '80'  }, g2: { amp: '115', fuse: '100' }, g3: { amp: '137', fuse: '125' } },
+    { sec: '35',   pe: '16',   g1: { amp: '110', fuse: '100' }, g2: { amp: '143', fuse: '125' }, g3: { amp: '168', fuse: '160' } },
+    { sec: '50',   pe: '25',   g1: { amp: '140', fuse: '125' }, g2: { amp: '178', fuse: '160' }, g3: { amp: '210', fuse: '200' } },
+    { sec: '70',   pe: '35',   g1: { amp: '175', fuse: '160' }, g2: { amp: '220', fuse: '224' }, g3: { amp: '260', fuse: '250' } },
+    { sec: '95',   pe: '50',   g1: { amp: '210', fuse: '200' }, g2: { amp: '265', fuse: '250' }, g3: { amp: '310', fuse: '300' } },
+    { sec: '120',  pe: '70',   g1: { amp: '250', fuse: '250' }, g2: { amp: '310', fuse: '300' }, g3: { amp: '365', fuse: '355' } },
+    { sec: '150',  pe: '70',   g1: { amp: '-',   fuse: '-'   }, g2: { amp: '355', fuse: '355' }, g3: { amp: '415', fuse: '425' } },
+    { sec: '185',  pe: '95',   g1: { amp: '-',   fuse: '-'   }, g2: { amp: '405', fuse: '355' }, g3: { amp: '475', fuse: '425' } },
+    { sec: '240',  pe: '120',  g1: { amp: '-',   fuse: '-'   }, g2: { amp: '480', fuse: '425' }, g3: { amp: '560', fuse: '500' } },
+    { sec: '300',  pe: '150',  g1: { amp: '-',   fuse: '-'   }, g2: { amp: '555', fuse: '500' }, g3: { amp: '645', fuse: '600' } },
+    { sec: '400',  pe: '185',  g1: { amp: '-',   fuse: '-'   }, g2: { amp: '-',   fuse: '-'   }, g3: { amp: '770', fuse: '710' } },
+    { sec: '500',  pe: '240',  g1: { amp: '-',   fuse: '-'   }, g2: { amp: '-',   fuse: '-'   }, g3: { amp: '880', fuse: '850' } }
+];
+
+const CableAmpacityTableManager = {
+    STORAGE_KEY: 'enlab_cable_ampacity_table_v1',
+    _cache: null,
+    _draft: null,
+
+    normalizeSecKey(val) {
+        return String(val || '').trim().replace(/\s*mm²?\s*$/i, '').replace('.', ',');
+    },
+
+    getDefaultConfig() {
+        return {
+            activeGroup: 3,
+            rows: JSON.parse(JSON.stringify(DEFAULT_CABLE_AMPACITY_ROWS))
+        };
+    },
+
+    getConfig() {
+        if (this._cache) return this._cache;
+        const def = this.getDefaultConfig();
+        try {
+            const raw = localStorage.getItem(this.STORAGE_KEY);
+            if (!raw) {
+                this._cache = def;
+                return def;
+            }
+            const parsed = JSON.parse(raw);
+            const grp = [1, 2, 3].includes(Number(parsed?.activeGroup)) ? Number(parsed.activeGroup) : 3;
+            const rows = (Array.isArray(parsed?.rows) && parsed.rows.length > 0)
+                ? parsed.rows.map(r => ({
+                    sec: this.normalizeSecKey(r.sec),
+                    pe: this.normalizeSecKey(r.pe || r.sec),
+                    g1: { amp: String(r.g1?.amp ?? '-').trim() || '-', fuse: String(r.g1?.fuse ?? '-').trim() || '-' },
+                    g2: { amp: String(r.g2?.amp ?? '-').trim() || '-', fuse: String(r.g2?.fuse ?? '-').trim() || '-' },
+                    g3: { amp: String(r.g3?.amp ?? '-').trim() || '-', fuse: String(r.g3?.fuse ?? '-').trim() || '-' }
+                })).filter(r => r.sec)
+                : def.rows;
+            this._cache = { activeGroup: grp, rows };
+            return this._cache;
+        } catch (e) {
+            this._cache = def;
+            return def;
+        }
+    },
+
+    saveConfig(cfg) {
+        const clean = {
+            activeGroup: [1, 2, 3].includes(Number(cfg?.activeGroup)) ? Number(cfg.activeGroup) : 3,
+            rows: Array.isArray(cfg?.rows) ? cfg.rows.map(r => ({
+                sec: this.normalizeSecKey(r.sec),
+                pe: this.normalizeSecKey(r.pe || r.sec),
+                g1: { amp: String(r.g1?.amp ?? '-').trim() || '-', fuse: String(r.g1?.fuse ?? '-').trim() || '-' },
+                g2: { amp: String(r.g2?.amp ?? '-').trim() || '-', fuse: String(r.g2?.fuse ?? '-').trim() || '-' },
+                g3: { amp: String(r.g3?.amp ?? '-').trim() || '-', fuse: String(r.g3?.fuse ?? '-').trim() || '-' }
+            })).filter(r => r.sec) : JSON.parse(JSON.stringify(DEFAULT_CABLE_AMPACITY_ROWS))
+        };
+        this._cache = clean;
+        try {
+            localStorage.setItem(this.STORAGE_KEY, JSON.stringify(clean));
+        } catch (e) {}
+        return clean;
+    },
+
+    setActiveGroup(groupNum) {
+        const cfg = this.getConfig();
+        cfg.activeGroup = [1, 2, 3].includes(Number(groupNum)) ? Number(groupNum) : 3;
+        this.saveConfig(cfg);
+        if (AppState.linyeGroupBuilder && typeof syncLinyeGroupDerivedValues === 'function') {
+            syncLinyeGroupDerivedValues(AppState.linyeGroupBuilder);
+        }
+        if (typeof renderSettingsPage === 'function' && AppState.currentRoute === 'settings') {
+            renderSettingsPage();
+        }
+        if (typeof paintInspectionEditorUI === 'function' && AppState.currentRoute === 'editor') {
+            paintInspectionEditorUI();
+        }
+        if (typeof showToast === 'function') {
+            showToast(`Kablo akım taşıma grubu: ${cfg.activeGroup}. Grup seçildi`);
+        }
+    },
+
+    resetToDefaults() {
+        const def = this.getDefaultConfig();
+        this.saveConfig(def);
+        this._draft = JSON.parse(JSON.stringify(def));
+        if (AppState.linyeGroupBuilder && typeof syncLinyeGroupDerivedValues === 'function') {
+            syncLinyeGroupDerivedValues(AppState.linyeGroupBuilder);
+        }
+        this.renderEditorModal(false);
+        if (typeof renderSettingsPage === 'function' && AppState.currentRoute === 'settings') {
+            renderSettingsPage();
+        }
+        if (typeof paintInspectionEditorUI === 'function' && AppState.currentRoute === 'editor') {
+            paintInspectionEditorUI();
+        }
+        if (typeof showToast === 'function') {
+            showToast('Kablo akım taşıma tablosu varsayılana sıfırlandı');
+        }
+    },
+
+    getSections() {
+        return this.getConfig().rows.map(r => r.sec);
+    },
+
+    lookup(sectionVal, groupOverride = null) {
+        const key = this.normalizeSecKey(sectionVal);
+        if (!key) return null;
+        const cfg = this.getConfig();
+        const row = cfg.rows.find(r => this.normalizeSecKey(r.sec) === key);
+        if (!row) return null;
+        const grp = [1, 2, 3].includes(Number(groupOverride)) ? Number(groupOverride) : cfg.activeGroup;
+        const gObj = row[`g${grp}`] || row.g3 || {};
+        const rawAmp = String(gObj.amp || '').trim();
+        const rawFuse = String(gObj.fuse || '').trim();
+        const iz = (rawAmp && rawAmp !== '-') ? rawAmp : '';
+        const fuse = (rawFuse && rawFuse !== '-') ? rawFuse : '';
+        return {
+            sec: row.sec,
+            pe: row.pe || row.sec,
+            iz,
+            fuse,
+            group: grp,
+            row
+        };
+    },
+
+    renderSettingsCardHtml() {
+        const cfg = this.getConfig();
+        const grp = cfg.activeGroup;
+        const previewSecs = ['1,5', '2,5', '4', '6', '10', '16', '25', '35', '50', '70', '95', '120'];
+        const chipsHtml = previewSecs.map(s => {
+            const entry = this.lookup(s, grp);
+            const izVal = entry && entry.iz ? `${entry.iz}A` : '-';
+            return `<span class="px-1.5 py-0.5 rounded bg-slate-50 border border-slate-200 font-mono text-[10px] text-slate-700"><strong class="text-slate-900">${s}</strong>→${izVal}</span>`;
+        }).join('');
+
+        return `
+            <div class="card-craft-white p-3 space-y-2.5">
+                <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-2">
+                    <div class="text-xs font-bold text-slate-900 flex items-center gap-1.5">
+                        <i class="fa-solid fa-table-cells text-amber-600"></i>
+                        <span>Kablo Akım Taşıma Tablosu (Iz)</span>
+                    </div>
+                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200">${grp}. Grup Aktif</span>
+                </div>
+
+                <div class="space-y-1.5">
+                    <div class="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Aktif Döşeme Grubu</div>
+                    <div class="grid grid-cols-3 gap-1.5">
+                        ${[1, 2, 3].map(g => {
+                            const active = grp === g;
+                            return `
+                                <button type="button" onclick="CableAmpacityTableManager.setActiveGroup(${g})"
+                                    class="h-8 rounded-lg border text-xs font-bold transition active:scale-95 ${
+                                        active
+                                            ? 'bg-slate-900 text-white border-slate-900'
+                                            : 'bg-white hover:bg-slate-50 text-slate-700 border-slate-300'
+                                    }">
+                                    ${g}. Grup
+                                </button>
+                            `;
+                        }).join('')}
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-1 flex-wrap">
+                    ${chipsHtml}
+                </div>
+
+                <button type="button" onclick="CableAmpacityTableManager.openEditorModal()"
+                    class="w-full py-2 bg-slate-900 hover:bg-slate-800 active:scale-95 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition">
+                    <i class="fa-solid fa-pen-to-square text-[11px]"></i>
+                    <span>Akım Taşıma Tablosunu Gör / Düzenle (${cfg.rows.length} Kesit)</span>
+                </button>
+            </div>
+        `;
+    },
+
+    openEditorModal() {
+        this._draft = JSON.parse(JSON.stringify(this.getConfig()));
+        this.renderEditorModal(true);
+    },
+
+    updateDraftGroup(g) {
+        if (!this._draft) return;
+        this._draft.activeGroup = Number(g);
+        this.renderEditorModal(false);
+    },
+
+    updateDraftCell(rowIdx, path, val) {
+        if (!this._draft || !this._draft.rows[rowIdx]) return;
+        const r = this._draft.rows[rowIdx];
+        if (path === 'sec') r.sec = val;
+        else if (path === 'pe') r.pe = val;
+        else {
+            const [gk, fk] = path.split('.');
+            if (r[gk]) r[gk][fk] = val;
+        }
+    },
+
+    addDraftRow() {
+        if (!this._draft) return;
+        this._draft.rows.push({
+            sec: '',
+            pe: '',
+            g1: { amp: '-', fuse: '-' },
+            g2: { amp: '-', fuse: '-' },
+            g3: { amp: '-', fuse: '-' }
+        });
+        this.renderEditorModal(false);
+    },
+
+    removeDraftRow(rowIdx) {
+        if (!this._draft || !this._draft.rows[rowIdx]) return;
+        this._draft.rows.splice(rowIdx, 1);
+        this.renderEditorModal(false);
+    },
+
+    saveDraftAndClose() {
+        if (!this._draft) return;
+        this.saveConfig(this._draft);
+        this._draft = null;
+        if (AppState.linyeGroupBuilder && typeof syncLinyeGroupDerivedValues === 'function') {
+            syncLinyeGroupDerivedValues(AppState.linyeGroupBuilder);
+        }
+        if (typeof closeModal === 'function') closeModal();
+        if (typeof renderSettingsPage === 'function' && AppState.currentRoute === 'settings') {
+            renderSettingsPage();
+        }
+        if (typeof paintInspectionEditorUI === 'function' && AppState.currentRoute === 'editor') {
+            paintInspectionEditorUI();
+        }
+        if (typeof showToast === 'function') {
+            showToast('Kablo akım taşıma tablosu kaydedildi');
+        }
+    },
+
+    renderEditorModal(useOpenModal = false) {
+        const d = this._draft || this.getConfig();
+        const ag = d.activeGroup;
+        const grpHdrCls = (g) => ag === g ? 'bg-rose-600 text-white' : 'bg-slate-800 text-white';
+        const grpCellBg = (g) => ag === g ? 'bg-rose-50/50' : '';
+
+        const bodyHtml = `
+            <div class="space-y-2.5 text-xs">
+                <div class="flex items-center justify-between gap-2 flex-wrap">
+                    <div class="inline-flex rounded-lg border border-slate-300 overflow-hidden divide-x divide-slate-200 bg-white">
+                        ${[1, 2, 3].map(g => `
+                            <button type="button" onclick="CableAmpacityTableManager.updateDraftGroup(${g})"
+                                class="h-7 px-2.5 text-[11px] font-bold transition ${ag === g ? 'bg-rose-600 text-white' : 'bg-white text-slate-700 hover:bg-slate-50'}">
+                                ${g}. Grup${ag === g ? ' ✓' : ''}
+                            </button>
+                        `).join('')}
+                    </div>
+                    <button type="button" onclick="CableAmpacityTableManager.addDraftRow()"
+                        class="h-7 px-2.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 text-[11px] font-bold">
+                        + Kesit Ekle
+                    </button>
+                </div>
+
+                <div class="overflow-x-auto border border-slate-300 rounded-xl">
+                    <table class="w-full text-[10px] border-collapse min-w-[460px]">
+                        <thead>
+                            <tr>
+                                <th rowspan="2" class="bg-slate-900 text-white px-1.5 py-1.5 border border-slate-700 text-center">Kesit<br>(mm²)</th>
+                                <th colspan="2" class="${grpHdrCls(1)} px-1 py-1 border border-slate-700 text-center">1. GRUP</th>
+                                <th colspan="2" class="${grpHdrCls(2)} px-1 py-1 border border-slate-700 text-center">2. GRUP</th>
+                                <th colspan="2" class="${grpHdrCls(3)} px-1 py-1 border border-slate-700 text-center">3. GRUP</th>
+                                <th rowspan="2" class="bg-slate-900 text-white px-1 py-1 border border-slate-700 text-center">PE</th>
+                                <th rowspan="2" class="bg-slate-900 text-white px-1 py-1 border border-slate-700 text-center w-6"></th>
+                            </tr>
+                            <tr class="bg-slate-100 text-slate-700 font-bold">
+                                <th class="px-1 py-1 border border-slate-300 text-center">Akım</th>
+                                <th class="px-1 py-1 border border-slate-300 text-center">Sig.</th>
+                                <th class="px-1 py-1 border border-slate-300 text-center">Akım</th>
+                                <th class="px-1 py-1 border border-slate-300 text-center">Sig.</th>
+                                <th class="px-1 py-1 border border-slate-300 text-center">Akım</th>
+                                <th class="px-1 py-1 border border-slate-300 text-center">Sig.</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${d.rows.map((r, idx) => `
+                                <tr class="bg-white">
+                                    <td class="p-0.5 border border-slate-200">
+                                        <input type="text" value="${escapeHtml(r.sec)}" oninput="CableAmpacityTableManager.updateDraftCell(${idx}, 'sec', this.value)"
+                                            class="w-11 h-6 px-1 text-center font-mono font-bold text-[10px] border border-slate-200 rounded bg-slate-50 text-slate-900">
+                                    </td>
+                                    <td class="p-0.5 border border-slate-200 ${grpCellBg(1)}">
+                                        <input type="text" value="${escapeHtml(r.g1.amp)}" oninput="CableAmpacityTableManager.updateDraftCell(${idx}, 'g1.amp', this.value)"
+                                            class="w-11 h-6 px-1 text-center font-mono font-semibold text-[10px] border border-slate-200 rounded bg-white text-slate-900">
+                                    </td>
+                                    <td class="p-0.5 border border-slate-200 ${grpCellBg(1)}">
+                                        <input type="text" value="${escapeHtml(r.g1.fuse)}" oninput="CableAmpacityTableManager.updateDraftCell(${idx}, 'g1.fuse', this.value)"
+                                            class="w-11 h-6 px-1 text-center font-mono text-[10px] border border-slate-200 rounded bg-white text-slate-700">
+                                    </td>
+                                    <td class="p-0.5 border border-slate-200 ${grpCellBg(2)}">
+                                        <input type="text" value="${escapeHtml(r.g2.amp)}" oninput="CableAmpacityTableManager.updateDraftCell(${idx}, 'g2.amp', this.value)"
+                                            class="w-11 h-6 px-1 text-center font-mono font-semibold text-[10px] border border-slate-200 rounded bg-white text-slate-900">
+                                    </td>
+                                    <td class="p-0.5 border border-slate-200 ${grpCellBg(2)}">
+                                        <input type="text" value="${escapeHtml(r.g2.fuse)}" oninput="CableAmpacityTableManager.updateDraftCell(${idx}, 'g2.fuse', this.value)"
+                                            class="w-11 h-6 px-1 text-center font-mono text-[10px] border border-slate-200 rounded bg-white text-slate-700">
+                                    </td>
+                                    <td class="p-0.5 border border-slate-200 ${grpCellBg(3)}">
+                                        <input type="text" value="${escapeHtml(r.g3.amp)}" oninput="CableAmpacityTableManager.updateDraftCell(${idx}, 'g3.amp', this.value)"
+                                            class="w-11 h-6 px-1 text-center font-mono font-bold text-[10px] border border-slate-200 rounded bg-white text-slate-900">
+                                    </td>
+                                    <td class="p-0.5 border border-slate-200 ${grpCellBg(3)}">
+                                        <input type="text" value="${escapeHtml(r.g3.fuse)}" oninput="CableAmpacityTableManager.updateDraftCell(${idx}, 'g3.fuse', this.value)"
+                                            class="w-11 h-6 px-1 text-center font-mono text-[10px] border border-slate-200 rounded bg-white text-slate-700">
+                                    </td>
+                                    <td class="p-0.5 border border-slate-200">
+                                        <input type="text" value="${escapeHtml(r.pe || '')}" oninput="CableAmpacityTableManager.updateDraftCell(${idx}, 'pe', this.value)"
+                                            class="w-10 h-6 px-1 text-center font-mono text-[10px] border border-slate-200 rounded bg-slate-50 text-slate-700">
+                                    </td>
+                                    <td class="p-0.5 border border-slate-200 text-center">
+                                        <button type="button" onclick="CableAmpacityTableManager.removeDraftRow(${idx})" class="text-rose-500 hover:text-rose-700 font-bold px-1">×</button>
+                                    </td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        `;
+
+        const footerHtml = `
+            <div class="w-full flex items-center justify-between gap-2">
+                <button type="button" onclick="CableAmpacityTableManager.resetToDefaults()"
+                    class="h-8 px-2.5 rounded-lg bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 font-semibold text-[11px]">
+                    Varsayılana Sıfırla
+                </button>
+                <div class="flex items-center gap-1.5">
+                    <button type="button" onclick="closeModal()"
+                        class="h-8 px-3 rounded-lg bg-white border border-slate-300 text-slate-700 font-semibold text-xs">
+                        İptal
+                    </button>
+                    <button type="button" onclick="CableAmpacityTableManager.saveDraftAndClose()"
+                        class="h-8 px-3.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs">
+                        Kaydet
+                    </button>
+                </div>
+            </div>
+        `;
+
+        if (useOpenModal) {
+            openModal('Kablo Akım Taşıma Tablosu', bodyHtml, footerHtml);
+        } else {
+            const bodyEl = document.getElementById('modalBody');
+            const footerEl = document.getElementById('modalFooter');
+            if (bodyEl) bodyEl.innerHTML = bodyHtml;
+            if (footerEl) footerEl.innerHTML = footerHtml;
+        }
+    }
+};
+window.CableAmpacityTableManager = CableAmpacityTableManager;
+
 const STANDARD_CABLE_IZ_MAP = {
-    '1,5': { pe: '1,5', iz: '19,5' },
-    '1.5': { pe: '1,5', iz: '19,5' },
-    '2,5': { pe: '2,5', iz: '27' },
-    '2.5': { pe: '2,5', iz: '27' },
-    '4':   { pe: '4',   iz: '36' },
-    '6':   { pe: '6',   iz: '46' },
-    '10':  { pe: '10',  iz: '63' },
-    '16':  { pe: '16',  iz: '85' },
-    '25':  { pe: '16',  iz: '112' },
-    '35':  { pe: '16',  iz: '138' },
-    '50':  { pe: '25',  iz: '168' },
-    '70':  { pe: '35',  iz: '213' },
-    '95':  { pe: '50',  iz: '258' },
-    '120': { pe: '70',  iz: '299' }
+    '0,75': { pe: '0,75', iz: '16' },
+    '1':    { pe: '1',    iz: '20' },
+    '1,5':  { pe: '1,5',  iz: '25' },
+    '1.5':  { pe: '1,5',  iz: '25' },
+    '2,5':  { pe: '2,5',  iz: '34' },
+    '2.5':  { pe: '2,5',  iz: '34' },
+    '4':    { pe: '4',    iz: '45' },
+    '6':    { pe: '6',    iz: '57' },
+    '10':   { pe: '10',   iz: '78' },
+    '16':   { pe: '16',   iz: '104' },
+    '25':   { pe: '16',   iz: '137' },
+    '35':   { pe: '16',   iz: '168' },
+    '50':   { pe: '25',   iz: '210' },
+    '70':   { pe: '35',   iz: '260' },
+    '95':   { pe: '50',   iz: '310' },
+    '120':  { pe: '70',   iz: '365' },
+    '150':  { pe: '70',   iz: '415' },
+    '185':  { pe: '95',   iz: '475' },
+    '240':  { pe: '120',  iz: '560' },
+    '300':  { pe: '150',  iz: '645' },
+    '400':  { pe: '185',  iz: '770' },
+    '500':  { pe: '240',  iz: '880' }
 };
 
 const QUICK_LINYE_PRESETS = [
-    { label: 'B10 (1,5mm²)', curve: 'B', poles: '1', inAmp: '10', icu: '6', phase: '1,5', npen: '1,5', pe: '1,5', ib: '8', iz: '19,5', rcdI: '30', rcdT: '25' },
-    { label: 'B16 (2,5mm²)', curve: 'B', poles: '1', inAmp: '16', icu: '6', phase: '2,5', npen: '2,5', pe: '2,5', ib: '12', iz: '27', rcdI: '30', rcdT: '25' },
-    { label: 'C16 (2,5mm²)', curve: 'C', poles: '1', inAmp: '16', icu: '6', phase: '2,5', npen: '2,5', pe: '2,5', ib: '12', iz: '27', rcdI: '30', rcdT: '25' },
-    { label: 'C20 (4mm²)',   curve: 'C', poles: '1', inAmp: '20', icu: '6', phase: '4',   npen: '4',   pe: '4',   ib: '16', iz: '36', rcdI: '30', rcdT: '25' },
-    { label: 'C25 (4mm²)',   curve: 'C', poles: '1', inAmp: '25', icu: '6', phase: '4',   npen: '4',   pe: '4',   ib: '20', iz: '36', rcdI: '30', rcdT: '25' },
-    { label: 'C32 (6mm²)',   curve: 'C', poles: '1', inAmp: '32', icu: '6', phase: '6',   npen: '6',   pe: '6',   ib: '25', iz: '46', rcdI: '30', rcdT: '25' },
-    { label: '3P C25 (4mm²)', curve: 'C', poles: '3', inAmp: '25', icu: '10', phase: '4',  npen: '4',   pe: '4',   ib: '20', iz: '36', rcdI: '30', rcdT: '25' },
-    { label: '3P C32 (6mm²)', curve: 'C', poles: '3', inAmp: '32', icu: '10', phase: '6',  npen: '6',   pe: '6',   ib: '26', iz: '46', rcdI: '30', rcdT: '25' },
-    { label: '3P C40 (10mm²)', curve: 'C', poles: '3', inAmp: '40', icu: '10', phase: '10', npen: '10', pe: '10',  ib: '32', iz: '63', rcdI: '300', rcdT: '35' },
-    { label: '3P C63 (16mm²)', curve: 'C', poles: '3', inAmp: '63', icu: '10', phase: '16', npen: '16', pe: '16',  ib: '50', iz: '85', rcdI: '300', rcdT: '35' },
-    { label: '3P C100 (35mm²)', curve: 'C', poles: '3', inAmp: '100', icu: '25', phase: '35', npen: '35', pe: '16', ib: '80', iz: '138', rcdI: '300', rcdT: '35' }
+    { label: 'B10 (1,5mm²)', curve: 'B', poles: '1', inAmp: '10', icu: '6', phase: '1,5', npen: '1,5', pe: '1,5', ib: '2,5', iz: '25', rcdI: '30', rcdT: '25' },
+    { label: 'B16 (2,5mm²)', curve: 'B', poles: '1', inAmp: '16', icu: '6', phase: '2,5', npen: '2,5', pe: '2,5', ib: '4', iz: '34', rcdI: '30', rcdT: '25' },
+    { label: 'C16 (2,5mm²)', curve: 'C', poles: '1', inAmp: '16', icu: '6', phase: '2,5', npen: '2,5', pe: '2,5', ib: '4', iz: '34', rcdI: '30', rcdT: '25' },
+    { label: 'C20 (4mm²)',   curve: 'C', poles: '1', inAmp: '20', icu: '6', phase: '4',   npen: '4',   pe: '4',   ib: '5', iz: '45', rcdI: '30', rcdT: '25' },
+    { label: 'C25 (4mm²)',   curve: 'C', poles: '1', inAmp: '25', icu: '6', phase: '4',   npen: '4',   pe: '4',   ib: '6,25', iz: '45', rcdI: '30', rcdT: '25' },
+    { label: 'C32 (6mm²)',   curve: 'C', poles: '1', inAmp: '32', icu: '6', phase: '6',   npen: '6',   pe: '6',   ib: '8', iz: '57', rcdI: '30', rcdT: '25' },
+    { label: '3P C25 (4mm²)', curve: 'C', poles: '3', inAmp: '25', icu: '6', phase: '4',  npen: '4',   pe: '4',   ib: '20', iz: '45', rcdI: '30', rcdT: '25' },
+    { label: '3P C32 (6mm²)', curve: 'C', poles: '3', inAmp: '32', icu: '6', phase: '6',  npen: '6',   pe: '6',   ib: '25', iz: '57', rcdI: '30', rcdT: '25' },
+    { label: '3P C40 (10mm²)', curve: 'C', poles: '3', inAmp: '40', icu: '6', phase: '10', npen: '10', pe: '10',  ib: '32', iz: '78', rcdI: '300', rcdT: '35' },
+    { label: '3P C63 (16mm²)', curve: 'C', poles: '3', inAmp: '63', icu: '6', phase: '16', npen: '16', pe: '16',  ib: '50', iz: '104', rcdI: '300', rcdT: '35' },
+    { label: '3P C100 (35mm²)', curve: 'C', poles: '3', inAmp: '100', icu: '36', phase: '35', npen: '35', pe: '16', ib: '80', iz: '168', rcdI: '300', rcdT: '35' }
 ];
 
 function applyQuickLinyePreset(rowIndex, presetIdx) {
@@ -2283,6 +2678,7 @@ function applyQuickLinyePreset(rowIndex, presetIdx) {
     if (!rows || !rows[rowIndex] || !preset) return;
     const r = rows[rowIndex];
     const insp = AppState.currentInspection || {};
+    const ampEntry = CableAmpacityTableManager.lookup(preset.phase);
     if (!String(r['405e297d-cea7-45ec-9c1e-6e2116cfb541'] || '').trim()) {
         r['405e297d-cea7-45ec-9c1e-6e2116cfb541'] = (insp.equipment_name || `Linye-${rowIndex + 1}`) + (rows.length > 1 ? ` - L${rowIndex + 1}` : '');
     }
@@ -2292,9 +2688,9 @@ function applyQuickLinyePreset(rowIndex, presetIdx) {
     r['ee0ef618-52cb-4dd9-9361-15200dcee077'] = preset.icu;
     r['8e43f81a-34b3-4c8e-9baf-e4161f5ba11e'] = preset.phase;
     r['07697e7d-212a-4c84-be0e-fd64e539b5b0'] = preset.npen;
-    r['e16540f3-b6b7-486a-8f40-2722add48bb7'] = preset.pe;
-    r['16c7e5ea-b08e-4d33-b9f1-49c4ae6c1437'] = preset.ib;
-    r['d3bb692d-56ca-4b1b-b609-81198be785b0'] = preset.iz;
+    r['e16540f3-b6b7-486a-8f40-2722add48bb7'] = (ampEntry && ampEntry.pe) || preset.pe;
+    r['16c7e5ea-b08e-4d33-b9f1-49c4ae6c1437'] = fd.loadScheduleStatus === 'Uygun' ? preset.ib : '';
+    r['d3bb692d-56ca-4b1b-b609-81198be785b0'] = (ampEntry && ampEntry.iz) || preset.iz;
     r['e42d31e0-dbc3-4e34-88c2-5e95f8e85636'] = preset.rcdI;
     r['016eca98-d8f9-4a4d-bdfd-36160d324726'] = preset.rcdT;
     r['241bf571-43dd-46d1-836d-ecdff0c7acd2'] = 'Uygun';
@@ -2514,7 +2910,7 @@ function renderDynamicTableTopic(area, topic, subNum, tKey) {
         let i = 0;
         while (i < rows.length) {
             const s = summaries[i];
-            if (s.title && s.meta) {
+            if (s.title) {
                 const sig = `${s.title}|||${s.meta}|||${s.status}`;
                 let j = i + 1;
                 while (j < rows.length) {
@@ -2924,6 +3320,41 @@ function renderDynamicTableTopic(area, topic, subNum, tKey) {
         </div>
     ` : '';
 
+    const loadSchedStatus = isSection64 ? String(fd.loadScheduleStatus || '').trim() : '';
+    const ampGrpNum = isSection64 ? CableAmpacityTableManager.getConfig().activeGroup : 3;
+    const loadScheduleBarHtml = isSection64 ? `
+        <div class="px-3 py-2 border-b border-slate-200 flex items-center justify-between gap-2 flex-wrap ${
+            loadSchedStatus === 'Uygun Değil'
+                ? 'bg-rose-50/70'
+                : !loadSchedStatus
+                    ? 'bg-amber-50/60'
+                    : 'bg-slate-50/80'
+        }">
+            <div class="flex items-center gap-1.5 min-w-0">
+                <span class="text-[11px] font-bold text-slate-800">Yükleme Cetveli</span>
+                <button type="button" onclick="CableAmpacityTableManager.openEditorModal()"
+                    class="h-6 px-2 rounded-md bg-white hover:bg-slate-100 text-slate-600 border border-slate-300 font-mono text-[10px] font-semibold shrink-0 transition"
+                    title="Kablo akım taşıma tablosunu aç">
+                    ${ampGrpNum}. Grup Iz
+                </button>
+            </div>
+            <div class="inline-flex rounded-lg border border-slate-300 overflow-hidden divide-x divide-slate-200 bg-white shrink-0">
+                <button type="button" onclick="setElectricalLoadScheduleStatus('Uygun')"
+                    class="h-7 px-2.5 text-[11px] font-bold transition ${
+                        loadSchedStatus === 'Uygun'
+                            ? 'bg-emerald-600 text-white'
+                            : 'bg-white hover:bg-slate-50 text-slate-700'
+                    }">✓ Uygun</button>
+                <button type="button" onclick="setElectricalLoadScheduleStatus('Uygun Değil')"
+                    class="h-7 px-2.5 text-[11px] font-bold transition ${
+                        loadSchedStatus === 'Uygun Değil'
+                            ? 'bg-rose-600 text-white'
+                            : 'bg-white hover:bg-slate-50 text-slate-700'
+                    }">✕ Uygun Değil</button>
+            </div>
+        </div>
+    ` : '';
+
     return `
 
         <div class="${isAccordionTable ? 'bg-white border-y border-slate-300/90 first:border-t-0 last:border-b-0' : 'border border-slate-300/90 rounded-xl overflow-hidden bg-white'}">
@@ -2962,6 +3393,7 @@ function renderDynamicTableTopic(area, topic, subNum, tKey) {
 
             </div>
 
+            ${loadScheduleBarHtml}
             ${bulkToolbarHtml}
             ${thermalToolbarHtml}
 
@@ -3255,28 +3687,52 @@ function handleTopicTableCell(tKey, rowIndex, qGuid, value) {
 
     const is2201 = String(AppState.currentInspection?.template_id) === '2201';
     if (is2201 && (tKey === 'topic_3_3' || tKey === 'topic_3_4' || tKey === 'topic_3_5')) {
-        // 6.1 Linye Tablosu: Faz Kesiti girildiğinde N/PEN, PE, Iz ve Sonuç alanlarını (boşsa) akıllı tamamla
+        const autoFillCell = (g, v, forceReplace = false) => {
+            if (!v) return;
+            if (forceReplace || !String(rows[rowIndex][g] || '').trim()) {
+                rows[rowIndex][g] = v;
+                if (typeof document !== 'undefined') {
+                    const el = document.querySelector(`[data-table-cell="${tKey}_${rowIndex}_${g}"]`);
+                    if (el) el.value = v;
+                }
+            }
+        };
+
+        // 6.1 Linye Tablosu: Faz Kesiti girildiğinde ayarlı akım taşıma tablosundan N/PEN, PE, Iz ve Sonuç alanlarını (boşsa) tamamla
         if (tKey === 'topic_3_3' && qGuid === '8e43f81a-34b3-4c8e-9baf-e4161f5ba11e') {
-            const cleanSec = String(value || '').trim().replace('.', ',');
-            const mapEntry = STANDARD_CABLE_IZ_MAP[cleanSec] || STANDARD_CABLE_IZ_MAP[String(value || '').trim()];
+            const mapEntry = CableAmpacityTableManager.lookup(value);
             if (mapEntry) {
-                const nPenGuid = '07697e7d-212a-4c84-be0e-fd64e539b5b0';
-                const peGuid = 'e16540f3-b6b7-486a-8f40-2722add48bb7';
-                const izGuid = 'd3bb692d-56ca-4b1b-b609-81198be785b0';
-                const resGuidLinye = '241bf571-43dd-46d1-836d-ecdff0c7acd2';
-                const autoFillCell = (g, v) => {
-                    if (!String(rows[rowIndex][g] || '').trim()) {
-                        rows[rowIndex][g] = v;
-                        if (typeof document !== 'undefined') {
-                            const el = document.querySelector(`[data-table-cell="${tKey}_${rowIndex}_${g}"]`);
-                            if (el) el.value = v;
-                        }
-                    }
-                };
-                autoFillCell(nPenGuid, cleanSec);
-                autoFillCell(peGuid, mapEntry.pe);
-                autoFillCell(izGuid, mapEntry.iz);
-                autoFillCell(resGuidLinye, 'Uygun');
+                autoFillCell('07697e7d-212a-4c84-be0e-fd64e539b5b0', mapEntry.sec);
+                autoFillCell('e16540f3-b6b7-486a-8f40-2722add48bb7', mapEntry.pe);
+                if (mapEntry.iz) autoFillCell('d3bb692d-56ca-4b1b-b609-81198be785b0', mapEntry.iz);
+                autoFillCell('241bf571-43dd-46d1-836d-ecdff0c7acd2', 'Uygun');
+            }
+        }
+
+        // 6.1 Linye Tablosu: Eğri/Tip girildiğinde standart Icu (TMŞ: 36 kA, Sigorta/RCD: 6 kA) tamamla
+        if (tKey === 'topic_3_3' && qGuid === '7f4bdff7-97bd-47dd-8151-7eacc32f5d8e') {
+            const icuGuid = 'ee0ef618-52cb-4dd9-9361-15200dcee077';
+            const curIcu = String(rows[rowIndex][icuGuid] || '').trim();
+            const cleanCurve = String(value || '').trim().toLowerCase();
+            if (isLinyeCurveTms(value)) {
+                if (!curIcu || curIcu === '6') autoFillCell(icuGuid, '36', true);
+            } else if (['b', 'c', 'd', 'rccb', 'rcbo'].includes(cleanCurve)) {
+                if (!curIcu) autoFillCell(icuGuid, '6', false);
+            }
+        }
+
+        // 6.1 Linye Tablosu: In (A) girildiğinde Yükleme Cetveli Uygunsa boş Ib alanını doldur
+        if (tKey === 'topic_3_3' && qGuid === 'bd17d9ca-3087-4406-9f16-867d10642df6' && AppState.currentFormData?.loadScheduleStatus === 'Uygun') {
+            const ibGuid = '16c7e5ea-b08e-4d33-b9f1-49c4ae6c1437';
+            if (!String(rows[rowIndex][ibGuid] || '').trim()) {
+                const curCurve = String(rows[rowIndex]['7f4bdff7-97bd-47dd-8151-7eacc32f5d8e'] || '').trim();
+                const curPoles = String(rows[rowIndex]['8c397b2d-a229-4bc9-b4ff-5fc78dd5a102'] || '').trim();
+                const cleanCurve = curCurve.toLowerCase();
+                if (isLinyeCurveTms(curCurve) || cleanCurve === 'rccb' || cleanCurve === 'rcbo') {
+                    autoFillCell(ibGuid, getPrevStandardCurrentStep(value));
+                } else if (['b', 'c', 'd'].includes(cleanCurve) && (!curPoles || curPoles === '1')) {
+                    autoFillCell(ibGuid, computeQuarterLoadCurrent(value));
+                }
             }
         }
 
@@ -3556,9 +4012,33 @@ const LINYE_CURVE_CHIPS = ['B', 'C', 'D', 'Tmş', 'Rccb'];
 const LINYE_RCD_CURVE_CHIPS = ['Rccb', 'Rcbo', 'B', 'C'];
 const LINYE_POLE_CHIPS = ['1', '2', '3', '4'];
 const LINYE_AMP_CHIPS_MCB = ['6', '10', '16', '20', '25', '32', '40', '50', '63', '80', '100'];
-const LINYE_AMP_CHIPS_TMS = ['63', '100', '125', '160', '200', '250', '315', '400', '630'];
+const LINYE_AMP_CHIPS_TMS = ['63', '100', '125', '160', '200', '250', '315', '400', '500', '630'];
 const LINYE_AMP_CHIPS_RCD = ['16', '25', '32', '40', '63', '80', '100', '125'];
 const LINYE_CABLE_CHIPS = ['1,5', '2,5', '4', '6', '10', '16', '25', '35', '50', '70', '95', '120'];
+const LINYE_STD_CURRENT_LADDER = [1, 2, 3, 4, 6, 10, 16, 20, 25, 32, 40, 50, 63, 80, 100, 125, 160, 200, 250, 315, 400, 500, 630, 800, 1000, 1250, 1600, 2000, 2500, 3200];
+
+function formatTurkishDecimal(num) {
+    if (!Number.isFinite(num)) return '';
+    const rounded = Math.round(num * 100) / 100;
+    return String(rounded).replace('.', ',');
+}
+
+function getPrevStandardCurrentStep(inAmpVal) {
+    const n = parseFloat(String(inAmpVal || '').trim().replace(',', '.'));
+    if (!Number.isFinite(n) || n <= 0) return '';
+    let prev = null;
+    for (let i = 0; i < LINYE_STD_CURRENT_LADDER.length; i++) {
+        if (LINYE_STD_CURRENT_LADDER[i] < n) prev = LINYE_STD_CURRENT_LADDER[i];
+        else break;
+    }
+    return prev !== null ? String(prev) : '';
+}
+
+function computeQuarterLoadCurrent(inAmpVal) {
+    const n = parseFloat(String(inAmpVal || '').trim().replace(',', '.'));
+    if (!Number.isFinite(n) || n <= 0) return '';
+    return formatTurkishDecimal(n / 4);
+}
 
 function createBlankLinyeSpec(overrides = {}) {
     return Object.assign({
@@ -3717,6 +4197,106 @@ function isLinyeCurveTms(curve) {
     return c === 'tmş' || c === 'tms' || c === 'mccb';
 }
 
+function syncLinyeGroupDerivedValues(st) {
+    if (!st) return st;
+    const isLoadSchedOk = (AppState.currentFormData?.loadScheduleStatus === 'Uygun');
+
+    // 1) Ana / Grup Şalter (Feeder)
+    if (st.feeder) {
+        const f = st.feeder;
+        const fIsTms = isLinyeCurveTms(f.curve);
+        if (!f._manualIcu) {
+            f.icu = fIsTms ? '36' : '6';
+        }
+        if (!f._manualIz) {
+            const amp = f.phase ? CableAmpacityTableManager.lookup(f.phase) : null;
+            f.iz = (amp && amp.iz) ? amp.iz : '';
+        }
+        if (!f._manualIb) {
+            f.ib = (isLoadSchedOk && String(f.inAmp || '').trim())
+                ? getPrevStandardCurrentStep(f.inAmp)
+                : '';
+        }
+    }
+
+    // 2) Kaçak Akım Rölesi (KAKR / RCD)
+    if (st.rcd) {
+        const r = st.rcd;
+        const f = st.feeder || {};
+        if (!r._manualIcu) {
+            if (st.feederEnabled) {
+                r.icu = String(f.icu || '').trim() || (isLinyeCurveTms(f.curve) ? '36' : '6');
+            } else {
+                r.icu = '6';
+            }
+        }
+        if (!r._manualIz) {
+            const amp = r.phase ? CableAmpacityTableManager.lookup(r.phase) : null;
+            r.iz = (amp && amp.iz) ? amp.iz : '';
+        }
+        if (!r._manualIb) {
+            if (!isLoadSchedOk) {
+                r.ib = '';
+            } else if (st.feederEnabled) {
+                r.ib = String(f.ib || '').trim();
+            } else {
+                r.ib = String(r.inAmp || '').trim() ? getPrevStandardCurrentStep(r.inAmp) : '';
+            }
+        }
+    }
+
+    // 3) Çıkış Sigortaları (Exits)
+    if (Array.isArray(st.exits)) {
+        st.exits.forEach(ex => {
+            if (!ex) return;
+            const exIsTms = isLinyeCurveTms(ex.curve);
+            if (!ex._manualIcu) {
+                ex.icu = exIsTms ? '36' : '6';
+            }
+            if (!ex._manualIz) {
+                const amp = ex.phase ? CableAmpacityTableManager.lookup(ex.phase) : null;
+                ex.iz = (amp && amp.iz) ? amp.iz : '';
+            }
+            if (!ex._manualIb) {
+                if (!isLoadSchedOk || !String(ex.inAmp || '').trim()) {
+                    ex.ib = '';
+                } else {
+                    ex.ib = exIsTms
+                        ? getPrevStandardCurrentStep(ex.inAmp)
+                        : computeQuarterLoadCurrent(ex.inAmp);
+                }
+            }
+        });
+    }
+
+    return st;
+}
+window.syncLinyeGroupDerivedValues = syncLinyeGroupDerivedValues;
+
+function setElectricalLoadScheduleStatus(status) {
+    const fd = AppState.currentFormData;
+    if (!fd) return;
+    const clean = (status === 'Uygun' || status === 'Uygun Değil') ? status : '';
+    fd.loadScheduleStatus = clean;
+
+    if (AppState.linyeGroupBuilder) {
+        syncLinyeGroupDerivedValues(AppState.linyeGroupBuilder);
+    }
+    if (typeof syncAllDefectsToDefectNotes === 'function') {
+        syncAllDefectsToDefectNotes();
+    }
+    if (typeof triggerAutoSave === 'function') {
+        triggerAutoSave();
+    }
+    if (typeof paintInspectionEditorUI === 'function') {
+        paintInspectionEditorUI();
+    }
+    if (typeof document !== 'undefined' && document.getElementById('lgbLiveSvgWrap')) {
+        renderLinyeGroupBuilderModal(false);
+    }
+}
+window.setElectricalLoadScheduleStatus = setElectricalLoadScheduleStatus;
+
 function normalizeLinyeGroupConfig(rawCfg) {
     const src = rawCfg && typeof rawCfg === 'object' ? JSON.parse(JSON.stringify(rawCfg)) : {};
     const feeder = createBlankLinyeSpec(src.feeder && typeof src.feeder === 'object' ? src.feeder : {});
@@ -3841,9 +4421,11 @@ function formatLinyeSpecSub(spec) {
     const ph = String(spec?.phase || '').trim();
     const ib = String(spec?.ib || '').trim();
     const iz = String(spec?.iz || '').trim();
+    const icu = String(spec?.icu || '').trim();
     const parts = [];
     if (ph) parts.push(`${ph}mm²`);
     if (ib || iz) parts.push(`${ib || '-'}/${iz || '-'}A`);
+    if (!parts.length && icu) parts.push(`${icu}kA`);
     return parts.join(' · ');
 }
 
@@ -3861,6 +4443,7 @@ function computeLinyeGroupPreview(st) {
 }
 
 function generateLinyeGroupRows(st) {
+    syncLinyeGroupDerivedValues(st);
     const rows = [];
     if (st.rcdEnabled) ensureGroupRcdTripValues(st, false);
 
@@ -4053,7 +4636,7 @@ function renderLinyeLiveInteractiveSvg(st) {
     const fAccent = fIsTms ? 'var(--lgb-tms-accent)' : 'var(--lgb-feeder-accent)';
     const fTitle = escapeHtml(truncSvgText(combineLinyePartName(st.prefix, st.feederName), 13));
     const fRating = escapeHtml(formatLinyeSpecRating(fSpec, fIsTms ? 'TMŞ · Seç' : 'Eğri / In seç'));
-    const fSub = escapeHtml(formatLinyeSpecSub(fSpec) || 'Ib / Iz elle');
+    const fSub = escapeHtml(formatLinyeSpecSub(fSpec));
 
     const rTitle = escapeHtml(truncSvgText(combineLinyePartName(st.prefix, st.rcdName), 13));
     const rRating = escapeHtml(formatLinyeSpecRating(rSpec, 'Rccb · Seç'));
@@ -4204,6 +4787,7 @@ function getDefaultLinyeGroupBuilderState(tKey = 'topic_3_3') {
     const norm = normalizeLinyeGroupConfig(LINYE_GROUP_BUILTIN_TEMPLATES[0].config);
     const st = Object.assign({ tKey, activeTemplateId: 'full_set', activeNode: 'feeder' }, norm);
     ensureGroupRcdTripValues(st, true);
+    syncLinyeGroupDerivedValues(st);
     return st;
 }
 
@@ -4218,6 +4802,7 @@ function openLinyeGroupBuilderModal(tKey = 'topic_3_3') {
         if (AppState.linyeGroupBuilder.rcdEnabled) {
             ensureGroupRcdTripValues(AppState.linyeGroupBuilder, true);
         }
+        syncLinyeGroupDerivedValues(AppState.linyeGroupBuilder);
     }
     renderLinyeGroupBuilderModal(true);
 }
@@ -4248,7 +4833,10 @@ function renderLinyeManualSpecEditor(spec, targetType, exitIdx = -1, accentCls =
     const curveList = isRcd ? LINYE_RCD_CURVE_CHIPS : LINYE_CURVE_CHIPS;
     const poleList = isRcd ? ['2', '4'] : LINYE_POLE_CHIPS;
     const ampList = isRcd ? LINYE_AMP_CHIPS_RCD : (isTms ? LINYE_AMP_CHIPS_TMS : LINYE_AMP_CHIPS_MCB);
+    const cableList = CableAmpacityTableManager.getSections();
+    const activeAmpGrp = CableAmpacityTableManager.getConfig().activeGroup;
     const argPrefix = `'${targetType}', ${exitIdx}`;
+    const idPrefix = `lgb_${targetType}_${exitIdx}`;
 
     return `
         <div class="space-y-2">
@@ -4307,9 +4895,12 @@ function renderLinyeManualSpecEditor(spec, targetType, exitIdx = -1, accentCls =
 
             <!-- Faz Kesiti (mm²) -->
             <div class="space-y-1">
-                <span class="block text-[10px] font-bold text-slate-500">Kesit (mm²)</span>
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-[10px] font-bold text-slate-500">Kesit (mm²)</span>
+                    <span class="text-[10px] font-mono font-semibold text-slate-400">${activeAmpGrp}. Grup</span>
+                </div>
                 <div class="flex items-center gap-1 overflow-x-auto pb-0.5 no-scrollbar">
-                    ${LINYE_CABLE_CHIPS.map(sec => {
+                    ${cableList.map(sec => {
                         const active = String(spec.phase || '').trim() === sec;
                         return `
                             <button type="button" onclick="toggleLinyeSpecChip(${argPrefix}, 'phase', '${sec}')"
@@ -4323,23 +4914,23 @@ function renderLinyeManualSpecEditor(spec, targetType, exitIdx = -1, accentCls =
                 </div>
             </div>
 
-            <!-- Manuel Icu / Ib / Iz girişleri -->
+            <!-- Icu / Ib / Iz (otomatik hesaplanır, elle değiştirilebilir) -->
             <div class="grid grid-cols-3 gap-1.5 pt-0.5">
                 <div>
                     <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Icu (kA)</label>
-                    <input type="text" inputmode="decimal" value="${escapeHtml(spec.icu || '')}" placeholder="kA"
+                    <input id="${idPrefix}_icu" type="text" inputmode="decimal" value="${escapeHtml(spec.icu || '')}" placeholder="${isTms ? '36' : '6'}"
                         oninput="setLinyeSpecInput(${argPrefix}, 'icu', this.value)"
                         class="w-full h-7 border border-slate-300 rounded-md px-2 font-mono font-bold text-xs bg-white text-slate-900 focus:border-slate-500 focus:outline-none">
                 </div>
                 <div>
                     <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Ib (A)</label>
-                    <input type="text" inputmode="decimal" value="${escapeHtml(spec.ib || '')}" placeholder="Elle gir"
+                    <input id="${idPrefix}_ib" type="text" inputmode="decimal" value="${escapeHtml(spec.ib || '')}" placeholder="-"
                         oninput="setLinyeSpecInput(${argPrefix}, 'ib', this.value)"
                         class="w-full h-7 border border-slate-300 rounded-md px-2 font-mono font-bold text-xs bg-white text-slate-900 focus:border-slate-500 focus:outline-none">
                 </div>
                 <div>
                     <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Iz (A)</label>
-                    <input type="text" inputmode="decimal" value="${escapeHtml(spec.iz || '')}" placeholder="Elle gir"
+                    <input id="${idPrefix}_iz" type="text" inputmode="decimal" value="${escapeHtml(spec.iz || '')}" placeholder="-"
                         oninput="setLinyeSpecInput(${argPrefix}, 'iz', this.value)"
                         class="w-full h-7 border border-slate-300 rounded-md px-2 font-mono font-bold text-xs bg-white text-slate-900 focus:border-slate-500 focus:outline-none">
                 </div>
@@ -4490,8 +5081,10 @@ function renderLinyeGroupBuilderModal(useOpenModal = false) {
     const st = AppState.linyeGroupBuilder;
     if (!st) return;
     if (st.rcdEnabled) ensureGroupRcdTripValues(st, false);
+    syncLinyeGroupDerivedValues(st);
     const savedSets = getSavedLinyeGroupSets();
     const prev = computeLinyeGroupPreview(st);
+    const curLoadSched = String(AppState.currentFormData?.loadScheduleStatus || '').trim();
 
     const bodyHtml = `
         <div class="space-y-2.5 text-xs">
@@ -4528,7 +5121,7 @@ function renderLinyeGroupBuilderModal(useOpenModal = false) {
                 ` : ''}
             </div>
 
-            <!-- GRUP ADI & ÖN EK -->
+            <!-- GRUP ADI, ÖN EK & YÜKLEME CETVELİ -->
             <div class="p-2 rounded-xl border border-slate-200 bg-slate-50/70 space-y-1.5">
                 <div class="flex items-center gap-1.5">
                     <input type="text" value="${escapeHtml(st.prefix || '')}" placeholder="Grup adı (Ayd, Priz, Ana...)"
@@ -4554,6 +5147,15 @@ function renderLinyeGroupBuilderModal(useOpenModal = false) {
                             </button>
                         `;
                     }).join('')}
+                </div>
+                <div class="flex items-center justify-between gap-2 pt-1 border-t border-slate-200/80">
+                    <span class="text-[10px] font-bold text-slate-700">Yükleme Cetveli</span>
+                    <div class="inline-flex rounded-md border border-slate-300 overflow-hidden divide-x divide-slate-200 bg-white shrink-0">
+                        <button type="button" onclick="setElectricalLoadScheduleStatus('Uygun')"
+                            class="h-6 px-2 text-[10px] font-bold transition ${curLoadSched === 'Uygun' ? 'bg-emerald-600 text-white' : 'bg-white hover:bg-slate-50 text-slate-700'}">✓ Uygun</button>
+                        <button type="button" onclick="setElectricalLoadScheduleStatus('Uygun Değil')"
+                            class="h-6 px-2 text-[10px] font-bold transition ${curLoadSched === 'Uygun Değil' ? 'bg-rose-600 text-white' : 'bg-white hover:bg-slate-50 text-slate-700'}">✕ Uygun Değil</button>
+                    </div>
                 </div>
             </div>
 
@@ -4621,21 +5223,31 @@ function toggleLinyeSpecChip(targetType, exitIdx, field, value) {
     const nextVal = isSame ? '' : value;
     spec[field] = nextVal;
 
-    // Faz kesiti seçildiğinde yalnızca N/PEN ve PE kesiti eşlenir; Ib ve Iz kesinlikle elle girilir
+    // Faz kesiti seçildiğinde ayarlı kablo akım taşıma tablosundan N/PEN, PE ve Iz otomatik eşlenir
     if (field === 'phase') {
+        spec._manualIz = false;
         if (nextVal) {
+            const ampEntry = CableAmpacityTableManager.lookup(nextVal);
             spec.npen = nextVal;
-            const peMap = STANDARD_CABLE_IZ_MAP[nextVal];
-            spec.pe = peMap ? peMap.pe : nextVal;
+            spec.pe = (ampEntry && ampEntry.pe) ? ampEntry.pe : nextVal;
         } else {
             spec.npen = '';
             spec.pe = '';
         }
     }
-    if (targetType === 'feeder' && field === 'curve') {
-        if (isLinyeCurveTms(nextVal) && st.feederName === 'besleme') st.feederName = 'şalter';
-        else if (!isLinyeCurveTms(nextVal) && st.feederName === 'şalter' && st.prefix !== 'Ana') st.feederName = 'besleme';
+    if (field === 'curve') {
+        if (!spec._manualIcu || ['', '6', '36'].includes(String(spec.icu || '').trim())) {
+            spec._manualIcu = false;
+        }
+        if (targetType === 'feeder') {
+            if (isLinyeCurveTms(nextVal) && st.feederName === 'besleme') st.feederName = 'şalter';
+            else if (!isLinyeCurveTms(nextVal) && st.feederName === 'şalter' && st.prefix !== 'Ana') st.feederName = 'besleme';
+        }
     }
+    if (field === 'inAmp') {
+        spec._manualIb = false;
+    }
+    syncLinyeGroupDerivedValues(st);
     renderLinyeGroupBuilderModal(false);
 }
 window.toggleLinyeSpecChip = toggleLinyeSpecChip;
@@ -4645,6 +5257,23 @@ function setLinyeSpecInput(targetType, exitIdx, field, value) {
     const spec = getLinyeSpecTarget(st, targetType, exitIdx);
     if (!spec) return;
     spec[field] = value;
+
+    if (field === 'icu') {
+        spec._manualIcu = true;
+        if (targetType === 'feeder') syncLinyeGroupDerivedValues(st);
+    } else if (field === 'ib') {
+        spec._manualIb = true;
+        if (targetType === 'feeder') syncLinyeGroupDerivedValues(st);
+    } else if (field === 'iz') {
+        spec._manualIz = true;
+    } else if (field === 'inAmp') {
+        spec._manualIb = false;
+        syncLinyeGroupDerivedValues(st);
+        if (typeof document !== 'undefined') {
+            const ibEl = document.getElementById(`lgb_${targetType}_${exitIdx}_ib`);
+            if (ibEl) ibEl.value = spec.ib || '';
+        }
+    }
     updateLinyeGroupPreviewOnly();
 }
 window.setLinyeSpecInput = setLinyeSpecInput;
@@ -4680,6 +5309,7 @@ function selectOrToggleLinyeSvgNode(node) {
         st.exits = [createBlankLinyeExit({ suffix: 'sigorta', count: 6 })];
     }
     st.activeNode = node;
+    syncLinyeGroupDerivedValues(st);
     renderLinyeGroupBuilderModal(false);
 }
 window.selectOrToggleLinyeSvgNode = selectOrToggleLinyeSvgNode;
@@ -4701,6 +5331,7 @@ function toggleLinyeSvgNodeEnabled(node) {
             st.activeNode = (st.exits && st.exits.length) ? 'exits' : 'feeder';
         }
     }
+    syncLinyeGroupDerivedValues(st);
     renderLinyeGroupBuilderModal(false);
 }
 window.toggleLinyeSvgNodeEnabled = toggleLinyeSvgNodeEnabled;
@@ -4713,6 +5344,7 @@ function applyLinyeGroupBuiltinTemplate(tplId) {
     const nextNode = norm.feederEnabled ? 'feeder' : (norm.rcdEnabled ? 'rcd' : 'exits');
     const nextSt = Object.assign({ tKey, activeTemplateId: tplId, activeNode: nextNode }, norm);
     if (nextSt.rcdEnabled) ensureGroupRcdTripValues(nextSt, true);
+    syncLinyeGroupDerivedValues(nextSt);
     AppState.linyeGroupBuilder = nextSt;
     renderLinyeGroupBuilderModal(false);
 }
@@ -4735,7 +5367,10 @@ function setLinyeGroupBuilderField(field, value, rerender = false) {
     const st = AppState.linyeGroupBuilder;
     if (!st) return;
     st[field] = value;
-    if (field === 'feederEnabled' || field === 'rcdEnabled') st.activeTemplateId = null;
+    if (field === 'feederEnabled' || field === 'rcdEnabled') {
+        st.activeTemplateId = null;
+        syncLinyeGroupDerivedValues(st);
+    }
     if (rerender) renderLinyeGroupBuilderModal(false);
     else updateLinyeGroupPreviewOnly();
 }
@@ -4747,6 +5382,7 @@ function addLinyeGroupExitLine() {
     if (!Array.isArray(st.exits)) st.exits = [];
     st.exits.push(createBlankLinyeExit({ suffix: 'sigorta', count: 4 }));
     st.activeNode = 'exits';
+    syncLinyeGroupDerivedValues(st);
     renderLinyeGroupBuilderModal(false);
 }
 window.addLinyeGroupExitLine = addLinyeGroupExitLine;
@@ -4790,6 +5426,15 @@ function saveCurrentLinyeGroupSet() {
     if (!name || !name.trim()) return;
     const list = getSavedLinyeGroupSets();
     const cfg = JSON.parse(JSON.stringify(st));
+    const cleanSpecFlags = (sp) => {
+        if (!sp || typeof sp !== 'object') return;
+        delete sp._manualIb;
+        delete sp._manualIz;
+        if (!sp._manualIcu || !String(sp.icu || '').trim()) delete sp._manualIcu;
+    };
+    cleanSpecFlags(cfg.feeder);
+    cleanSpecFlags(cfg.rcd);
+    if (Array.isArray(cfg.exits)) cfg.exits.forEach(cleanSpecFlags);
     delete cfg.tKey;
     delete cfg.activeTemplateId;
     delete cfg.activeNode;
@@ -4812,6 +5457,7 @@ function applySavedLinyeGroupSet(idx) {
     const nextNode = norm.feederEnabled ? 'feeder' : (norm.rcdEnabled ? 'rcd' : 'exits');
     const nextSt = Object.assign({ tKey, activeTemplateId: null, activeNode: nextNode }, norm);
     if (nextSt.rcdEnabled) ensureGroupRcdTripValues(nextSt, true);
+    syncLinyeGroupDerivedValues(nextSt);
     AppState.linyeGroupBuilder = nextSt;
     renderLinyeGroupBuilderModal(false);
 }
