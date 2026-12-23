@@ -4507,6 +4507,22 @@ const LINYE_GROUP_BUILTIN_TEMPLATES = [
         }
     },
     {
+        id: 'only_rcd',
+        label: 'Sadece Kaçak Akım',
+        shortLabel: 'Sadece KAKR',
+        config: {
+            prefix: 'Ana',
+            autoNum: false,
+            feederEnabled: false,
+            feederName: 'besleme',
+            feeder: createBlankLinyeSpec(),
+            rcdEnabled: true,
+            rcdName: 'kakr',
+            rcd: Object.assign(createBlankLinyeSpec({ curve: 'Rccb' }), { nominalMa: '30' }),
+            exits: []
+        }
+    },
+    {
         id: 'exits_only',
         label: 'Sadece Sigortalar',
         shortLabel: 'Sadece Sigorta',
