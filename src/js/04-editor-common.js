@@ -157,6 +157,10 @@ function syncEditorTopHeader(insp, jobNotes) {
             </div>
         </div>
         <div class="flex items-center gap-1 shrink-0">
+            <button type="button" onclick="cloneInspectionReport('${escapeForJs(insp.id)}', '${escapeForJs(insp.work_order_id || '')}')" title="Temiz Kopya (Benzer Panodan Başlat)" aria-label="Temiz Kopya"
+                class="h-8 w-8 rounded-lg border border-slate-200 bg-slate-50 hover:bg-emerald-50 hover:text-emerald-700 text-slate-700 flex items-center justify-center transition active:scale-95">
+                <i class="fa-solid fa-clone text-xs"></i>
+            </button>
             <button id="editorThemeToggleBtn" type="button" onclick="cycleUiTheme()" title="Tema değiştir (Açık / Güneş / Koyu)" aria-label="Tema değiştir"
                 class="h-8 w-8 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 flex items-center justify-center transition active:scale-95">
                 <i class="fa-solid fa-circle-half-stroke text-xs"></i>

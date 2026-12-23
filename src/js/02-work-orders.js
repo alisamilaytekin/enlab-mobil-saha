@@ -1543,7 +1543,7 @@ function renderWoInspectionRows(list, workOrderId) {
 
                     <button onclick="cloneInspectionReport('${item.id}', '${workOrderId}')"
 
-                        class="h-9 px-2.5 text-xs font-bold text-slate-700 bg-slate-100 hover:bg-sky-50 hover:text-sky-700 active:scale-95 rounded-xl border border-slate-200 flex items-center gap-1 transition" title="Bu Panoyu / Raporu Çoğalt">
+                        class="h-9 px-2.5 text-xs font-bold text-slate-700 bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 active:scale-95 rounded-xl border border-slate-200 flex items-center gap-1 transition" title="Temiz Kopya / Panoyu Çoğalt">
 
                         <i class="fa-solid fa-clone text-[11px]"></i>
                         <span>Çoğalt</span>
