@@ -14089,110 +14089,296 @@ function generateLinyeGroupRows(st) {
     return rows;
 }
 
-// Gerçekçi Kompakt Şalter (TMŞ / MCCB) vektör ikonu
-function renderRealisticTmsSvg(x, y, w, h, accent = 'var(--lgb-tms-accent)') {
-    const cx = x + w / 2;
-    const lugXs = [x + w * 0.24, cx, x + w * 0.76];
+let _lgbSvgDefCounter = 0;
+
+function renderLinyeSvgDefs(p) {
     return `
-        <!-- Üst ve alt bakır/çelik cıvatalı bara pabuçları -->
-        ${lugXs.map(lx => `
-            <rect x="${lx - 3}" y="${y - 2}" width="6" height="4" rx="0.8" fill="var(--lgb-wire)" opacity="0.85"/>
-            <circle cx="${lx}" cy="${y + 3.8}" r="2" fill="var(--lgb-ghost-fill)" stroke="var(--lgb-wire)" stroke-width="0.9"/>
-            <rect x="${lx - 3}" y="${y + h - 2}" width="6" height="4" rx="0.8" fill="var(--lgb-wire)" opacity="0.85"/>
-            <circle cx="${lx}" cy="${y + h - 3.8}" r="2" fill="var(--lgb-ghost-fill)" stroke="var(--lgb-wire)" stroke-width="0.9"/>
-        `).join('')}
-        <!-- Kompakt kalıplı gövde -->
-        <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3.5" fill="var(--lgb-card-fill)" stroke="${accent}" stroke-width="1.4"/>
-        <!-- Üst/alt soğutma kaburgaları -->
-        <line x1="${x + 4}" y1="${y + 7.5}" x2="${x + w - 4}" y2="${y + 7.5}" stroke="var(--lgb-grid)" stroke-width="0.9"/>
-        <line x1="${x + 4}" y1="${y + h - 7.5}" x2="${x + w - 4}" y2="${y + h - 7.5}" stroke="var(--lgb-grid)" stroke-width="0.9"/>
-        <!-- Orta mandal yuvası ve ağır siyah/amber kol -->
-        <rect x="${cx - 9}" y="${y + h * 0.28}" width="18" height="${h * 0.44}" rx="2.5" fill="var(--lgb-ghost-fill)" stroke="${accent}" stroke-width="1"/>
-        <rect x="${cx - 5.5}" y="${y + h * 0.34}" width="11" height="4.5" rx="1" fill="#10b981"/>
-        <rect x="${cx - 6.5}" y="${y + h * 0.47}" width="13" height="6.5" rx="1.4" fill="${accent}"/>
-        <line x1="${cx - 3.5}" y1="${y + h * 0.56}" x2="${cx + 3.5}" y2="${y + h * 0.56}" stroke="#ffffff" stroke-width="1.3" stroke-linecap="round"/>
-        <!-- Termik/manyetik ayar potansiyometresi (Ir) -->
-        <circle cx="${x + w - 6.5}" cy="${y + h * 0.63}" r="2.2" fill="var(--lgb-card-fill)" stroke="var(--lgb-subtext)" stroke-width="0.8"/>
-        <line x1="${x + w - 7.7}" y1="${y + h * 0.63}" x2="${x + w - 5.3}" y2="${y + h * 0.63}" stroke="var(--lgb-subtext)" stroke-width="0.8"/>
+        <linearGradient id="${p}dinRail" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#94a3b8"/>
+            <stop offset="22%" stop-color="#e2e8f0"/>
+            <stop offset="52%" stop-color="#cbd5e1"/>
+            <stop offset="82%" stop-color="#94a3b8"/>
+            <stop offset="100%" stop-color="#64748b"/>
+        </linearGradient>
+        <linearGradient id="${p}plastic" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#ffffff"/>
+            <stop offset="68%" stop-color="#f1f5f9"/>
+            <stop offset="100%" stop-color="#dbe4ef"/>
+        </linearGradient>
+        <linearGradient id="${p}plasticHood" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#dce4ee"/>
+            <stop offset="100%" stop-color="#c3cfdd"/>
+        </linearGradient>
+        <linearGradient id="${p}tmsBody" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#475569"/>
+            <stop offset="22%" stop-color="#334155"/>
+            <stop offset="85%" stop-color="#1e293b"/>
+            <stop offset="100%" stop-color="#0f172a"/>
+        </linearGradient>
+        <linearGradient id="${p}tmsPlate" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#e2e8f0"/>
+            <stop offset="100%" stop-color="#cbd5e1"/>
+        </linearGradient>
+        <linearGradient id="${p}copper" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#fbbf24"/>
+            <stop offset="45%" stop-color="#d97706"/>
+            <stop offset="100%" stop-color="#92400e"/>
+        </linearGradient>
+        <linearGradient id="${p}screw" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#f8fafc"/>
+            <stop offset="55%" stop-color="#cbd5e1"/>
+            <stop offset="100%" stop-color="#64748b"/>
+        </linearGradient>
+        <linearGradient id="${p}toggleDark" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#475569"/>
+            <stop offset="32%" stop-color="#1e293b"/>
+            <stop offset="100%" stop-color="#020617"/>
+        </linearGradient>
+        <linearGradient id="${p}toggleAmber" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#fbbf24"/>
+            <stop offset="40%" stop-color="#d97706"/>
+            <stop offset="100%" stop-color="#92400e"/>
+        </linearGradient>
+        <linearGradient id="${p}toggleGreen" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#34d399"/>
+            <stop offset="42%" stop-color="#059669"/>
+            <stop offset="100%" stop-color="#065f46"/>
+        </linearGradient>
+        <linearGradient id="${p}toggleBlue" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#38bdf8"/>
+            <stop offset="42%" stop-color="#0284c7"/>
+            <stop offset="100%" stop-color="#075985"/>
+        </linearGradient>
+        <linearGradient id="${p}testBtn" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#fde047"/>
+            <stop offset="40%" stop-color="#f59e0b"/>
+            <stop offset="100%" stop-color="#b45309"/>
+        </linearGradient>
     `;
 }
 
-// Gerçekçi DIN-Ray Otomatik Sigorta (MCB) vektör ikonu (1P–4P modüler kutuplu)
-function renderRealisticMcbSvg(x, y, w, h, poles = 3, accent = 'var(--lgb-feeder-accent)') {
+// Gerçekçi Kompakt Şalter (TMŞ / MCCB - Schneider NSX / ABB Tmax tarzı)
+function renderRealisticTmsSvg(x, y, w, h, p = 'lgb0_', detailed = true) {
+    const cx = x + w / 2;
+    const lugW = Math.max(4.5, w * 0.14);
+    const lugXs = [x + w * 0.22, cx, x + w * 0.78];
+    const bayW = w * 0.40;
+    const bayH = h * 0.34;
+    const bayX = cx - bayW / 2;
+    const bayY = y + h * 0.28;
+    const dialY = y + h * 0.745;
+    const tripX = x + w - w * 0.175;
+    const tripY = bayY + bayH * 0.66;
+
+    return `
+        <!-- Yumuşak gölge -->
+        <rect x="${x + 1}" y="${y + 2}" width="${w}" height="${h}" rx="3.2" fill="#0f172a" opacity="0.22"/>
+        <!-- Üst ve alt bakır bara pabuçları + cıvata başları -->
+        ${lugXs.map(lx => `
+            <rect x="${lx - lugW / 2}" y="${y - 3.2}" width="${lugW}" height="4.5" rx="0.9" fill="url(#${p}copper)" stroke="#78350f" stroke-width="0.5"/>
+            <circle cx="${lx}" cy="${y - 1.2}" r="${Math.max(1.1, lugW * 0.22)}" fill="#fef3c7" stroke="#78350f" stroke-width="0.4"/>
+            <rect x="${lx - lugW / 2}" y="${y + h - 1.3}" width="${lugW}" height="4.5" rx="0.9" fill="url(#${p}copper)" stroke="#78350f" stroke-width="0.5"/>
+            <circle cx="${lx}" cy="${y + h + 1.2}" r="${Math.max(1.1, lugW * 0.22)}" fill="#fef3c7" stroke="#78350f" stroke-width="0.4"/>
+        `).join('')}
+
+        <!-- Ağır koyu antrasit kalıplı MCCB gövdesi -->
+        <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="url(#${p}tmsBody)" stroke="#0f172a" stroke-width="1.15"/>
+        <!-- Üst ışık pahı -->
+        <path d="M ${x + 2.5} ${y + 0.9} L ${x + w - 2.5} ${y + 0.9}" stroke="#94a3b8" stroke-width="0.7" opacity="0.65"/>
+
+        <!-- Üst ve alt faz ayırıcı kaburgalar & klemens cepleri -->
+        <rect x="${x + 2.5}" y="${y + 2}" width="${w - 5}" height="${h * 0.13}" rx="1.2" fill="#0f172a" opacity="0.45"/>
+        <rect x="${x + 2.5}" y="${y + h - h * 0.13 - 2}" width="${w - 5}" height="${h * 0.13}" rx="1.2" fill="#0f172a" opacity="0.45"/>
+        ${[x + w * 0.36, x + w * 0.64].map(bx => `
+            <line x1="${bx}" y1="${y + 1.5}" x2="${bx}" y2="${y + h * 0.17}" stroke="#64748b" stroke-width="0.9"/>
+            <line x1="${bx}" y1="${y + h - h * 0.17}" x2="${bx}" y2="${y + h - 1.5}" stroke="#64748b" stroke-width="0.9"/>
+        `).join('')}
+
+        <!-- Ön açık-gri gömme yüz plakası -->
+        <rect x="${x + 3}" y="${y + h * 0.18}" width="${w - 6}" height="${h * 0.66}" rx="1.8" fill="url(#${p}tmsPlate)" stroke="#475569" stroke-width="0.65"/>
+        <!-- Üst turuncu/amber TMŞ kimlik şeridi -->
+        <rect x="${x + 3.6}" y="${y + h * 0.195}" width="${w - 7.2}" height="${detailed ? 3 : 2.2}" rx="0.7" fill="#d97706"/>
+
+        <!-- Sol tarafta mini teknik etiket çizgileri (MCCB nameplate) -->
+        ${detailed ? `
+            <rect x="${x + 5}" y="${bayY + 1.5}" width="${Math.max(4, w * 0.13)}" height="1.5" rx="0.4" fill="#475569" opacity="0.75"/>
+            <rect x="${x + 5}" y="${bayY + 4.4}" width="${Math.max(3, w * 0.1)}" height="1.3" rx="0.4" fill="#64748b" opacity="0.6"/>
+            <rect x="${x + 5}" y="${bayY + 7.2}" width="${Math.max(4, w * 0.12)}" height="1.3" rx="0.4" fill="#64748b" opacity="0.5"/>
+        ` : ''}
+
+        <!-- Orta derin mandal yuvası -->
+        <rect x="${bayX}" y="${bayY}" width="${bayW}" height="${bayH}" rx="2" fill="#0f172a" stroke="#334155" stroke-width="0.7"/>
+        <!-- ON (I) kırmızı durum göstergesi -->
+        <rect x="${bayX + 2}" y="${bayY + 1.6}" width="${bayW - 4}" height="${Math.max(2.5, bayH * 0.22)}" rx="0.7" fill="#ef4444"/>
+        ${detailed ? `<text x="${cx}" y="${bayY + 4.2}" text-anchor="middle" font-size="3.3" font-weight="900" font-family="sans-serif" fill="#ffffff">I</text>` : ''}
+        <!-- Ağır 3B şalter kolu -->
+        <rect x="${bayX + 1.5}" y="${bayY + bayH * 0.48}" width="${bayW - 3}" height="${Math.max(4.6, bayH * 0.42)}" rx="1.3" fill="url(#${p}toggleDark)" stroke="#64748b" stroke-width="0.45"/>
+        <line x1="${bayX + 3.2}" y1="${bayY + bayH * 0.58}" x2="${bayX + bayW - 3.2}" y2="${bayY + bayH * 0.58}" stroke="#cbd5e1" stroke-width="0.9" stroke-linecap="round" opacity="0.8"/>
+
+        <!-- Kırmızı Push-to-Trip test pimi (sağ yan) -->
+        <circle cx="${tripX}" cy="${tripY}" r="${detailed ? 1.9 : 1.4}" fill="#dc2626" stroke="#7f1d1d" stroke-width="0.55"/>
+        <circle cx="${tripX - 0.4}" cy="${tripY - 0.45}" r="0.5" fill="#fca5a5"/>
+
+        <!-- Alt termik/manyetik ayar potansiyometreleri (Ir / Im) -->
+        <circle cx="${cx - w * 0.16}" cy="${dialY}" r="${detailed ? 2.2 : 1.6}" fill="#f8fafc" stroke="#334155" stroke-width="0.7"/>
+        <line x1="${cx - w * 0.16 - 1.15}" y1="${dialY - 0.75}" x2="${cx - w * 0.16 + 1.15}" y2="${dialY + 0.75}" stroke="#0f172a" stroke-width="0.75" stroke-linecap="round"/>
+        <circle cx="${cx + w * 0.16}" cy="${dialY}" r="${detailed ? 2.2 : 1.6}" fill="#f8fafc" stroke="#334155" stroke-width="0.7"/>
+        <line x1="${cx + w * 0.16 - 1.05}" y1="${dialY + 0.85}" x2="${cx + w * 0.16 + 1.05}" y2="${dialY - 0.85}" stroke="#0f172a" stroke-width="0.75" stroke-linecap="round"/>
+    `;
+}
+
+// Gerçekçi DIN-Ray Otomatik Sigorta (MCB - 1P..4P modüler kademeli gövde)
+function renderRealisticMcbSvg(x, y, w, h, poles = 3, p = 'lgb0_', detailed = true, toggleGrad = 'toggleDark', topStripe = '#334155') {
     const pCount = Math.max(1, Math.min(4, parseInt(poles, 10) || 3));
     const pw = w / pCount;
-    let modules = '';
+    const faceY = y + h * 0.21;
+    const faceH = h * 0.58;
+    const slotY = y + h * 0.43;
+    const slotH = h * 0.25;
+
+    let parts = `
+        <!-- Alt DIN ray kilitleme tırnağı -->
+        <rect x="${x + w * 0.26}" y="${y + h - 0.6}" width="${w * 0.48}" height="2.4" rx="0.8" fill="#64748b"/>
+        <!-- Yumuşak gölge -->
+        <rect x="${x + 1}" y="${y + 2}" width="${w}" height="${h}" rx="2.5" fill="#0f172a" opacity="0.16"/>
+        <!-- Dış modüler gövde (üst/alt klemens başlığı) -->
+        <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2.4" fill="url(#${p}plasticHood)" stroke="#475569" stroke-width="1"/>
+        <!-- Orta çıkıntılı ön yüz (DIN-ray kademe profili) -->
+        <rect x="${x + 0.6}" y="${faceY}" width="${w - 1.2}" height="${faceH}" rx="1.2" fill="url(#${p}plastic)" stroke="#94a3b8" stroke-width="0.55"/>
+        <line x1="${x + 1.5}" y1="${faceY + 0.7}" x2="${x + w - 1.5}" y2="${faceY + 0.7}" stroke="#ffffff" stroke-width="0.85"/>
+        <!-- Üst eğri/marka şeridi -->
+        <rect x="${x + 1.6}" y="${faceY + 1.6}" width="${w - 3.2}" height="${detailed ? 2.6 : 2}" rx="0.6" fill="${topStripe}"/>
+    `;
+
     for (let i = 0; i < pCount; i++) {
         const mx = x + i * pw;
         const mcx = mx + pw / 2;
-        modules += `
-            <rect x="${mx}" y="${y}" width="${pw}" height="${h}" rx="${i === 0 || i === pCount - 1 ? 2.5 : 0.8}" fill="var(--lgb-card-fill)" stroke="${accent}" stroke-width="1.15"/>
-            <!-- Üst ve alt klemens vida başı -->
-            <circle cx="${mcx}" cy="${y + 4.2}" r="2" fill="var(--lgb-ghost-fill)" stroke="var(--lgb-wire)" stroke-width="0.85"/>
-            <line x1="${mcx - 1.4}" y1="${y + 4.2}" x2="${mcx + 1.4}" y2="${y + 4.2}" stroke="var(--lgb-wire)" stroke-width="0.7"/>
-            <circle cx="${mcx}" cy="${y + h - 4.2}" r="2" fill="var(--lgb-ghost-fill)" stroke="var(--lgb-wire)" stroke-width="0.85"/>
-            <line x1="${mcx - 1.4}" y1="${y + h - 4.2}" x2="${mcx + 1.4}" y2="${y + h - 4.2}" stroke="var(--lgb-wire)" stroke-width="0.7"/>
-            <!-- Kontak durum penceresi (I-ON yeşil) -->
-            <rect x="${mcx - 2.3}" y="${y + 8.5}" width="4.6" height="2.6" rx="0.7" fill="#10b981"/>
+        const screwR = Math.max(1.5, Math.min(2.3, pw * 0.22));
+        if (i > 0) {
+            parts += `<line x1="${mx}" y1="${y + 0.8}" x2="${mx}" y2="${y + h - 0.8}" stroke="#94a3b8" stroke-width="0.8"/>`;
+        }
+        parts += `
+            <!-- Üst klemens vida yuvası -->
+            <circle cx="${mcx}" cy="${y + h * 0.11}" r="${screwR + 0.6}" fill="#334155"/>
+            <circle cx="${mcx}" cy="${y + h * 0.11}" r="${screwR}" fill="url(#${p}screw)"/>
+            <line x1="${mcx - screwR * 0.68}" y1="${y + h * 0.11 - screwR * 0.35}" x2="${mcx + screwR * 0.68}" y2="${y + h * 0.11 + screwR * 0.35}" stroke="#475569" stroke-width="0.65"/>
+            <!-- Alt klemens vida yuvası -->
+            <circle cx="${mcx}" cy="${y + h * 0.89}" r="${screwR + 0.6}" fill="#334155"/>
+            <circle cx="${mcx}" cy="${y + h * 0.89}" r="${screwR}" fill="url(#${p}screw)"/>
+            <line x1="${mcx - screwR * 0.68}" y1="${y + h * 0.89 + screwR * 0.35}" x2="${mcx + screwR * 0.68}" y2="${y + h * 0.89 - screwR * 0.35}" stroke="#475569" stroke-width="0.65"/>
+            <!-- Kontak durum penceresi (I-ON yeşil/kırmızı pencere) -->
+            <rect x="${mcx - Math.min(3, pw * 0.26)}" y="${faceY + (detailed ? 5.6 : 4.2)}" width="${Math.min(6, pw * 0.52)}" height="${detailed ? 2.8 : 2.1}" rx="0.6" fill="#10b981" stroke="#065f46" stroke-width="0.35"/>
+            <!-- Mandal oluğu -->
+            <rect x="${mx + 1.8}" y="${slotY}" width="${Math.max(3, pw - 3.6)}" height="${slotH}" rx="1.1" fill="#1e293b" opacity="0.85"/>
         `;
     }
-    // Ortak birleşik mandal kolu (ganged toggle lever)
-    const leverX = x + 3;
-    const leverW = w - 6;
-    const leverY = y + h * 0.44;
-    modules += `
-        <rect x="${leverX}" y="${leverY}" width="${leverW}" height="6.2" rx="1.6" fill="${accent}"/>
-        <rect x="${leverX + 1.5}" y="${leverY + 1.2}" width="${Math.max(2, leverW - 3)}" height="2" rx="0.8" fill="#ffffff" opacity="0.35"/>
+
+    // Birleşik 3B mandal kolu (tüm kutupları bağlayan ortak kol)
+    const leverX = x + 2.2;
+    const leverW = w - 4.4;
+    const leverY = slotY + slotH * 0.16;
+    const leverH = Math.max(4.6, slotH * 0.68);
+    parts += `
+        <rect x="${leverX}" y="${leverY + 1.4}" width="${leverW}" height="${leverH}" rx="1.4" fill="#020617" opacity="0.35"/>
+        <rect x="${leverX}" y="${leverY}" width="${leverW}" height="${leverH}" rx="1.4" fill="url(#${p}${toggleGrad})" stroke="#0f172a" stroke-width="0.5"/>
+        <rect x="${leverX + 1.5}" y="${leverY + 0.9}" width="${Math.max(2, leverW - 3)}" height="1.5" rx="0.7" fill="#ffffff" opacity="0.4"/>
     `;
-    return modules;
+    return parts;
 }
 
-// Gerçekçi DIN-Ray Kaçak Akım Rölesi (KAKR / RCCB) vektör ikonu
-function renderRealisticRcdSvg(x, y, w, h, poles = 4, accent = 'var(--lgb-rcd-accent)') {
+// Gerçekçi DIN-Ray Kaçak Akım Rölesi (KAKR / RCCB — solda belirgin TEST 'T' butonu, sağda tek mandal)
+function renderRealisticRcdSvg(x, y, w, h, poles = 4, p = 'lgb0_', detailed = true) {
     const pCount = (parseInt(poles, 10) === 2) ? 2 : 4;
     const pw = w / pCount;
-    let screws = '';
+    const faceY = y + h * 0.21;
+    const faceH = h * 0.58;
+    const screwR = Math.max(1.45, Math.min(2.1, pw * 0.21));
+
+    // Sağ taraftaki dar mandal bölmesi (KAKR'nin en ayırt edici özelliği!)
+    const leverZoneW = Math.max(11, w * 0.31);
+    const leverZoneX = x + w - leverZoneW - 2.2;
+    const leftAreaW = (leverZoneX - 3.5) - (x + 3.5);
+    const testW = Math.max(9.5, Math.min(leftAreaW - 2, w * 0.30));
+    const testH = Math.max(7.8, faceH * 0.42);
+    const testX = x + 3.8 + (leftAreaW - testW) / 2;
+    const testY = faceY + (detailed ? 5.2 : 4.2);
+
+    let terminals = '';
     for (let i = 0; i < pCount; i++) {
-        const mcx = x + i * pw + pw / 2;
+        const mx = x + i * pw;
+        const mcx = mx + pw / 2;
+        const isNeutral = (i === pCount - 1);
         if (i > 0) {
-            screws += `<line x1="${x + i * pw}" y1="${y + 1}" x2="${x + i * pw}" y2="${y + h - 1}" stroke="var(--lgb-grid)" stroke-width="0.8"/>`;
+            terminals += `
+                <line x1="${mx}" y1="${y + 0.8}" x2="${mx}" y2="${faceY}" stroke="#94a3b8" stroke-width="0.7"/>
+                <line x1="${mx}" y1="${faceY + faceH}" x2="${mx}" y2="${y + h - 0.8}" stroke="#94a3b8" stroke-width="0.7"/>
+            `;
         }
-        screws += `
-            <circle cx="${mcx}" cy="${y + 4.2}" r="1.9" fill="var(--lgb-ghost-fill)" stroke="var(--lgb-wire)" stroke-width="0.85"/>
-            <circle cx="${mcx}" cy="${y + h - 4.2}" r="1.9" fill="var(--lgb-ghost-fill)" stroke="var(--lgb-wire)" stroke-width="0.85"/>
+        terminals += `
+            <circle cx="${mcx}" cy="${y + h * 0.11}" r="${screwR + 0.55}" fill="${isNeutral ? '#1d4ed8' : '#334155'}"/>
+            <circle cx="${mcx}" cy="${y + h * 0.11}" r="${screwR}" fill="url(#${p}screw)"/>
+            <line x1="${mcx - screwR * 0.65}" y1="${y + h * 0.11}" x2="${mcx + screwR * 0.65}" y2="${y + h * 0.11}" stroke="#475569" stroke-width="0.6"/>
+            <circle cx="${mcx}" cy="${y + h * 0.89}" r="${screwR + 0.55}" fill="${isNeutral ? '#1d4ed8' : '#334155'}"/>
+            <circle cx="${mcx}" cy="${y + h * 0.89}" r="${screwR}" fill="url(#${p}screw)"/>
+            <line x1="${mcx - screwR * 0.65}" y1="${y + h * 0.89}" x2="${mcx + screwR * 0.65}" y2="${y + h * 0.89}" stroke="#475569" stroke-width="0.6"/>
         `;
     }
+
     return `
-        <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="var(--lgb-card-fill)" stroke="${accent}" stroke-width="1.35"/>
-        ${screws}
-        <!-- Sol tarafta gerçekçi TEST (T) butonu -->
-        <rect x="${x + 4}" y="${y + 9.5}" width="12" height="9.5" rx="2" fill="#f59e0b" stroke="#b45309" stroke-width="0.8"/>
-        <text x="${x + 10}" y="${y + 16.5}" text-anchor="middle" font-size="7" font-weight="900" font-family="sans-serif" fill="#ffffff">T</text>
-        <!-- Sağ tarafta KAKR mandalı + yeşil kontak penceresi -->
-        <rect x="${x + w - 18}" y="${y + 8.5}" width="12" height="2.8" rx="0.8" fill="#10b981"/>
-        <rect x="${x + w - 19}" y="${y + 13}" width="14" height="6.5" rx="1.6" fill="${accent}"/>
-        <rect x="${x + w - 17}" y="${y + 14.3}" width="10" height="1.8" rx="0.7" fill="#ffffff" opacity="0.4"/>
+        <!-- Alt DIN ray tırnağı -->
+        <rect x="${x + w * 0.25}" y="${y + h - 0.6}" width="${w * 0.5}" height="2.4" rx="0.8" fill="#64748b"/>
+        <!-- Yumuşak gölge -->
+        <rect x="${x + 1}" y="${y + 2}" width="${w}" height="${h}" rx="2.6" fill="#0f172a" opacity="0.16"/>
+        <!-- Dış gövde (üst/alt klemens başlıkları) -->
+        <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2.6" fill="url(#${p}plasticHood)" stroke="#0f766e" stroke-width="1.05"/>
+        <!-- Orta geniş tek parça ön yüz (RCCB bloğu) -->
+        <rect x="${x + 0.7}" y="${faceY}" width="${w - 1.4}" height="${faceH}" rx="1.3" fill="url(#${p}plastic)" stroke="#94a3b8" stroke-width="0.55"/>
+        <line x1="${x + 1.5}" y1="${faceY + 0.7}" x2="${x + w - 1.5}" y2="${faceY + 0.7}" stroke="#ffffff" stroke-width="0.85"/>
+        <!-- Üst yeşil KAKR şeridi -->
+        <rect x="${x + 1.6}" y="${faceY + 1.5}" width="${w - 3.2}" height="${detailed ? 2.6 : 2}" rx="0.6" fill="#059669"/>
+        ${terminals}
+
+        <!-- Sol-orta: 3B kabartmalı TEST (T) butonu yuvası -->
+        <rect x="${testX - 0.8}" y="${testY - 0.8}" width="${testW + 1.6}" height="${testH + 1.8}" rx="2.3" fill="#94a3b8" opacity="0.55"/>
+        <rect x="${testX}" y="${testY}" width="${testW}" height="${testH}" rx="1.9" fill="url(#${p}testBtn)" stroke="#92400e" stroke-width="0.65"/>
+        <line x1="${testX + 1.8}" y1="${testY + 1.1}" x2="${testX + testW - 1.8}" y2="${testY + 1.1}" stroke="#fef9c3" stroke-width="0.9" stroke-linecap="round"/>
+        <text x="${testX + testW / 2}" y="${testY + testH * 0.75}" text-anchor="middle" font-size="${detailed ? 7.4 : 5.8}" font-weight="900" font-family="sans-serif" fill="#ffffff">T</text>
+
+        <!-- Test butonu altında toroid / IΔn etiketi (detay modunda) -->
+        ${detailed ? `
+            <rect x="${x + 4.2}" y="${testY + testH + 2.2}" width="${leftAreaW - 1.2}" height="5.2" rx="1" fill="#ecfdf5" stroke="#a7f3d0" stroke-width="0.5"/>
+            <text x="${x + 4.2 + (leftAreaW - 1.2) / 2}" y="${testY + testH + 6}" text-anchor="middle" font-size="4.4" font-weight="800" font-family="monospace" fill="#047857">IΔn</text>
+        ` : ''}
+
+        <!-- Sol panel ile sağ mandal bölmesi arası dikey kalıp çizgisi -->
+        <line x1="${leverZoneX - 2.2}" y1="${faceY + 4.4}" x2="${leverZoneX - 2.2}" y2="${faceY + faceH - 1.2}" stroke="#cbd5e1" stroke-width="0.75"/>
+
+        <!-- Sağ taraf: KAKR kontak bayrağı + dar mandal oluğu + 3B yeşil mandal -->
+        <rect x="${leverZoneX + 1.5}" y="${faceY + (detailed ? 5.2 : 4)}" width="${leverZoneW - 3}" height="${detailed ? 2.9 : 2.1}" rx="0.6" fill="#10b981" stroke="#065f46" stroke-width="0.35"/>
+        <rect x="${leverZoneX + 0.6}" y="${y + h * 0.44}" width="${leverZoneW - 1.2}" height="${h * 0.25}" rx="1.2" fill="#0f172a" opacity="0.82"/>
+        <rect x="${leverZoneX}" y="${y + h * 0.48 + 1.2}" width="${leverZoneW}" height="${Math.max(4.8, h * 0.17)}" rx="1.4" fill="#020617" opacity="0.35"/>
+        <rect x="${leverZoneX}" y="${y + h * 0.48}" width="${leverZoneW}" height="${Math.max(4.8, h * 0.17)}" rx="1.4" fill="url(#${p}toggleGreen)" stroke="#064e3b" stroke-width="0.5"/>
+        <rect x="${leverZoneX + 1.5}" y="${y + h * 0.48 + 0.9}" width="${Math.max(2, leverZoneW - 3)}" height="1.4" rx="0.6" fill="#ffffff" opacity="0.45"/>
     `;
 }
 
-// Gerçekçi Tarak Baralı Çıkış Sigorta Bankası (4 mini DIN-ray MCB yan yana)
-function renderRealisticExitBankSvg(x, y, w, h, accent = 'var(--lgb-exit-accent)') {
+// Gerçekçi Tarak Baralı Çıkış Sigorta Bankası (4 adet 1P DIN-Ray MCB yan yana)
+function renderRealisticExitBankSvg(x, y, w, h, p = 'lgb0_', detailed = true) {
     const count = 4;
-    const gap = 2;
+    const gap = detailed ? 1.8 : 1.1;
     const mw = (w - gap * (count - 1)) / count;
     let items = '';
-    // Üst bakır/turuncu yalıtımlı tarak bara (comb busbar)
-    items += `<rect x="${x + 2}" y="${y - 3.5}" width="${w - 4}" height="3" rx="1" fill="#d97706"/>`;
+    // Üst yalıtımlı bakır tarak bara (comb busbar)
+    items += `
+        <rect x="${x + 1}" y="${y - 4.4}" width="${w - 2}" height="3.2" rx="0.9" fill="#334155" stroke="#0f172a" stroke-width="0.45"/>
+        <rect x="${x + 2.2}" y="${y - 3.7}" width="${w - 4.4}" height="1.5" rx="0.5" fill="url(#${p}copper)"/>
+    `;
     for (let i = 0; i < count; i++) {
         const mx = x + i * (mw + gap);
         const mcx = mx + mw / 2;
         items += `
-            <line x1="${mcx}" y1="${y - 0.5}" x2="${mcx}" y2="${y + 2}" stroke="#b45309" stroke-width="1.4"/>
-            <rect x="${mx}" y="${y}" width="${mw}" height="${h}" rx="2" fill="var(--lgb-card-fill)" stroke="${accent}" stroke-width="1.15"/>
-            <circle cx="${mcx}" cy="${y + 3.8}" r="1.6" fill="var(--lgb-ghost-fill)" stroke="var(--lgb-wire)" stroke-width="0.75"/>
-            <rect x="${mcx - 2.2}" y="${y + 7.5}" width="4.4" height="2.2" rx="0.6" fill="#10b981"/>
-            <rect x="${mx + 2.2}" y="${y + h * 0.44}" width="${mw - 4.4}" height="5.5" rx="1.2" fill="${accent}"/>
-            <circle cx="${mcx}" cy="${y + h - 3.8}" r="1.6" fill="var(--lgb-ghost-fill)" stroke="var(--lgb-wire)" stroke-width="0.75"/>
+            <rect x="${mcx - 1}" y="${y - 1.4}" width="2" height="2.4" fill="url(#${p}copper)"/>
+            ${renderRealisticMcbSvg(mx, y, mw, h, 1, p, detailed, 'toggleBlue', '#0284c7')}
         `;
     }
     return items;
@@ -14210,36 +14396,38 @@ function renderLinyeTopologyMiniSvg(cfg) {
     if (hasRcd) blocks.push('rcd');
     if (hasExits) blocks.push('exits');
 
-    const w = 114;
-    const h = 42;
-    const gap = 8;
-    const blockWidths = { tms: 28, mcb: 26, rcd: 28, exits: 36 };
+    const p = `lgbm${++_lgbSvgDefCounter}_`;
+    const w = 124;
+    const h = 48;
+    const gap = 6;
+    const blockWidths = { tms: 28, mcb: 26, rcd: 31, exits: 38 };
     const totalW = blocks.reduce((acc, b) => acc + blockWidths[b], 0) + Math.max(0, blocks.length - 1) * gap;
-    let curX = Math.max(8, Math.round((w - totalW) / 2));
+    let curX = Math.max(6, Math.round((w - totalW) / 2));
 
     let svgParts = [];
-    // Arka plan 35mm DIN rayı
-    svgParts.push(`<rect x="2" y="17" width="${w - 4}" height="8" rx="1.5" fill="var(--lgb-grid)" opacity="0.65"/>`);
-    svgParts.push(`<line x1="2" y1="21" x2="${curX}" y2="21" stroke="var(--lgb-wire)" stroke-width="1.5"/>`);
+    // Arka plan 35mm metalik DIN rayı
+    svgParts.push(`<rect x="2" y="19" width="${w - 4}" height="10" rx="1.5" fill="url(#${p}dinRail)" opacity="0.72"/>`);
+    svgParts.push(`<line x1="2" y1="21" x2="${w - 2}" y2="21" stroke="#ffffff" stroke-width="0.6" opacity="0.65"/>`);
+    svgParts.push(`<line x1="2" y1="24" x2="${curX}" y2="24" stroke="var(--lgb-wire)" stroke-width="1.5"/>`);
 
     blocks.forEach((b, idx) => {
         const bw = blockWidths[b];
         if (idx > 0) {
-            svgParts.push(`<line x1="${curX - gap}" y1="21" x2="${curX}" y2="21" stroke="var(--lgb-wire)" stroke-width="1.5"/>`);
+            svgParts.push(`<line x1="${curX - gap}" y1="24" x2="${curX}" y2="24" stroke="var(--lgb-wire)" stroke-width="1.5"/>`);
         }
         if (b === 'tms') {
-            svgParts.push(renderRealisticTmsSvg(curX, 5, bw, 32));
+            svgParts.push(renderRealisticTmsSvg(curX, 6, bw, 36, p, false));
         } else if (b === 'mcb') {
-            svgParts.push(renderRealisticMcbSvg(curX, 7, bw, 28, 3));
+            svgParts.push(renderRealisticMcbSvg(curX, 7, bw, 34, 3, p, false));
         } else if (b === 'rcd') {
-            svgParts.push(renderRealisticRcdSvg(curX, 7, bw, 28, 4));
+            svgParts.push(renderRealisticRcdSvg(curX, 7, bw, 34, 4, p, false));
         } else if (b === 'exits') {
-            svgParts.push(renderRealisticExitBankSvg(curX, 9, bw, 26));
+            svgParts.push(renderRealisticExitBankSvg(curX, 9, bw, 32, p, false));
         }
         curX += bw + gap;
     });
 
-    return `<svg viewBox="0 0 ${w} ${h}" class="w-full h-10 block select-none" aria-hidden="true">${svgParts.join('')}</svg>`;
+    return `<svg viewBox="0 0 ${w} ${h}" class="w-full h-12 block select-none" aria-hidden="true"><defs>${renderLinyeSvgDefs(p)}</defs>${svgParts.join('')}</svg>`;
 }
 
 function getLinyeSpecMissingSteps(spec) {
@@ -14289,13 +14477,14 @@ function renderLinyeLiveInteractiveSvg(st) {
     const prev = computeLinyeGroupPreview(st);
     const activeNode = st.activeNode || (st.feederEnabled ? 'feeder' : (st.rcdEnabled ? 'rcd' : 'exits'));
 
+    const p = `lgbl${++_lgbSvgDefCounter}_`;
     const fStatus = getLinyeNodeStatus(st, 'feeder');
     const rStatus = getLinyeNodeStatus(st, 'rcd');
     const eStatus = getLinyeNodeStatus(st, 'exits');
 
     const statusBadgeSvg = (cx, isComplete) => isComplete
-        ? `<circle cx="${cx}" cy="16" r="4.5" fill="#10b981"/><text x="${cx}" y="18.6" text-anchor="middle" font-size="6.8" font-weight="900" font-family="sans-serif" fill="#ffffff">✓</text>`
-        : `<circle cx="${cx}" cy="16" r="4.5" fill="#f59e0b"/><text x="${cx}" y="18.6" text-anchor="middle" font-size="7" font-weight="900" font-family="sans-serif" fill="#0f172a">!</text>`;
+        ? `<circle cx="${cx}" cy="15" r="4.5" fill="#10b981"/><text x="${cx}" y="17.6" text-anchor="middle" font-size="6.8" font-weight="900" font-family="sans-serif" fill="#ffffff">✓</text>`
+        : `<circle cx="${cx}" cy="15" r="4.5" fill="#f59e0b"/><text x="${cx}" y="17.6" text-anchor="middle" font-size="7" font-weight="900" font-family="sans-serif" fill="#0f172a">!</text>`;
 
     const fIsTms = isLinyeCurveTms(fSpec.curve);
     const fAccent = fIsTms ? 'var(--lgb-tms-accent)' : 'var(--lgb-feeder-accent)';
@@ -14325,72 +14514,73 @@ function renderLinyeLiveInteractiveSvg(st) {
     }
 
     const focusPointer = (cx) => `
-        <polygon points="${cx - 6},112 ${cx + 6},112 ${cx},120" fill="var(--lgb-focus)"/>
+        <polygon points="${cx - 6},125 ${cx + 6},125 ${cx},133" fill="var(--lgb-focus)"/>
     `;
 
     const wire12Color = (st.feederEnabled || st.rcdEnabled || hasExits) ? 'var(--lgb-wire)' : 'var(--lgb-wire-off)';
     const wire23Color = hasExits ? 'var(--lgb-wire)' : 'var(--lgb-wire-off)';
 
     return `
-        <svg viewBox="0 0 360 124" class="w-full h-auto block select-none rounded-xl border border-slate-200" style="background: var(--lgb-bg);" role="img" aria-label="Pano grup şeması">
+        <svg viewBox="0 0 360 137" class="w-full h-auto block select-none rounded-xl border border-slate-200" style="background: var(--lgb-bg);" role="img" aria-label="Pano grup şeması">
             <defs>
-                <pattern id="lgbTechGrid" width="12" height="12" patternUnits="userSpaceOnUse">
+                <pattern id="${p}techGrid" width="12" height="12" patternUnits="userSpaceOnUse">
                     <path d="M 12 0 L 0 0 0 12" fill="none" stroke="var(--lgb-grid)" stroke-width="0.6" opacity="0.55"/>
                 </pattern>
+                ${renderLinyeSvgDefs(p)}
             </defs>
-            <rect width="360" height="124" fill="url(#lgbTechGrid)"/>
+            <rect width="360" height="137" fill="url(#${p}techGrid)"/>
 
             <!-- ARKA PLAN METALİK 35mm DIN RAYI -->
-            <rect x="14" y="45" width="338" height="14" rx="2" fill="var(--lgb-grid)" opacity="0.72"/>
-            <line x1="14" y1="47" x2="352" y2="47" stroke="var(--lgb-wire-off)" stroke-width="0.9"/>
-            <line x1="14" y1="57" x2="352" y2="57" stroke="var(--lgb-wire-off)" stroke-width="0.9"/>
+            <rect x="14" y="49" width="338" height="15" rx="2" fill="url(#${p}dinRail)" opacity="0.55"/>
+            <line x1="14" y1="51.5" x2="352" y2="51.5" stroke="#ffffff" stroke-width="0.8" opacity="0.65"/>
+            <line x1="14" y1="61.5" x2="352" y2="61.5" stroke="#64748b" stroke-width="0.8" opacity="0.5"/>
 
             <!-- SOL ANA BARA (L1 / L2 / L3) -->
-            <rect x="6" y="14" width="4.5" height="84" rx="2" fill="var(--lgb-wire)"/>
-            <circle cx="8.2" cy="26" r="2.2" fill="#f59e0b"/>
-            <circle cx="8.2" cy="52" r="2.2" fill="#0284c7"/>
-            <circle cx="8.2" cy="78" r="2.2" fill="#10b981"/>
-            <line x1="10.5" y1="52" x2="22" y2="52" stroke="${wire12Color}" stroke-width="2"/>
+            <rect x="6" y="14" width="4.5" height="94" rx="2" fill="var(--lgb-wire)"/>
+            <circle cx="8.2" cy="28" r="2.2" fill="#f59e0b"/>
+            <circle cx="8.2" cy="56" r="2.2" fill="#0284c7"/>
+            <circle cx="8.2" cy="84" r="2.2" fill="#10b981"/>
+            <line x1="10.5" y1="56" x2="22" y2="56" stroke="${wire12Color}" stroke-width="2"/>
 
             <!-- BAĞLANTI 1 -> 2 -->
-            <line x1="112" y1="52" x2="128" y2="52" stroke="${wire12Color}" stroke-width="2" ${(!st.rcdEnabled && !hasExits) ? 'stroke-dasharray="3 3"' : ''}/>
-            <polygon points="122,48.5 127.5,52 122,55.5" fill="${wire12Color}"/>
+            <line x1="112" y1="56" x2="128" y2="56" stroke="${wire12Color}" stroke-width="2" ${(!st.rcdEnabled && !hasExits) ? 'stroke-dasharray="3 3"' : ''}/>
+            <polygon points="122,52.5 127.5,56 122,59.5" fill="${wire12Color}"/>
 
             <!-- BAĞLANTI 2 -> 3 -->
-            <line x1="218" y1="52" x2="232" y2="52" stroke="${wire23Color}" stroke-width="2" ${!hasExits ? 'stroke-dasharray="3 3"' : ''}/>
+            <line x1="218" y1="56" x2="232" y2="56" stroke="${wire23Color}" stroke-width="2" ${!hasExits ? 'stroke-dasharray="3 3"' : ''}/>
             ${hasExits ? `
-                <polygon points="231,48.5 236.5,52 231,55.5" fill="var(--lgb-wire)"/>
+                <polygon points="231,52.5 236.5,56 231,59.5" fill="var(--lgb-wire)"/>
             ` : `
-                <line x1="232" y1="52" x2="240" y2="52" stroke="var(--lgb-wire-off)" stroke-width="1.8" stroke-dasharray="3 3"/>
+                <line x1="232" y1="56" x2="240" y2="56" stroke="var(--lgb-wire-off)" stroke-width="1.8" stroke-dasharray="3 3"/>
             `}
 
             <!-- 1. BLOK: GRUP ŞALTERİ / ANA TMŞ -->
             <g class="lgb-svg-node" onclick="selectOrToggleLinyeSvgNode('feeder')">
                 ${st.feederEnabled ? `
-                    ${activeNode === 'feeder' ? `<rect x="19" y="5" width="96" height="102" rx="10" fill="none" stroke="var(--lgb-focus)" stroke-width="2.4"/>` : ''}
-                    <rect x="22" y="8" width="90" height="96" rx="8" fill="var(--lgb-card-fill)" stroke="${fAccent}" stroke-width="1.5"/>
-                    <path d="M 22 16 Q 22 8 30 8 L 104 8 Q 112 8 112 16 L 112 24 L 22 24 Z" fill="${fAccent}"/>
-                    <text x="27" y="19" font-size="7.1" font-weight="800" font-family="sans-serif" fill="#ffffff" letter-spacing="0.3">${fIsTms ? 'ANA TMŞ' : 'ŞALTER'}</text>
+                    ${activeNode === 'feeder' ? `<rect x="19" y="4" width="96" height="116" rx="10" fill="none" stroke="var(--lgb-focus)" stroke-width="2.4"/>` : ''}
+                    <rect x="22" y="7" width="90" height="110" rx="8" fill="var(--lgb-card-fill)" stroke="${fAccent}" stroke-width="1.5"/>
+                    <path d="M 22 15 Q 22 7 30 7 L 104 7 Q 112 7 112 15 L 112 23 L 22 23 Z" fill="${fAccent}"/>
+                    <text x="27" y="18" font-size="7.1" font-weight="800" font-family="sans-serif" fill="#ffffff" letter-spacing="0.3">${fIsTms ? 'ANA TMŞ' : 'ŞALTER'}</text>
                     ${statusBadgeSvg(90, fStatus.complete)}
                     <g onclick="event.stopPropagation(); toggleLinyeSvgNodeEnabled('feeder')" style="cursor:pointer;">
-                        <circle cx="103" cy="16" r="5.5" fill="rgba(255,255,255,0.2)"/>
-                        <text x="103" y="18.8" text-anchor="middle" font-size="8.8" font-weight="800" fill="#ffffff">×</text>
+                        <circle cx="103" cy="15" r="5.5" fill="rgba(255,255,255,0.2)"/>
+                        <text x="103" y="17.8" text-anchor="middle" font-size="8.8" font-weight="800" fill="#ffffff">×</text>
                     </g>
                     <!-- Gerçekçi TMŞ veya MCB çizimi -->
                     ${fIsTms
-                        ? renderRealisticTmsSvg(47, 29, 40, 32, fAccent)
-                        : renderRealisticMcbSvg(45, 29, 44, 30, fSpec.poles || 3, fAccent)
+                        ? renderRealisticTmsSvg(45, 30, 44, 42, p, true)
+                        : renderRealisticMcbSvg(42, 29, 50, 42, fSpec.poles || 3, p, true)
                     }
-                    <text x="67" y="74" text-anchor="middle" font-size="9.5" font-weight="800" font-family="monospace" fill="var(--lgb-text)">${fRating}</text>
-                    <text x="67" y="86" text-anchor="middle" font-size="7.5" font-weight="600" font-family="monospace" fill="var(--lgb-subtext)">${fSub}</text>
-                    <text x="67" y="98" text-anchor="middle" font-size="7.8" font-weight="700" font-family="sans-serif" fill="var(--lgb-text)">${fTitle}</text>
+                    <text x="67" y="86" text-anchor="middle" font-size="9.5" font-weight="800" font-family="monospace" fill="var(--lgb-text)">${fRating}</text>
+                    <text x="67" y="98" text-anchor="middle" font-size="7.5" font-weight="600" font-family="monospace" fill="var(--lgb-subtext)">${fSub}</text>
+                    <text x="67" y="110" text-anchor="middle" font-size="7.8" font-weight="700" font-family="sans-serif" fill="var(--lgb-text)">${fTitle}</text>
                     ${activeNode === 'feeder' ? focusPointer(67) : ''}
                 ` : `
-                    <line x1="22" y1="52" x2="112" y2="52" stroke="var(--lgb-wire)" stroke-width="2" stroke-dasharray="4 3"/>
-                    <rect x="24" y="20" width="86" height="70" rx="8" fill="var(--lgb-ghost-fill)" stroke="${activeNode === 'feeder' ? 'var(--lgb-focus)' : 'var(--lgb-card-stroke)'}" stroke-width="${activeNode === 'feeder' ? '2' : '1.4'}" stroke-dasharray="4 3" opacity="0.94"/>
-                    <circle cx="67" cy="45" r="10" fill="var(--lgb-card-fill)" stroke="var(--lgb-card-stroke)" stroke-width="1.2"/>
-                    <text x="67" y="49" text-anchor="middle" font-size="13" font-weight="800" fill="var(--lgb-subtext)">+</text>
-                    <text x="67" y="70" text-anchor="middle" font-size="8.5" font-weight="700" font-family="sans-serif" fill="var(--lgb-subtext)">Şalter Ekle</text>
+                    <line x1="22" y1="56" x2="112" y2="56" stroke="var(--lgb-wire)" stroke-width="2" stroke-dasharray="4 3"/>
+                    <rect x="24" y="22" width="86" height="76" rx="8" fill="var(--lgb-ghost-fill)" stroke="${activeNode === 'feeder' ? 'var(--lgb-focus)' : 'var(--lgb-card-stroke)'}" stroke-width="${activeNode === 'feeder' ? '2' : '1.4'}" stroke-dasharray="4 3" opacity="0.94"/>
+                    <circle cx="67" cy="50" r="10" fill="var(--lgb-card-fill)" stroke="var(--lgb-card-stroke)" stroke-width="1.2"/>
+                    <text x="67" y="54" text-anchor="middle" font-size="13" font-weight="800" fill="var(--lgb-subtext)">+</text>
+                    <text x="67" y="76" text-anchor="middle" font-size="8.5" font-weight="700" font-family="sans-serif" fill="var(--lgb-subtext)">Şalter Ekle</text>
                     ${activeNode === 'feeder' ? focusPointer(67) : ''}
                 `}
             </g>
@@ -14398,27 +14588,27 @@ function renderLinyeLiveInteractiveSvg(st) {
             <!-- 2. BLOK: KAÇAK AKIM (KAKR / RCCB) -->
             <g class="lgb-svg-node" onclick="selectOrToggleLinyeSvgNode('rcd')">
                 ${st.rcdEnabled ? `
-                    ${activeNode === 'rcd' ? `<rect x="125" y="5" width="96" height="102" rx="10" fill="none" stroke="var(--lgb-focus)" stroke-width="2.4"/>` : ''}
-                    <rect x="128" y="8" width="90" height="96" rx="8" fill="var(--lgb-card-fill)" stroke="var(--lgb-rcd-accent)" stroke-width="1.5"/>
-                    <path d="M 128 16 Q 128 8 136 8 L 210 8 Q 218 8 218 16 L 218 24 L 128 24 Z" fill="var(--lgb-rcd-accent)"/>
-                    <text x="133" y="19" font-size="7.1" font-weight="800" font-family="sans-serif" fill="#ffffff" letter-spacing="0.3">KAKR</text>
+                    ${activeNode === 'rcd' ? `<rect x="125" y="4" width="96" height="116" rx="10" fill="none" stroke="var(--lgb-focus)" stroke-width="2.4"/>` : ''}
+                    <rect x="128" y="7" width="90" height="110" rx="8" fill="var(--lgb-card-fill)" stroke="var(--lgb-rcd-accent)" stroke-width="1.5"/>
+                    <path d="M 128 15 Q 128 7 136 7 L 210 7 Q 218 7 218 15 L 218 23 L 128 23 Z" fill="var(--lgb-rcd-accent)"/>
+                    <text x="133" y="18" font-size="7.1" font-weight="800" font-family="sans-serif" fill="#ffffff" letter-spacing="0.3">KAKR</text>
                     ${statusBadgeSvg(196, rStatus.complete)}
                     <g onclick="event.stopPropagation(); toggleLinyeSvgNodeEnabled('rcd')" style="cursor:pointer;">
-                        <circle cx="209" cy="16" r="5.5" fill="rgba(255,255,255,0.22)"/>
-                        <text x="209" y="18.8" text-anchor="middle" font-size="8.8" font-weight="800" fill="#ffffff">×</text>
+                        <circle cx="209" cy="15" r="5.5" fill="rgba(255,255,255,0.22)"/>
+                        <text x="209" y="17.8" text-anchor="middle" font-size="8.8" font-weight="800" fill="#ffffff">×</text>
                     </g>
                     <!-- Gerçekçi DIN-ray RCCB çizimi -->
-                    ${renderRealisticRcdSvg(149, 29, 48, 30, rSpec.poles || 4, 'var(--lgb-rcd-accent)')}
-                    <text x="173" y="74" text-anchor="middle" font-size="9.5" font-weight="800" font-family="monospace" fill="var(--lgb-text)">${rRating}</text>
-                    <text x="173" y="86" text-anchor="middle" font-size="8" font-weight="700" font-family="monospace" fill="var(--lgb-rcd-accent)">${rSub}</text>
-                    <text x="173" y="98" text-anchor="middle" font-size="7.8" font-weight="700" font-family="sans-serif" fill="var(--lgb-text)">${rTitle}</text>
+                    ${renderRealisticRcdSvg(144, 29, 58, 42, rSpec.poles || 4, p, true)}
+                    <text x="173" y="86" text-anchor="middle" font-size="9.5" font-weight="800" font-family="monospace" fill="var(--lgb-text)">${rRating}</text>
+                    <text x="173" y="98" text-anchor="middle" font-size="8" font-weight="700" font-family="monospace" fill="var(--lgb-rcd-accent)">${rSub}</text>
+                    <text x="173" y="110" text-anchor="middle" font-size="7.8" font-weight="700" font-family="sans-serif" fill="var(--lgb-text)">${rTitle}</text>
                     ${activeNode === 'rcd' ? focusPointer(173) : ''}
                 ` : `
-                    <line x1="128" y1="52" x2="218" y2="52" stroke="${wire23Color}" stroke-width="2" stroke-dasharray="4 3"/>
-                    <rect x="130" y="20" width="86" height="70" rx="8" fill="var(--lgb-ghost-fill)" stroke="${activeNode === 'rcd' ? 'var(--lgb-focus)' : 'var(--lgb-card-stroke)'}" stroke-width="${activeNode === 'rcd' ? '2' : '1.4'}" stroke-dasharray="4 3" opacity="0.94"/>
-                    <circle cx="173" cy="45" r="10" fill="var(--lgb-card-fill)" stroke="var(--lgb-card-stroke)" stroke-width="1.2"/>
-                    <text x="173" y="49" text-anchor="middle" font-size="13" font-weight="800" fill="var(--lgb-subtext)">+</text>
-                    <text x="173" y="70" text-anchor="middle" font-size="8.5" font-weight="700" font-family="sans-serif" fill="var(--lgb-subtext)">KAKR Ekle</text>
+                    <line x1="128" y1="56" x2="218" y2="56" stroke="${wire23Color}" stroke-width="2" stroke-dasharray="4 3"/>
+                    <rect x="130" y="22" width="86" height="76" rx="8" fill="var(--lgb-ghost-fill)" stroke="${activeNode === 'rcd' ? 'var(--lgb-focus)' : 'var(--lgb-card-stroke)'}" stroke-width="${activeNode === 'rcd' ? '2' : '1.4'}" stroke-dasharray="4 3" opacity="0.94"/>
+                    <circle cx="173" cy="50" r="10" fill="var(--lgb-card-fill)" stroke="var(--lgb-card-stroke)" stroke-width="1.2"/>
+                    <text x="173" y="54" text-anchor="middle" font-size="13" font-weight="800" fill="var(--lgb-subtext)">+</text>
+                    <text x="173" y="76" text-anchor="middle" font-size="8.5" font-weight="700" font-family="sans-serif" fill="var(--lgb-subtext)">KAKR Ekle</text>
                     ${activeNode === 'rcd' ? focusPointer(173) : ''}
                 `}
             </g>
@@ -14426,24 +14616,24 @@ function renderLinyeLiveInteractiveSvg(st) {
             <!-- 3. BLOK: ÇIKIŞ SİGORTALARI -->
             <g class="lgb-svg-node" onclick="selectOrToggleLinyeSvgNode('exits')">
                 ${hasExits ? `
-                    ${prev.totalExits > 1 ? `<rect x="245" y="12" width="106" height="94" rx="8" fill="var(--lgb-card-fill)" stroke="var(--lgb-exit-accent)" stroke-width="1.1" opacity="0.45"/>` : ''}
-                    ${activeNode === 'exits' ? `<rect x="236" y="5" width="112" height="102" rx="10" fill="none" stroke="var(--lgb-focus)" stroke-width="2.4"/>` : ''}
-                    <rect x="239" y="8" width="106" height="96" rx="8" fill="var(--lgb-card-fill)" stroke="var(--lgb-exit-accent)" stroke-width="1.5"/>
-                    <path d="M 239 16 Q 239 8 247 8 L 337 8 Q 345 8 345 16 L 345 24 L 239 24 Z" fill="var(--lgb-exit-accent)"/>
-                    <text x="245" y="19" font-size="7.1" font-weight="800" font-family="sans-serif" fill="#ffffff" letter-spacing="0.2">ÇIKIŞLAR</text>
+                    ${prev.totalExits > 1 ? `<rect x="245" y="11" width="106" height="108" rx="8" fill="var(--lgb-card-fill)" stroke="var(--lgb-exit-accent)" stroke-width="1.1" opacity="0.45"/>` : ''}
+                    ${activeNode === 'exits' ? `<rect x="236" y="4" width="112" height="116" rx="10" fill="none" stroke="var(--lgb-focus)" stroke-width="2.4"/>` : ''}
+                    <rect x="239" y="7" width="106" height="110" rx="8" fill="var(--lgb-card-fill)" stroke="var(--lgb-exit-accent)" stroke-width="1.5"/>
+                    <path d="M 239 15 Q 239 7 247 7 L 337 7 Q 345 7 345 15 L 345 23 L 239 23 Z" fill="var(--lgb-exit-accent)"/>
+                    <text x="245" y="18" font-size="7.1" font-weight="800" font-family="sans-serif" fill="#ffffff" letter-spacing="0.2">ÇIKIŞLAR</text>
                     ${statusBadgeSvg(301, eStatus.complete)}
-                    <rect x="310" y="10.5" width="31" height="11.5" rx="4" fill="#0f172a"/>
-                    <text x="325.5" y="18.8" text-anchor="middle" font-size="8" font-weight="800" font-family="monospace" fill="#ffffff">×${prev.totalExits}</text>
+                    <rect x="310" y="9.5" width="31" height="11.5" rx="4" fill="#0f172a"/>
+                    <text x="325.5" y="17.8" text-anchor="middle" font-size="8" font-weight="800" font-family="monospace" fill="#ffffff">×${prev.totalExits}</text>
                     <!-- Gerçekçi tarak baralı 4'lü MCB sigorta bankası -->
-                    ${renderRealisticExitBankSvg(254, 32, 76, 27, 'var(--lgb-exit-accent)')}
-                    <text x="292" y="75" text-anchor="middle" font-size="9.2" font-weight="800" font-family="monospace" fill="var(--lgb-text)">${exitLine1}</text>
-                    <text x="292" y="90" text-anchor="middle" font-size="7.8" font-weight="600" font-family="sans-serif" fill="var(--lgb-subtext)">${exitLine2}</text>
+                    ${renderRealisticExitBankSvg(251, 33, 82, 38, p, true)}
+                    <text x="292" y="88" text-anchor="middle" font-size="9.2" font-weight="800" font-family="monospace" fill="var(--lgb-text)">${exitLine1}</text>
+                    <text x="292" y="103" text-anchor="middle" font-size="7.8" font-weight="600" font-family="sans-serif" fill="var(--lgb-subtext)">${exitLine2}</text>
                     ${activeNode === 'exits' ? focusPointer(292) : ''}
                 ` : `
-                    <rect x="240" y="20" width="104" height="70" rx="8" fill="var(--lgb-ghost-fill)" stroke="${activeNode === 'exits' ? 'var(--lgb-focus)' : 'var(--lgb-card-stroke)'}" stroke-width="${activeNode === 'exits' ? '2' : '1.4'}" stroke-dasharray="4 3" opacity="0.94"/>
-                    <circle cx="292" cy="45" r="10" fill="var(--lgb-card-fill)" stroke="var(--lgb-card-stroke)" stroke-width="1.2"/>
-                    <text x="292" y="49" text-anchor="middle" font-size="13" font-weight="800" fill="var(--lgb-subtext)">+</text>
-                    <text x="292" y="70" text-anchor="middle" font-size="8.5" font-weight="700" font-family="sans-serif" fill="var(--lgb-subtext)">Çıkış Ekle</text>
+                    <rect x="240" y="22" width="104" height="76" rx="8" fill="var(--lgb-ghost-fill)" stroke="${activeNode === 'exits' ? 'var(--lgb-focus)' : 'var(--lgb-card-stroke)'}" stroke-width="${activeNode === 'exits' ? '2' : '1.4'}" stroke-dasharray="4 3" opacity="0.94"/>
+                    <circle cx="292" cy="50" r="10" fill="var(--lgb-card-fill)" stroke="var(--lgb-card-stroke)" stroke-width="1.2"/>
+                    <text x="292" y="54" text-anchor="middle" font-size="13" font-weight="800" fill="var(--lgb-subtext)">+</text>
+                    <text x="292" y="76" text-anchor="middle" font-size="8.5" font-weight="700" font-family="sans-serif" fill="var(--lgb-subtext)">Çıkış Ekle</text>
                     ${activeNode === 'exits' ? focusPointer(292) : ''}
                 `}
             </g>
