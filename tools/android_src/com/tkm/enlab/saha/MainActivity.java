@@ -7,6 +7,7 @@ import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.media.MediaScannerConnection;
 import android.net.Uri;
@@ -37,6 +38,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
+import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 
@@ -49,6 +51,7 @@ public class MainActivity extends Activity {
     private static final int COLOR_DARK_BAR = Color.parseColor("#0f172a");
 
     private ValueCallback<Uri[]> filePathCallback;
+    private Uri pendingCameraUri;
     private FrameLayout rootLayout;
     private WebView webView;
     private String currentTheme = "light";
@@ -220,7 +223,44 @@ public class MainActivity extends Activity {
                 if (filePathCallback != null) {
                     filePathCallback.onReceiveValue(null);
                 }
+                cleanupPendingCameraUri();
                 filePathCallback = filePathCallbackArg;
+
+                boolean captureEnabled = fileChooserParams != null && fileChooserParams.isCaptureEnabled();
+                boolean wantsImage = false;
+                if (fileChooserParams != null && fileChooserParams.getAcceptTypes() != null) {
+                    String[] acceptTypes = fileChooserParams.getAcceptTypes();
+                    if (acceptTypes.length == 0) {
+                        wantsImage = true;
+                    } else {
+                        for (String t : acceptTypes) {
+                            if (t == null || t.trim().isEmpty() || t.toLowerCase().contains("image")) {
+                                wantsImage = true;
+                                break;
+                            }
+                        }
+                    }
+                } else {
+                    wantsImage = true;
+                }
+
+                if (captureEnabled && wantsImage) {
+                    try {
+                        Intent cameraIntent = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
+                        Uri photoUri = createCameraOutputUri();
+                        if (photoUri != null) {
+                            pendingCameraUri = photoUri;
+                            cameraIntent.putExtra(MediaStore.EXTRA_OUTPUT, photoUri);
+                            cameraIntent.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                            cameraIntent.setClipData(ClipData.newRawUri("", photoUri));
+                        }
+                        startActivityForResult(cameraIntent, FILE_CHOOSER_RESULT_CODE);
+                        return true;
+                    } catch (Exception ignored) {
+                        cleanupPendingCameraUri();
+                    }
+                }
+
                 try {
                     Intent intent = fileChooserParams.createIntent();
                     if (fileChooserParams.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE) {
@@ -237,29 +277,126 @@ public class MainActivity extends Activity {
         });
     }
 
+    private Uri createCameraOutputUri() {
+        try {
+            String fileName = "TKM_Cam_" + System.currentTimeMillis() + ".jpg";
+            ContentValues values = new ContentValues();
+            values.put(MediaStore.Images.Media.DISPLAY_NAME, fileName);
+            values.put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg");
+            if (Build.VERSION.SDK_INT >= 29) {
+                values.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/TKM_Rapor_Fotograflari");
+            }
+            return getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values);
+        } catch (Exception ignored) {
+            return null;
+        }
+    }
+
+    private void cleanupPendingCameraUri() {
+        if (pendingCameraUri != null) {
+            try {
+                getContentResolver().delete(pendingCameraUri, null, null);
+            } catch (Exception ignored) {
+            }
+            pendingCameraUri = null;
+        }
+    }
+
+    private boolean hasUriContent(Uri uri) {
+        if (uri == null) {
+            return false;
+        }
+        InputStream is = null;
+        try {
+            is = getContentResolver().openInputStream(uri);
+            return is != null && is.read() != -1;
+        } catch (Exception ignored) {
+            return false;
+        } finally {
+            if (is != null) {
+                try {
+                    is.close();
+                } catch (Exception ignored) {
+                }
+            }
+        }
+    }
+
+    private Uri saveBitmapToCacheUri(Bitmap bmp) {
+        if (bmp == null) {
+            return null;
+        }
+        FileOutputStream fos = null;
+        try {
+            File outFile = new File(getCacheDir(), "tkm_cam_" + System.currentTimeMillis() + ".jpg");
+            fos = new FileOutputStream(outFile);
+            bmp.compress(Bitmap.CompressFormat.JPEG, 92, fos);
+            fos.flush();
+            return Uri.fromFile(outFile);
+        } catch (Exception ignored) {
+            return null;
+        } finally {
+            if (fos != null) {
+                try {
+                    fos.close();
+                } catch (Exception ignored) {
+                }
+            }
+        }
+    }
+
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         if (requestCode == FILE_CHOOSER_RESULT_CODE) {
+            Uri capturedUri = pendingCameraUri;
+            pendingCameraUri = null;
             if (filePathCallback != null) {
                 Uri[] results = null;
-                if (resultCode == Activity.RESULT_OK && data != null) {
-                    ClipData clipData = data.getClipData();
-                    if (clipData != null && clipData.getItemCount() > 0) {
-                        results = new Uri[clipData.getItemCount()];
-                        for (int i = 0; i < clipData.getItemCount(); i++) {
-                            results[i] = clipData.getItemAt(i).getUri();
-                        }
+                if (resultCode == Activity.RESULT_OK) {
+                    if (capturedUri != null && hasUriContent(capturedUri)) {
+                        results = new Uri[]{capturedUri};
                     } else {
-                        String dataString = data.getDataString();
-                        if (dataString != null) {
-                            results = new Uri[]{Uri.parse(dataString)};
-                        } else if (data.getData() != null) {
-                            results = new Uri[]{data.getData()};
+                        if (capturedUri != null) {
+                            try {
+                                getContentResolver().delete(capturedUri, null, null);
+                            } catch (Exception ignored) {
+                            }
                         }
+                        if (data != null) {
+                            ClipData clipData = data.getClipData();
+                            if (clipData != null && clipData.getItemCount() > 0) {
+                                results = new Uri[clipData.getItemCount()];
+                                for (int i = 0; i < clipData.getItemCount(); i++) {
+                                    results[i] = clipData.getItemAt(i).getUri();
+                                }
+                            } else {
+                                String dataString = data.getDataString();
+                                if (dataString != null) {
+                                    results = new Uri[]{Uri.parse(dataString)};
+                                } else if (data.getData() != null) {
+                                    results = new Uri[]{data.getData()};
+                                } else if (data.getExtras() != null && data.getExtras().get("data") instanceof Bitmap) {
+                                    Uri thumbUri = saveBitmapToCacheUri((Bitmap) data.getExtras().get("data"));
+                                    if (thumbUri != null) {
+                                        results = new Uri[]{thumbUri};
+                                    }
+                                }
+                            }
+                        }
+                    }
+                } else if (capturedUri != null) {
+                    try {
+                        getContentResolver().delete(capturedUri, null, null);
+                    } catch (Exception ignored) {
                     }
                 }
                 filePathCallback.onReceiveValue(results);
                 filePathCallback = null;
+            } else if (capturedUri != null && resultCode != Activity.RESULT_OK) {
+                try {
+                    getContentResolver().delete(capturedUri, null, null);
+                } catch (Exception ignored) {
+                }
             }
             return;
         }
