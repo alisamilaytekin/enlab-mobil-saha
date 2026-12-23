@@ -1427,7 +1427,7 @@ function renderElectrical2201AreaBlock(area, secNum, opts = {}) {
 
             ${area.index === 2 ? `
 
-                <div class="px-3 py-2 bg-white border-b border-slate-200">
+                <div class="px-3 py-2.5 bg-slate-100 border-b border-slate-300">
 
                     <div class="flex items-center gap-1.5">
                         <div class="relative flex-1 min-w-[140px]">
@@ -1440,7 +1440,7 @@ function renderElectrical2201AreaBlock(area, secNum, opts = {}) {
 
                                 placeholder="Maddelerde ara..."
 
-                                class="w-full h-9 bg-slate-50 border border-slate-300 rounded-lg pl-8 pr-8 text-xs text-slate-900 focus:bg-white focus:border-slate-500 focus:outline-none">
+                                class="w-full h-9 bg-white border-[1.5px] border-slate-400/90 rounded-lg pl-8 pr-8 text-xs font-semibold text-slate-900 focus:border-slate-900 focus:outline-none">
 
                             <button type="button" id="visualCheckSearchClearBtn"
                                 onclick="AppState.visualSearchQuery=''; const inp=document.getElementById('visualCheckSearchInput'); if(inp){inp.value=''; inp.focus();} filterVisualCheckQuestionsLive('');"
@@ -1452,10 +1452,10 @@ function renderElectrical2201AreaBlock(area, secNum, opts = {}) {
                         </div>
                         <button type="button"
                             onclick="AppState.visualOnlyDefects = !AppState.visualOnlyDefects; paintInspectionEditorUI();"
-                            class="h-9 px-2.5 rounded-lg border text-[11px] font-semibold shrink-0 flex items-center gap-1 transition active:scale-95 ${
+                            class="h-9 px-2.5 rounded-lg border-[1.5px] text-[11px] font-bold shrink-0 flex items-center gap-1 transition active:scale-95 ${
                                 onlyDefects
                                     ? 'bg-rose-600 text-white border-rose-600'
-                                    : 'bg-white hover:bg-rose-50 text-slate-700 border-slate-300'
+                                    : 'bg-white hover:bg-rose-50 text-slate-800 border-slate-400/80'
                             }">
                             <i class="fa-solid fa-filter text-[10px]"></i>
                             <span>Kusurlar (${comp ? comp.visualDefects : 0})</span>
@@ -1466,7 +1466,7 @@ function renderElectrical2201AreaBlock(area, secNum, opts = {}) {
 
             ` : ''}
 
-            <div class="${(area.index === 0 || area.index === 2 || area.index === 3) ? 'bg-slate-200/70 space-y-3' : 'p-2.5 space-y-2.5'}">
+            <div class="${(area.index === 0 || area.index === 2 || area.index === 3) ? 'bg-slate-200/70 space-y-3' : 'p-2.5 bg-slate-200/70 space-y-2.5'}">
 
                 ${visibleTopics.map(topic => renderElectrical2201Topic(area, topic, secNum)).join('')}
 
@@ -1611,10 +1611,10 @@ function renderElectrical2201Topic(area, topic, secNum) {
             const customTextBtnHtml = isThermalCustomField ? `
                 <button type="button" onclick="toggleVisualCustomTextInput('${qKey}')"
                     title="Ek yazı / değer yaz" aria-label="Ek yazı yaz"
-                    class="h-9 px-2 rounded-lg border text-[11px] font-bold flex items-center gap-1 shrink-0 transition active:scale-95 ${
+                    class="h-9 px-2 rounded-lg border-[1.5px] text-[11px] font-bold flex items-center gap-1 shrink-0 transition active:scale-95 ${
                         (isCustomOpen || customText.trim())
                             ? 'bg-slate-900 text-white border-slate-900'
-                            : 'bg-white hover:bg-slate-50 text-slate-700 border-slate-300'
+                            : 'bg-white hover:bg-slate-50 text-slate-800 border-slate-400/80'
                     }">
                     <i class="fa-solid fa-pen text-[10px]"></i>
                     <span>Yazı</span>
@@ -1623,19 +1623,19 @@ function renderElectrical2201Topic(area, topic, secNum) {
 
             return `
 
-                <div data-visual-row="1" data-visual-defect="${isDefect ? '1' : '0'}" data-visual-q-title="${escapeHtml(q.question)}" data-visual-code="${escapeHtml(itemCode)}" class="border-b border-slate-200 last:border-b-0 ${isDefect ? 'bg-rose-50/45' : ''}">
+                <div data-visual-row="1" data-visual-defect="${isDefect ? '1' : '0'}" data-visual-q-title="${escapeHtml(q.question)}" data-visual-code="${escapeHtml(itemCode)}" class="rounded-xl border ${isDefect ? 'border-rose-300 bg-rose-50/60' : 'border-slate-300 bg-white'} overflow-hidden">
 
-                    <div class="px-3 py-2 flex items-center justify-between gap-2 text-xs">
+                    <div class="px-2.5 py-2 flex items-center justify-between gap-2 text-xs">
 
-                        <div class="min-w-0 flex-1 text-slate-900 leading-snug">
+                        <div class="min-w-0 flex-1 text-slate-900 font-medium leading-snug">
 
-                            <span class="font-bold text-slate-600 mr-1">${letters[qIdx] || (qIdx + 1)}.</span>${q.question}
-                            ${(!isCustomOpen && customText.trim()) ? `<div class="mt-0.5 inline-block px-1.5 py-0.5 rounded bg-slate-100 border border-slate-300 text-[10px] font-semibold text-slate-700">${escapeHtml(customText.trim())}</div>` : ''}
+                            <span class="font-bold text-slate-700 mr-1">${letters[qIdx] || (qIdx + 1)}.</span>${q.question}
+                            ${(!isCustomOpen && customText.trim()) ? `<div class="mt-1 inline-block px-1.5 py-0.5 rounded bg-slate-100 border border-slate-300 text-[10px] font-semibold text-slate-800">${escapeHtml(customText.trim())}</div>` : ''}
 
                         </div>
 
                         <div class="flex items-center gap-1.5 shrink-0">
-                            <div class="inline-flex rounded-lg border border-slate-300 overflow-hidden divide-x divide-slate-200 shrink-0 bg-white">
+                            <div class="inline-flex rounded-lg border-[1.5px] border-slate-400/80 overflow-hidden divide-x divide-slate-300 shrink-0 bg-white">
                                 ${quickBtns}
                             </div>
                             ${customTextBtnHtml}
@@ -1644,14 +1644,14 @@ function renderElectrical2201Topic(area, topic, secNum) {
                     </div>
 
                     ${isCustomOpen ? `
-                        <div class="mx-3 mb-2.5 p-2 rounded-lg bg-slate-50 border border-slate-300 flex items-center gap-1.5">
+                        <div class="mx-2.5 mb-2.5 p-2 rounded-lg bg-slate-50 border border-slate-300 flex items-center gap-1.5">
                             <input type="text" id="visualCustomText_${qKey}" value="${escapeHtml(customText)}"
                                 oninput="handleVisualCustomTextInput('${qKey}', this.value)"
                                 placeholder="${isThermalDateQ ? 'Örn: 23.12.2026 veya ek açıklama...' : 'Örn: IR_0045, F1-F3...'}"
-                                class="flex-1 min-w-0 h-8 border border-slate-400/80 bg-white rounded-md px-2.5 text-xs font-semibold text-slate-900 focus:border-slate-900 focus:outline-none">
+                                class="flex-1 min-w-0 h-9 border-[1.5px] border-slate-400/90 bg-white rounded-md px-2.5 text-xs font-semibold text-slate-900 focus:border-slate-900 focus:outline-none">
                             ${isThermalDateQ ? `
                                 <button type="button" onclick="fillVisualCustomTextToday('${qKey}')"
-                                    class="h-8 px-2 rounded-md bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-[11px] font-semibold shrink-0 transition">
+                                    class="h-9 px-2.5 rounded-md bg-white hover:bg-slate-100 text-slate-800 border border-slate-400/80 text-[11px] font-semibold shrink-0 transition">
                                     Bugün
                                 </button>
                             ` : ''}
@@ -1660,7 +1660,7 @@ function renderElectrical2201Topic(area, topic, secNum) {
 
                     ${isDefect ? `
 
-                        <div class="mx-3 mb-2.5 p-2 rounded-lg bg-rose-50/90 border border-rose-200 text-rose-900 text-xs space-y-1.5">
+                        <div class="mx-2.5 mb-2.5 p-2 rounded-lg bg-white border border-rose-300 text-rose-900 text-xs space-y-1.5">
 
                             <div class="font-medium text-rose-900 text-[11px] leading-snug">${selectedDefect || 'Uygunsuzluk cümlesi seçilmedi'}</div>
 
@@ -1692,11 +1692,11 @@ function renderElectrical2201Topic(area, topic, secNum) {
 
         return `
 
-            <div data-visual-topic="1" class="bg-white border-y border-slate-300/90 first:border-t-0 last:border-b-0">
+            <div data-visual-topic="1" class="bg-white border-y border-slate-300 first:border-t-0 last:border-b-0">
 
-                <div class="px-3 py-2 bg-slate-100 border-b border-slate-300/80 flex items-start gap-2">
+                <div class="px-3 py-2.5 bg-slate-200/80 border-b border-slate-300 flex items-start gap-2">
 
-                    <span class="px-1.5 py-0.5 mt-0.5 rounded bg-white border border-slate-300 text-slate-800 font-mono text-[10px] font-bold leading-none shrink-0">${subNum}</span>
+                    <span class="px-1.5 py-0.5 mt-0.5 rounded bg-white border border-slate-300 text-slate-900 font-mono text-[10px] font-bold leading-none shrink-0">${subNum}</span>
                     <div class="min-w-0 flex-1">
                         <div class="font-bold text-xs text-slate-900 uppercase tracking-wide leading-snug">${escapeHtml(topicHead.title)}</div>
                         ${topicHead.subtitle ? `<div class="text-[10px] text-slate-600 leading-snug mt-0.5">${escapeHtml(topicHead.subtitle)}</div>` : ''}
@@ -1704,7 +1704,7 @@ function renderElectrical2201Topic(area, topic, secNum) {
 
                 </div>
 
-                <div>${rowsHtml}</div>
+                <div class="p-2 bg-slate-200/70 space-y-2">${rowsHtml}</div>
 
             </div>
 
@@ -1734,14 +1734,14 @@ function renderElectrical2201Topic(area, topic, secNum) {
             const nextQ = topic.questions[i + 1];
             if (isShortNumericQ(curQ) && isShortNumericQ(nextQ)) {
                 rendered.push(`
-                    <div class="grid grid-cols-2 divide-x divide-slate-200">
-                        ${renderElectrical2201QuestionInput(curQ, area.index, topic.index, true)}
-                        ${renderElectrical2201QuestionInput(nextQ, area.index, topic.index, true)}
+                    <div class="grid grid-cols-2 gap-2">
+                        ${renderElectrical2201QuestionInput(curQ, area.index, topic.index, false)}
+                        ${renderElectrical2201QuestionInput(nextQ, area.index, topic.index, false)}
                     </div>
                 `);
                 i++;
             } else {
-                rendered.push(renderElectrical2201QuestionInput(curQ, area.index, topic.index, true));
+                rendered.push(renderElectrical2201QuestionInput(curQ, area.index, topic.index, false));
             }
         }
         questionsHtml = rendered.join('');
@@ -1756,15 +1756,15 @@ function renderElectrical2201Topic(area, topic, secNum) {
     if (isFlatListTopic) {
         const flatHead = getConciseTopicHeading(subNum, topicHeaderTitle);
         return `
-            <div class="bg-white border-y border-slate-300/90 first:border-t-0 last:border-b-0">
-                <div class="px-3 py-2 bg-slate-100 border-b border-slate-300/80 flex items-start gap-2">
-                    <span class="px-1.5 py-0.5 mt-0.5 rounded bg-white border border-slate-300 text-slate-800 font-mono text-[10px] font-bold leading-none shrink-0">${subNum}</span>
+            <div class="bg-white border-y border-slate-300 first:border-t-0 last:border-b-0">
+                <div class="px-3 py-2.5 bg-slate-200/80 border-b border-slate-300 flex items-start gap-2">
+                    <span class="px-1.5 py-0.5 mt-0.5 rounded bg-white border border-slate-300 text-slate-900 font-mono text-[10px] font-bold leading-none shrink-0">${subNum}</span>
                     <div class="min-w-0 flex-1">
                         <div class="font-bold text-xs text-slate-900 uppercase tracking-wide leading-snug">${escapeHtml(flatHead.title)}</div>
                         ${flatHead.subtitle ? `<div class="text-[10px] text-slate-600 leading-snug mt-0.5">${escapeHtml(flatHead.subtitle)}</div>` : ''}
                     </div>
                 </div>
-                <div class="divide-y divide-slate-200">
+                <div class="p-2.5 bg-slate-200/70 space-y-2">
                     ${questionsHtml}
                 </div>
             </div>
@@ -1776,15 +1776,15 @@ function renderElectrical2201Topic(area, topic, secNum) {
 
     return `
 
-        <div class="border border-slate-300/90 rounded-xl overflow-hidden bg-white">
+        <div class="border border-slate-300 rounded-xl overflow-hidden bg-white">
 
-            <div class="px-3 py-1.5 bg-slate-100 border-b border-slate-300/80 font-bold text-[11px] text-slate-800">
+            <div class="px-3 py-2 bg-slate-200/80 border-b border-slate-300 font-bold text-xs text-slate-900">
 
                 ${topicHeaderTitle}
 
             </div>
 
-            <div class="p-2.5 grid ${gridCls} gap-2">
+            <div class="p-2.5 bg-slate-200/70 grid ${gridCls} gap-2">
 
                 ${questionsHtml}
 
@@ -1843,13 +1843,13 @@ function renderElectrical2201QuestionInput(q, areaIdx, topicIdx, isFlatRow = fal
 
         return `
 
-            <div class="${isFlatRow ? 'px-3 py-2' : 'p-2.5 rounded-lg border border-slate-200 bg-white'} ${isDefect ? 'bg-rose-50/45' : ''} space-y-1.5">
+            <div class="${isFlatRow ? 'px-3 py-2' : 'p-2.5 rounded-xl border border-slate-300 bg-white'} ${isDefect ? 'border-rose-300 bg-rose-50/60' : ''} space-y-1.5">
 
                 <div class="flex items-center justify-between gap-2">
 
-                    <label class="text-xs font-semibold text-slate-800 leading-snug">${cleanTitle}</label>
+                    <label class="text-xs font-semibold text-slate-900 leading-snug">${cleanTitle}</label>
 
-                    <div class="inline-flex rounded-lg border border-slate-300 overflow-hidden divide-x divide-slate-200 shrink-0 bg-white">${quickBtns}</div>
+                    <div class="inline-flex rounded-lg border-[1.5px] border-slate-400/80 overflow-hidden divide-x divide-slate-300 shrink-0 bg-white">${quickBtns}</div>
 
                 </div>
 
@@ -1895,21 +1895,21 @@ function renderElectrical2201QuestionInput(q, areaIdx, topicIdx, isFlatRow = fal
         const isDangerSelected = Boolean(polarity && polarity.bad.includes(valLower));
         const wrapCls = isFlatRow
             ? `px-3 py-2.5 ${isDangerSelected ? 'bg-rose-50/45' : ''}`
-            : `p-2.5 rounded-lg border ${isDangerSelected ? 'border-rose-300 bg-rose-50/45' : 'border-slate-200 bg-white'}`;
+            : `p-2.5 rounded-xl border ${isDangerSelected ? 'border-rose-300 bg-rose-50/60' : 'border-slate-300 bg-white'}`;
 
         // 2.1 Şebeke Tipi -> Tek satır 6'lı kompakt şerit
         if (q.guid === ELEC_21_GUIDS.NETWORK_TYPE) {
             const opts = ['TT', 'TN-S', 'TN', 'TN-CS', 'TN-C', 'IT'];
             return `
                 <div class="${wrapCls} space-y-1.5">
-                    <label class="block text-[11px] font-semibold text-slate-800 leading-snug">${cleanTitle}</label>
+                    <label class="block text-[11px] font-bold text-slate-800 leading-snug">${cleanTitle}</label>
                     <div class="grid grid-cols-6 gap-1">
                         ${opts.map(opt => {
                             const isSel = String(val || '').toLowerCase() === opt.toLowerCase();
                             return `
                                 <button type="button" onclick="handleAnswerChange('${qKey}', '${escapeForJs(opt)}', '${safeQTitle}')"
                                     class="h-8 rounded-md border text-[11px] font-semibold text-center whitespace-nowrap transition active:scale-95 ${
-                                        isSel ? 'bg-slate-900 text-white border-slate-900' : 'bg-white hover:bg-slate-50 text-slate-700 border-slate-300'
+                                        isSel ? 'bg-slate-900 text-white border-slate-900' : 'bg-white hover:bg-slate-50 text-slate-800 border-slate-400/80'
                                     }">${escapeHtml(opt)}</button>
                             `;
                         }).join('')}
@@ -1923,14 +1923,14 @@ function renderElectrical2201QuestionInput(q, areaIdx, topicIdx, isFlatRow = fal
             const opts = ['Temel', 'Yüzeysel', 'Ring', 'Derin', 'Belirlenemedi'];
             return `
                 <div class="${wrapCls} space-y-1.5">
-                    <label class="block text-[11px] font-semibold text-slate-800 leading-snug">${cleanTitle}</label>
-                    <div class="flex flex-wrap gap-1">
+                    <label class="block text-[11px] font-bold text-slate-800 leading-snug">${cleanTitle}</label>
+                    <div class="flex flex-wrap gap-1.5">
                         ${opts.map(opt => {
                             const isSel = String(val || '').toLowerCase() === opt.toLowerCase();
                             return `
                                 <button type="button" onclick="handleAnswerChange('${qKey}', '${escapeForJs(opt)}', '${safeQTitle}')"
                                     class="h-8 px-2.5 rounded-md border text-[11px] font-semibold whitespace-nowrap transition active:scale-95 ${
-                                        isSel ? 'bg-slate-900 text-white border-slate-900' : 'bg-white hover:bg-slate-50 text-slate-700 border-slate-300'
+                                        isSel ? 'bg-slate-900 text-white border-slate-900' : 'bg-white hover:bg-slate-50 text-slate-800 border-slate-400/80'
                                     }">${escapeHtml(opt)}</button>
                             `;
                         }).join('')}
@@ -1955,7 +1955,7 @@ function renderElectrical2201QuestionInput(q, areaIdx, topicIdx, isFlatRow = fal
                 const shortOpt = opt === 'Periyodik Kontrol' ? 'Periyodik' : (opt === 'İlk Kontrol' ? 'İlk' : opt);
                 return `
                     <button type="button" onclick="handleAnswerChange('${qKey}', '${escapeForJs(opt)}', '${safeQTitle}')"
-                        class="h-8 px-2.5 text-[11px] font-semibold whitespace-nowrap transition ${
+                        class="h-8 px-2.5 text-[11px] font-bold whitespace-nowrap transition ${
                             isSel ? activeCls : 'bg-white hover:bg-slate-50 text-slate-700'
                         }">
                         ${escapeHtml(shortOpt)}
@@ -1965,8 +1965,8 @@ function renderElectrical2201QuestionInput(q, areaIdx, topicIdx, isFlatRow = fal
 
             return `
                 <div class="${wrapCls} flex items-center justify-between gap-2">
-                    <label class="text-xs font-semibold text-slate-800 leading-snug min-w-0 flex-1">${cleanTitle}</label>
-                    <div class="inline-flex rounded-lg border border-slate-300 overflow-hidden divide-x divide-slate-200 shrink-0 bg-white">
+                    <label class="text-xs font-semibold text-slate-900 leading-snug min-w-0 flex-1">${cleanTitle}</label>
+                    <div class="inline-flex rounded-lg border-[1.5px] border-slate-400/80 overflow-hidden divide-x divide-slate-300 shrink-0 bg-white">
                         ${pillsHtml}
                     </div>
                 </div>
@@ -1979,7 +1979,7 @@ function renderElectrical2201QuestionInput(q, areaIdx, topicIdx, isFlatRow = fal
                 return `
                     <button type="button" onclick="handleAnswerChange('${qKey}', '${escapeForJs(opt)}', '${safeQTitle}')"
                         class="h-8 px-2.5 rounded-md border text-[11px] font-semibold text-center whitespace-nowrap transition active:scale-95 ${
-                            isSel ? 'bg-slate-900 text-white border-slate-900' : 'bg-white hover:bg-slate-50 text-slate-700 border-slate-300'
+                            isSel ? 'bg-slate-900 text-white border-slate-900' : 'bg-white hover:bg-slate-50 text-slate-800 border-slate-400/80'
                         }">
                         ${escapeHtml(opt)}
                     </button>
@@ -1988,8 +1988,8 @@ function renderElectrical2201QuestionInput(q, areaIdx, topicIdx, isFlatRow = fal
 
             return `
                 <div class="${wrapCls} space-y-1.5">
-                    <label class="block text-[11px] font-semibold text-slate-800 leading-snug">${cleanTitle}</label>
-                    <div class="flex flex-wrap gap-1">
+                    <label class="block text-[11px] font-bold text-slate-800 leading-snug">${cleanTitle}</label>
+                    <div class="flex flex-wrap gap-1.5">
                         ${pillsHtml}
                     </div>
                 </div>
@@ -2004,11 +2004,11 @@ function renderElectrical2201QuestionInput(q, areaIdx, topicIdx, isFlatRow = fal
 
             <div class="${wrapCls} space-y-1">
 
-                <label class="block text-[11px] font-semibold text-slate-800 leading-snug">${cleanTitle}</label>
+                <label class="block text-[11px] font-bold text-slate-800 leading-snug">${cleanTitle}</label>
 
                 <select onchange="handleAnswerChange('${qKey}', this.value, '${safeQTitle}')"
 
-                    class="w-full h-8 border border-slate-300 rounded-lg px-2.5 text-xs bg-white text-slate-900 font-medium focus:border-slate-500 focus:outline-none">
+                    class="w-full h-9 border-[1.5px] border-slate-400/90 rounded-md px-2.5 text-xs bg-white text-slate-900 font-semibold focus:border-slate-900 focus:outline-none">
 
                     <option value="">Seçiniz...</option>
 
@@ -2037,7 +2037,7 @@ function renderElectrical2201QuestionInput(q, areaIdx, topicIdx, isFlatRow = fal
         const showUnit = Boolean(opts.unit) && isNumericDisplay && !isDisabled;
 
         const chipsBlockHtml = chipsList.length > 0 && !isDisabled ? `
-            <div class="flex flex-wrap items-center gap-1">
+            <div class="flex flex-wrap items-center gap-1.5">
                 ${chipsList.map(opt => {
                     const isSel = !isCustomOpen && valTrim.toLowerCase() === String(opt).trim().toLowerCase();
                     return `
@@ -2045,7 +2045,7 @@ function renderElectrical2201QuestionInput(q, areaIdx, topicIdx, isFlatRow = fal
                             class="h-8 px-2.5 rounded-md border text-[11px] font-semibold whitespace-nowrap transition active:scale-95 ${
                                 isSel
                                     ? 'bg-slate-900 text-white border-slate-900'
-                                    : 'bg-slate-100/80 hover:bg-slate-200/70 text-slate-700 border-slate-300/80'
+                                    : 'bg-slate-50 hover:bg-slate-100 text-slate-800 border-slate-400/80'
                             }">
                             ${escapeHtml(opt)}
                         </button>
@@ -2064,13 +2064,13 @@ function renderElectrical2201QuestionInput(q, areaIdx, topicIdx, isFlatRow = fal
         ` : '';
 
         const unitTagHtml = showUnit
-            ? `<span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] font-semibold text-slate-600 pointer-events-none select-none">${escapeHtml(opts.unit)}</span>`
+            ? `<span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] font-bold text-slate-600 pointer-events-none select-none">${escapeHtml(opts.unit)}</span>`
             : '';
 
         return `
-            <div class="${isFlatRow ? 'px-3 py-2.5' : 'p-2.5 rounded-lg border border-slate-200 bg-white'} ${isDisabled ? 'bg-slate-50/80' : ''} space-y-1.5">
+            <div class="${isFlatRow ? 'px-3 py-2.5' : 'p-2.5 rounded-xl border border-slate-300 bg-white'} ${isDisabled ? 'bg-slate-50/80' : ''} space-y-1.5">
                 <div class="flex items-center justify-between gap-2">
-                    <label class="block text-[11px] font-semibold ${isDisabled ? 'text-slate-600' : 'text-slate-800'} leading-snug">${cleanTitle}</label>
+                    <label class="block text-[11px] font-bold ${isDisabled ? 'text-slate-600' : 'text-slate-800'} leading-snug">${cleanTitle}</label>
                     ${opts.disabledHint ? `<span class="text-[10px] font-semibold text-slate-600 shrink-0">${escapeHtml(opts.disabledHint)}</span>` : ''}
                 </div>
                 ${chipsBlockHtml}
@@ -2080,10 +2080,10 @@ function renderElectrical2201QuestionInput(q, areaIdx, topicIdx, isFlatRow = fal
                             ${isDisabled ? 'disabled' : ''}
                             oninput="handleAnswerInput('${qKey}', this.value)"
                             placeholder="${escapeHtml(opts.placeholder || 'Değer yazın...')}"
-                            class="w-full h-8 border rounded-lg px-2.5 ${showUnit ? 'pr-12' : ''} text-xs font-semibold focus:outline-none ${
+                            class="w-full h-9 border-[1.5px] rounded-md px-2.5 ${showUnit ? 'pr-12' : ''} text-xs font-semibold focus:outline-none ${
                                 isDisabled
-                                    ? 'border-slate-200 bg-slate-100 text-slate-600 cursor-not-allowed'
-                                    : 'border-slate-300 bg-slate-50/70 focus:bg-white text-slate-900 focus:border-slate-500'
+                                    ? 'border-slate-300 bg-slate-100 text-slate-600 cursor-not-allowed'
+                                    : 'border-slate-400/90 bg-white text-slate-900 focus:border-slate-900'
                             }">
                         ${unitTagHtml}
                     </div>
@@ -2108,15 +2108,15 @@ function renderElectrical2201QuestionInput(q, areaIdx, topicIdx, isFlatRow = fal
             isoVal = `${parts[2]}-${parts[1]}-${parts[0]}`;
         }
         return `
-            <div class="${isFlatRow ? 'px-3 py-2.5' : 'p-2.5 rounded-lg border border-slate-200 bg-white'} space-y-1.5">
+            <div class="${isFlatRow ? 'px-3 py-2.5' : 'p-2.5 rounded-xl border border-slate-300 bg-white'} space-y-1.5">
                 <div class="flex items-center justify-between gap-2">
-                    <label class="block text-[11px] font-semibold text-slate-800 leading-snug">${cleanTitle}</label>
+                    <label class="block text-[11px] font-bold text-slate-800 leading-snug">${cleanTitle}</label>
                     <button type="button"
                         onclick="if(!AppState.lastControlDateMode) AppState.lastControlDateMode={}; AppState.lastControlDateMode['${qKey}']='${mode === 'year' ? 'date' : 'year'}'; paintInspectionEditorUI();"
                         class="h-6 px-2 rounded-md border text-[10px] font-semibold transition ${
                             mode === 'year'
                                 ? 'bg-slate-900 text-white border-slate-900'
-                                : 'bg-white hover:bg-slate-100 text-slate-700 border-slate-300'
+                                : 'bg-white hover:bg-slate-100 text-slate-700 border-slate-400/80'
                         }">
                         ${mode === 'year' ? 'Tam tarih seç' : 'Sadece yıl'}
                     </button>
@@ -2126,12 +2126,12 @@ function renderElectrical2201QuestionInput(q, areaIdx, topicIdx, isFlatRow = fal
                         value="${escapeHtml(rawDate)}"
                         oninput="handleAnswerInput('${qKey}', this.value)"
                         placeholder="Örn: 2025"
-                        class="w-full h-8 border border-slate-300 bg-slate-50/70 focus:bg-white rounded-lg px-2.5 text-xs font-semibold text-slate-900 focus:border-slate-500 focus:outline-none">
+                        class="w-full h-9 border-[1.5px] border-slate-400/90 bg-white rounded-md px-2.5 text-xs font-semibold text-slate-900 focus:border-slate-900 focus:outline-none">
                 ` : `
                     <input type="date" data-qkey="${qKey}"
                         value="${escapeHtml(isoVal)}"
                         onchange="const v=this.value; const fmt=v && /^\\d{4}-\\d{2}-\\d{2}$/.test(v) ? v.split('-').reverse().join('.') : v; handleAnswerChange('${qKey}', fmt, '${safeQTitle}', true);"
-                        class="w-full h-8 border border-slate-300 bg-slate-50/70 focus:bg-white rounded-lg px-2.5 text-xs font-semibold text-slate-900 focus:border-slate-500 focus:outline-none">
+                        class="w-full h-9 border-[1.5px] border-slate-400/90 bg-white rounded-md px-2.5 text-xs font-semibold text-slate-900 focus:border-slate-900 focus:outline-none">
                 `}
             </div>
         `;
@@ -2267,7 +2267,7 @@ function renderElectrical2201QuestionInput(q, areaIdx, topicIdx, isFlatRow = fal
 
     return `
 
-        <div class="${isFlatRow ? 'px-3 py-2.5' : 'p-2.5 rounded-lg border border-slate-200 bg-white'} ${(isMarkedX || rangeSeverity === 'error') ? 'bg-rose-50/45' : ''} ${isDkdDisabled ? 'bg-slate-50/80' : ''} flex flex-col justify-between">
+        <div class="${isFlatRow ? 'px-3 py-2.5' : 'p-2.5 rounded-xl border border-slate-300 bg-white'} ${(isMarkedX || rangeSeverity === 'error') ? 'border-rose-300 bg-rose-50/60' : ''} ${isDkdDisabled ? 'bg-slate-50/80' : ''} flex flex-col justify-between">
 
             <div class="flex items-center justify-between gap-1.5 mb-1">
                 <label class="block text-[11px] font-bold ${isDkdDisabled ? 'text-slate-600' : 'text-slate-800'} leading-snug">${cleanTitle}</label>
@@ -2284,7 +2284,7 @@ function renderElectrical2201QuestionInput(q, areaIdx, topicIdx, isFlatRow = fal
 
                 placeholder=""
 
-                class="w-full h-9 border-[1.5px] ${xInputCls} rounded-lg px-2.5 text-xs focus:outline-none">
+                class="w-full h-9 border-[1.5px] ${xInputCls} rounded-md px-2.5 text-xs focus:outline-none">
 
             ${rangeWarning ? `
                 <div class="mt-1 text-[10px] font-semibold flex items-center gap-1 ${rangeSeverity === 'error' ? 'text-rose-700' : 'text-amber-700'}">

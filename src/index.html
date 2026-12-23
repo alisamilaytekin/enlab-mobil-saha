@@ -2516,11 +2516,18 @@
         }
         html[data-theme="dark"] .border-slate-100,
         html[data-theme="dark"] .border-slate-200,
+        html[data-theme="dark"] .border-slate-200\/90,
         html[data-theme="dark"] .border-slate-300,
         html[data-theme="dark"] .border-slate-300\/80,
         html[data-theme="dark"] .border-slate-300\/90,
-        html[data-theme="dark"] .divide-slate-200 > :not([hidden]) ~ :not([hidden]) {
+        html[data-theme="dark"] .divide-slate-200 > :not([hidden]) ~ :not([hidden]),
+        html[data-theme="dark"] .divide-slate-300 > :not([hidden]) ~ :not([hidden]) {
             border-color: #334155 !important;
+        }
+        html[data-theme="dark"] .border-slate-400,
+        html[data-theme="dark"] .border-slate-400\/80,
+        html[data-theme="dark"] .border-slate-400\/90 {
+            border-color: #475569 !important;
         }
         html[data-theme="dark"] .text-slate-900,
         html[data-theme="dark"] .text-slate-800 {
