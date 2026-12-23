@@ -30949,11 +30949,12 @@ function buildPdfPages2201IbmCarbon(insp, fd, ci, reportNo, formCode, area0, are
         const lowTitle = qTitle.toLocaleLowerCase('tr-TR');
         const customTxt = String((fd.visualCustomText && fd.visualCustomText[`q_${qItem.guid}`]) || '').trim();
         if (customTxt && sym !== 'N' && sym !== 'G') {
+            const wrapStyle = customTxt.length > 15 ? ' style="white-space:normal;word-break:break-word;line-height:1.18;"' : '';
             if (sym === 'X' || sym === '✕') {
                 const defRef = findDefectRefForQuestion(qTitle);
-                return `${renderEvalText(rawVal, defRef)} <span class="ibm-eval-data">${escapeHtml(customTxt)}</span>`;
+                return `${renderEvalText(rawVal, defRef)} <span class="ibm-eval-data"${wrapStyle}>${escapeHtml(customTxt)}</span>`;
             }
-            return `<span class="ibm-eval-data">${escapeHtml(customTxt)}</span>`;
+            return `<span class="ibm-eval-data"${wrapStyle}>${escapeHtml(customTxt)}</span>`;
         }
         // "Fotoğraf tarihi" ve "Fotoğraf no." değerlendirme değil veri alanıdır: Uygun seçiliyse gerçek tarih/foto ref göster
         if (lowTitle === 'fotoğraf tarihi' && sym === '✓') {
@@ -31676,15 +31677,45 @@ function buildPdfPages2201(insp, fd, ci, reportNo, formCode, activePdfTheme) {
             const getVisualCellOut = (qObj, symVal, useBadge) => {
                 const customTxt = String((fd.visualCustomText && qObj && fd.visualCustomText[`q_${qObj.guid}`]) || '').trim();
                 if (customTxt && symVal !== 'N' && symVal !== 'G') {
-                    const txtHtml = `<span style="font-size:6.2pt;font-weight:700;color:#0f172a;line-height:1.15;word-break:break-word;">${escapeHtml(customTxt)}</span>`;
+                    const wrapRule = customTxt.length <= 28
+                        ? 'white-space:nowrap;'
+                        : 'white-space:normal;word-break:break-word;';
+                    const txtHtml = `<span style="display:inline-block;font-size:6.5pt;font-weight:700;color:#0f172a;line-height:1.18;${wrapRule}">${escapeHtml(customTxt)}</span>`;
                     if (symVal === 'X') return `${useBadge ? formatSymbolBadge(symVal) : symVal} ${txtHtml}`;
                     return txtHtml;
                 }
                 return useBadge ? formatSymbolBadge(symVal) : symVal;
             };
+            const getMaxCustomTextLen = (qList) => (qList || []).reduce((mx, qObj) => {
+                if (!qObj) return mx;
+                const symVal = formatSymbolForPrint(fd.answers[`q_${qObj.guid}`] || '');
+                if (symVal === 'N' || symVal === 'G') return mx;
+                const customTxt = String((fd.visualCustomText && fd.visualCustomText[`q_${qObj.guid}`]) || '').trim();
+                if (!customTxt) return mx;
+                const extra = (symVal === 'X') ? 4 : 0;
+                return Math.max(mx, customTxt.length + extra);
+            }, 0);
+
             if (isRamsTheme(currentTheme)) {
                 // Dual column (2-sütun) layout matching Ministry format!
                 const mid = Math.ceil(questions.length / 2);
+                const leftQs = questions.slice(0, mid);
+                const rightQs = questions.slice(mid);
+                const maxLeftLen = getMaxCustomTextLen(leftQs);
+                const maxRightLen = getMaxCustomTextLen(rightQs);
+
+                // A4 içerik genişliği 189mm (~714px): sol ve sağ yarım her zaman tam %50 + %50 kalır
+                const letterPct = 3.4;
+                const calcEvalPct = (maxLen) => {
+                    if (!maxLen) return 4.8;
+                    const px = Math.min(200, Math.max(76, Math.ceil(maxLen * 5.8 + 20)));
+                    return Number(((px / 714) * 100).toFixed(2));
+                };
+                const leftEvalPct = calcEvalPct(maxLeftLen);
+                const rightEvalPct = calcEvalPct(maxRightLen);
+                const leftTextPct = Number((50 - letterPct - leftEvalPct).toFixed(2));
+                const rightTextPct = Number((50 - letterPct - rightEvalPct).toFixed(2));
+
                 let rowsHtml = '';
                 for (let i = 0; i < mid; i++) {
                     const qL = questions[i];
@@ -31702,13 +31733,13 @@ function buildPdfPages2201(insp, fd, ci, reportNo, formCode, activePdfTheme) {
 
                     rowsHtml += `
                         <tr>
-                            <td${badClsL} style="text-align:center;vertical-align:middle;font-weight:700;width:24px;">${letterL}</td>
+                            <td${badClsL} style="text-align:center;vertical-align:middle;font-weight:700;">${letterL}</td>
                             <td${badClsL} style="text-align:left;vertical-align:middle;padding-left:4px;font-size:6.9pt;">${qL.question}</td>
-                            <td${badClsL} style="text-align:center;vertical-align:middle;width:34px;border-right:1.5px solid #333333 !important;">${badgeL}</td>
+                            <td${badClsL} style="text-align:center;vertical-align:middle;border-right:1.5px solid #333333 !important;">${badgeL}</td>
                             ${qR ? `
-                                <td${badClsR} style="text-align:center;vertical-align:middle;font-weight:700;width:24px;border-left:1.5px solid #333333 !important;">${letterR}</td>
+                                <td${badClsR} style="text-align:center;vertical-align:middle;font-weight:700;border-left:1.5px solid #333333 !important;">${letterR}</td>
                                 <td${badClsR} style="text-align:left;vertical-align:middle;padding-left:4px;font-size:6.9pt;">${qR.question}</td>
-                                <td${badClsR} style="text-align:center;vertical-align:middle;width:34px;">${badgeR}</td>
+                                <td${badClsR} style="text-align:center;vertical-align:middle;">${badgeR}</td>
                             ` : `
                                 <td style="vertical-align:middle;border-left:1.5px solid #333333 !important;"></td>
                                 <td style="vertical-align:middle;"></td>
@@ -31739,12 +31770,12 @@ function buildPdfPages2201(insp, fd, ci, reportNo, formCode, activePdfTheme) {
                     <div class="tkm-sub-bar">${subNumberTitle}</div>
                     <table class="tkm-table tkm-table-twocol">
                         <colgroup>
-                            <col style="width:24px;">
-                            <col style="width:42%;">
-                            <col style="width:34px;">
-                            <col style="width:24px;">
-                            <col style="width:42%;">
-                            <col style="width:34px;">
+                            <col style="width:${letterPct}%;">
+                            <col style="width:${leftTextPct}%;">
+                            <col style="width:${leftEvalPct}%;">
+                            <col style="width:${letterPct}%;">
+                            <col style="width:${rightTextPct}%;">
+                            <col style="width:${rightEvalPct}%;">
                         </colgroup>
                         ${theadHtml}
                         <tbody>${rowsHtml}</tbody>
@@ -31754,6 +31785,8 @@ function buildPdfPages2201(insp, fd, ci, reportNo, formCode, activePdfTheme) {
             }
 
             // CLASSIC THEME
+            const maxClassicLen = getMaxCustomTextLen(questions);
+            const classicEvalW = maxClassicLen ? Math.min(220, Math.max(82, Math.ceil(maxClassicLen * 6.0 + 22))) : 42;
             const rowsHtml = questions.map((q, idx) => {
                 const letter = letters[idx] || (idx + 1);
                 const sym = formatSymbolForPrint(fd.answers[`q_${q.guid}`] || '');
@@ -31773,7 +31806,7 @@ function buildPdfPages2201(insp, fd, ci, reportNo, formCode, activePdfTheme) {
                     <colgroup>
                         <col style="width:28px;">
                         <col>
-                        <col style="width:42px;">
+                        <col style="width:${classicEvalW}px;">
                     </colgroup>
                     <thead>
                         <tr>
