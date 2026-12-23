@@ -2900,7 +2900,7 @@ function renderDynamicTableTopic(area, topic, subNum, tKey) {
 
     const summaries = rows.map((rowObj, rIdx) => getRowSummaryParts(rowObj, rIdx));
 
-    // Aynı özellikteki ardışık 3+ satırı grupla (çoklu seçim kapalıyken)
+    // Aynı özellikteki ardışık 3+ satırı grupla (çoklu seçim kapalıyken; farklı pano grupları karışmaz)
     const groupMap = {};
     const expandedGroupStart = {};
     const expandedGroupEnd = {};
@@ -2910,12 +2910,14 @@ function renderDynamicTableTopic(area, topic, subNum, tKey) {
         let i = 0;
         while (i < rows.length) {
             const s = summaries[i];
+            const gid = String(rows[i]?._linyeGroupId || '');
             if (s.title) {
-                const sig = `${s.title}|||${s.meta}|||${s.status}`;
+                const sig = `${gid}|||${s.title}|||${s.meta}|||${s.status}`;
                 let j = i + 1;
                 while (j < rows.length) {
                     const sj = summaries[j];
-                    if (`${sj.title}|||${sj.meta}|||${sj.status}` === sig) j++;
+                    const gj = String(rows[j]?._linyeGroupId || '');
+                    if (`${gj}|||${sj.title}|||${sj.meta}|||${sj.status}` === sig) j++;
                     else break;
                 }
                 const runLen = j - i;
@@ -2939,7 +2941,9 @@ function renderDynamicTableTopic(area, topic, subNum, tKey) {
         }
     }
 
-    const cardsHtml = rows.map((rowObj, rIdx) => {
+    const escJsArg = (v) => String(v || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '&quot;');
+
+    const rowHtmlArr = rows.map((rowObj, rIdx) => {
 
         if (skipIndices.has(rIdx)) return '';
 
@@ -2953,9 +2957,10 @@ function renderDynamicTableTopic(area, topic, subNum, tKey) {
                 : gOk
                     ? `<span class="w-5 h-5 rounded-md bg-emerald-100 text-emerald-700 font-bold text-[10px] inline-flex items-center justify-center shrink-0">✓</span>`
                     : `<span class="w-5 h-5 rounded-md bg-slate-100 text-slate-500 font-bold text-[10px] inline-flex items-center justify-center shrink-0">-</span>`;
+            const safeGrpTitle = escJsArg(s.title);
             return `
                 <div onclick="toggleLinyeGroupExpand('${grp.gKey}', '${tKey}', ${grp.start}, ${grp.end})"
-                    class="px-3 py-2.5 flex items-center gap-2 cursor-pointer hover:bg-slate-100/80 active:bg-slate-100 transition ${gBad ? 'bg-rose-50/40' : 'bg-slate-50/60'}">
+                    class="px-3 py-2.5 flex items-center gap-2 cursor-pointer hover:bg-slate-100/80 active:bg-slate-100 transition ${gBad ? 'bg-rose-50/40' : 'bg-slate-50/80'}">
                     <span class="font-mono text-[11px] font-bold text-slate-700 shrink-0 tabular-nums">#${grp.start + 1}–#${grp.end + 1}</span>
                     <div class="min-w-0 flex-1">
                         <div class="flex items-baseline gap-1.5 min-w-0">
@@ -2965,6 +2970,11 @@ function renderDynamicTableTopic(area, topic, subNum, tKey) {
                         </div>
                     </div>
                     ${gBadge}
+                    <button type="button" onclick="event.stopPropagation(); removeLinyeRowRange('${tKey}', ${grp.start}, ${grp.end}, '${safeGrpTitle}')"
+                        class="h-6 px-1.5 rounded-md bg-white hover:bg-rose-50 active:scale-95 text-rose-600 border border-rose-200 text-[10px] font-bold inline-flex items-center justify-center shrink-0 transition"
+                        title="${grp.count} satırlık grubu toplu sil">
+                        <i class="fa-regular fa-trash-can text-[10px]"></i>
+                    </button>
                     <i class="fa-solid fa-angles-down text-[10px] text-slate-500 shrink-0 ml-0.5" title="Grubu aç"></i>
                 </div>
             `;
@@ -2976,12 +2986,18 @@ function renderDynamicTableTopic(area, topic, subNum, tKey) {
 
         const expGroupHeaderHtml = expGrpStart ? `
             <div onclick="toggleLinyeGroupExpand('${expGrpStart.gKey}', '${tKey}', ${expGrpStart.start}, ${expGrpStart.end})"
-                class="px-3 py-2 flex items-center gap-2 cursor-pointer bg-slate-100/80 hover:bg-slate-200/70 active:bg-slate-200/80 border-l-2 border-slate-900 transition">
+                class="px-3 py-2 flex items-center gap-2 cursor-pointer bg-slate-100/80 hover:bg-slate-200/70 active:bg-slate-200/80 transition">
                 <span class="font-mono text-[11px] font-bold text-slate-800 shrink-0 tabular-nums">#${expGrpStart.start + 1}–#${expGrpStart.end + 1}</span>
                 <div class="min-w-0 flex-1 flex items-baseline gap-1.5">
                     <span class="font-bold text-xs text-slate-900 truncate">${escapeHtml(expGrpStart.summary.title)}</span>
                     <span class="px-1.5 py-0.5 rounded bg-slate-900 text-white font-mono text-[10px] font-bold shrink-0">×${expGrpStart.count}</span>
                 </div>
+                <button type="button" onclick="event.stopPropagation(); removeLinyeRowRange('${tKey}', ${expGrpStart.start}, ${expGrpStart.end}, '${escJsArg(expGrpStart.summary.title)}')"
+                    class="h-6 px-2 rounded-md bg-white hover:bg-rose-50 active:scale-95 text-rose-700 border border-rose-200 text-[10px] font-bold inline-flex items-center gap-1 shrink-0 transition"
+                    title="${expGrpStart.count} satırlık grubu toplu sil">
+                    <i class="fa-regular fa-trash-can text-[10px]"></i>
+                    <span>Sil</span>
+                </button>
                 <span class="inline-flex items-center gap-1 text-[10px] font-semibold text-slate-600 shrink-0" title="Grubu daralt">
                     <span>Daralt</span>
                     <i class="fa-solid fa-angles-up text-[10px]"></i>
@@ -2991,7 +3007,7 @@ function renderDynamicTableTopic(area, topic, subNum, tKey) {
 
         const expGroupFooterHtml = (expGrpEnd && expGrpEnd.count >= 6) ? `
             <div onclick="toggleLinyeGroupExpand('${expGrpEnd.gKey}', '${tKey}', ${expGrpEnd.start}, ${expGrpEnd.end})"
-                class="px-3 py-1.5 flex items-center justify-center gap-1.5 cursor-pointer bg-slate-50 hover:bg-slate-100 active:bg-slate-200/70 text-[11px] font-semibold text-slate-600 border-l-2 border-slate-300 transition">
+                class="px-3 py-1.5 flex items-center justify-center gap-1.5 cursor-pointer bg-slate-50 hover:bg-slate-100 active:bg-slate-200/70 text-[11px] font-semibold text-slate-600 transition">
                 <i class="fa-solid fa-angles-up text-[10px]"></i>
                 <span>#${expGrpEnd.start + 1}–#${expGrpEnd.end + 1} grubunu daralt (×${expGrpEnd.count})</span>
             </div>
@@ -3231,7 +3247,116 @@ function renderDynamicTableTopic(area, topic, subNum, tKey) {
 
         `;
 
-    }).join('');
+    });
+
+    let cardsHtml = '';
+    if (isSection64) {
+        const blocks = [];
+        let i = 0;
+        while (i < rows.length) {
+            const gid = String(rows[i]?._linyeGroupId || '').trim();
+            if (gid) {
+                let j = i + 1;
+                while (j < rows.length && String(rows[j]?._linyeGroupId || '').trim() === gid) j++;
+                const runLen = j - i;
+                if (runLen >= 2) {
+                    const fullIdentical = (!isMultiSelect) && (
+                        (groupMap[i] && groupMap[i].end === j - 1) ||
+                        (expandedGroupStart[i] && expandedGroupStart[i].end === j - 1)
+                    );
+                    if (fullIdentical) {
+                        blocks.push({ type: 'identicalGroup', start: i, end: j - 1 });
+                    } else {
+                        const gName = String(rows[i]?._linyeGroupName || '').trim() || 'Grup';
+                        blocks.push({ type: 'panelGroup', start: i, end: j - 1, name: gName, count: runLen });
+                    }
+                    i = j;
+                    continue;
+                }
+            }
+            if (!isMultiSelect && (groupMap[i] || expandedGroupStart[i])) {
+                const grpObj = groupMap[i] || expandedGroupStart[i];
+                blocks.push({ type: 'identicalGroup', start: grpObj.start, end: grpObj.end });
+                i = grpObj.end + 1;
+                continue;
+            }
+            const lastBlk = blocks[blocks.length - 1];
+            if (lastBlk && lastBlk.type === 'singles') {
+                lastBlk.indices.push(i);
+            } else {
+                blocks.push({ type: 'singles', indices: [i] });
+            }
+            i++;
+        }
+
+        cardsHtml = blocks.map(blk => {
+            if (blk.type === 'panelGroup') {
+                const innerHtml = [];
+                for (let k = blk.start; k <= blk.end; k++) {
+                    if (rowHtmlArr[k]) innerHtml.push(rowHtmlArr[k]);
+                }
+                const safeGrpName = escJsArg(blk.name);
+                let allSelectedInRange = isMultiSelect;
+                if (isMultiSelect) {
+                    for (let k = blk.start; k <= blk.end; k++) {
+                        if (!AppState.selectedLinyeRows.includes(k)) {
+                            allSelectedInRange = false;
+                            break;
+                        }
+                    }
+                }
+                return `
+                    <div class="rounded-xl border border-slate-300 border-l-4 border-l-sky-600 bg-white overflow-hidden">
+                        <div class="px-3 py-1.5 bg-slate-100 border-b border-slate-200 flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-1.5 min-w-0">
+                                <span class="font-bold text-[11px] text-slate-900 uppercase tracking-wide truncate">${escapeHtml(blk.name)}</span>
+                                <span class="px-1.5 py-0.5 rounded bg-white border border-slate-300 font-mono text-[10px] font-bold text-slate-700 tabular-nums shrink-0">#${blk.start + 1}–#${blk.end + 1} · ${blk.count}</span>
+                            </div>
+                            ${isMultiSelect ? `
+                                <button type="button" onclick="toggleLinyeRowRangeSelect(${blk.start}, ${blk.end})"
+                                    class="h-6 px-2 rounded-md border text-[10px] font-bold shrink-0 transition ${
+                                        allSelectedInRange
+                                            ? 'bg-sky-600 text-white border-sky-600'
+                                            : 'bg-white hover:bg-slate-50 text-slate-700 border-slate-300'
+                                    }">
+                                    ${allSelectedInRange ? 'Seçimi Kaldır' : 'Grubu Seç'}
+                                </button>
+                            ` : `
+                                <button type="button" onclick="removeLinyeRowRange('${tKey}', ${blk.start}, ${blk.end}, '${safeGrpName}')"
+                                    class="h-6 px-2 rounded-md bg-white hover:bg-rose-50 active:scale-95 text-rose-700 border border-rose-200 text-[10px] font-bold inline-flex items-center gap-1 shrink-0 transition"
+                                    title="Bu grubu toplu sil">
+                                    <i class="fa-regular fa-trash-can text-[10px]"></i>
+                                    <span>Grubu Sil</span>
+                                </button>
+                            `}
+                        </div>
+                        <div class="divide-y divide-slate-200">
+                            ${innerHtml.join('')}
+                        </div>
+                    </div>
+                `;
+            }
+            if (blk.type === 'identicalGroup') {
+                const innerHtml = [];
+                for (let k = blk.start; k <= blk.end; k++) {
+                    if (rowHtmlArr[k]) innerHtml.push(rowHtmlArr[k]);
+                }
+                return `
+                    <div class="rounded-xl border border-slate-300 border-l-4 border-l-sky-600 bg-white overflow-hidden divide-y divide-slate-200">
+                        ${innerHtml.join('')}
+                    </div>
+                `;
+            }
+            const innerHtml = blk.indices.map(idx => rowHtmlArr[idx]).filter(Boolean);
+            return `
+                <div class="rounded-xl border border-slate-200 bg-white overflow-hidden divide-y divide-slate-200">
+                    ${innerHtml.join('')}
+                </div>
+            `;
+        }).join('');
+    } else {
+        cardsHtml = rowHtmlArr.join('');
+    }
 
 
 
@@ -3397,7 +3522,11 @@ function renderDynamicTableTopic(area, topic, subNum, tKey) {
             ${bulkToolbarHtml}
             ${thermalToolbarHtml}
 
-            ${!showBodyRows ? '' : isAccordionTable ? `
+            ${!showBodyRows ? '' : isSection64 ? `
+                <div class="p-2.5 bg-slate-100/80 space-y-3">
+                    ${cardsHtml}
+                </div>
+            ` : isAccordionTable ? `
                 <div class="divide-y divide-slate-200">
                     ${cardsHtml}
                 </div>
@@ -3604,28 +3733,53 @@ function applyBulkEditLinye(tKey) {
 }
 window.applyBulkEditLinye = applyBulkEditLinye;
 
+function createFallbackLinyeEmptyRow(tKey) {
+    const tpl = AppState.electricalTemplate;
+    if (tKey === 'topic_3_3') {
+        const area = tpl?.areas?.[3];
+        const topic = area?.topics?.[3];
+        if (topic) return createDefaultTopicRow(area, topic, 1);
+    }
+    return {};
+}
+
 function bulkDeleteSelectedLinyeRows(tKey) {
-    const rows = AppState.currentFormData?.tableRows?.[tKey] || [];
+    const fd = AppState.currentFormData;
+    const rows = fd?.tableRows?.[tKey] || [];
     const sel = [...new Set(AppState.selectedLinyeRows || [])].sort((a, b) => b - a);
     if (!sel.length) return;
-    if (rows.length - sel.length < 1) {
-        return showToast('En az 1 ölçüm satırı kalmalıdır', 'warning');
-    }
     const backup = JSON.parse(JSON.stringify(rows));
     sel.forEach(idx => {
         if (idx >= 0 && idx < rows.length) rows.splice(idx, 1);
     });
+    if (rows.length === 0) {
+        fd.tableRows[tKey] = [createFallbackLinyeEmptyRow(tKey)];
+    } else {
+        fd.tableRows[tKey] = rows;
+    }
+    if (AppState.expandedTableRows) AppState.expandedTableRows[tKey] = null;
+    AppState.expandedLinyeGroups = {};
     AppState.selectedLinyeRows = [];
     AppState.linyeMultiSelectMode = false;
-    if (typeof syncAllDefectsToDefectNotes === 'function') syncAllDefectsToDefectNotes();
+    if (tKey === 'topic_3_3' && typeof window.syncElectrical2201Section22FromTriggers === 'function') {
+        window.syncElectrical2201Section22FromTriggers('topic_3_3', true);
+    } else if (typeof syncAllDefectsToDefectNotes === 'function') {
+        syncAllDefectsToDefectNotes();
+    }
     triggerAutoSave();
     paintInspectionEditorUI();
     showToast(`${sel.length} satır silindi`, 'info', {
         actionLabel: 'Geri al',
-        duration: 5000,
+        duration: 6000,
         onAction: () => {
             AppState.currentFormData.tableRows[tKey] = backup;
-            if (typeof syncAllDefectsToDefectNotes === 'function') syncAllDefectsToDefectNotes();
+            if (AppState.expandedTableRows) AppState.expandedTableRows[tKey] = null;
+            AppState.expandedLinyeGroups = {};
+            if (tKey === 'topic_3_3' && typeof window.syncElectrical2201Section22FromTriggers === 'function') {
+                window.syncElectrical2201Section22FromTriggers('topic_3_3', true);
+            } else if (typeof syncAllDefectsToDefectNotes === 'function') {
+                syncAllDefectsToDefectNotes();
+            }
             triggerAutoSave();
             paintInspectionEditorUI();
             showToast('Silinen satırlar geri yüklendi');
@@ -3633,6 +3787,78 @@ function bulkDeleteSelectedLinyeRows(tKey) {
     });
 }
 window.bulkDeleteSelectedLinyeRows = bulkDeleteSelectedLinyeRows;
+
+function removeLinyeRowRange(tKey, startIdx, endIdx, label = '') {
+    const fd = AppState.currentFormData;
+    const rows = fd?.tableRows?.[tKey];
+    if (!Array.isArray(rows) || startIdx < 0 || endIdx < startIdx || endIdx >= rows.length) return;
+    const delCount = endIdx - startIdx + 1;
+    const backup = JSON.parse(JSON.stringify(rows));
+    rows.splice(startIdx, delCount);
+
+    if (rows.length === 0) {
+        fd.tableRows[tKey] = [createFallbackLinyeEmptyRow(tKey)];
+    } else {
+        fd.tableRows[tKey] = rows;
+    }
+
+    if (AppState.expandedTableRows) AppState.expandedTableRows[tKey] = null;
+    AppState.expandedLinyeGroups = {};
+    AppState.selectedLinyeRows = [];
+
+    if (tKey === 'topic_3_3' && typeof window.syncElectrical2201Section22FromTriggers === 'function') {
+        window.syncElectrical2201Section22FromTriggers('topic_3_3', true);
+    } else if (typeof syncAllDefectsToDefectNotes === 'function') {
+        syncAllDefectsToDefectNotes();
+    }
+    triggerAutoSave();
+    paintInspectionEditorUI();
+
+    const cleanLbl = String(label || '').trim();
+    const toastText = cleanLbl
+        ? `${cleanLbl} (${delCount} satır) silindi`
+        : `${delCount} satırlık grup silindi`;
+    showToast(toastText, 'info', {
+        actionLabel: 'Geri al',
+        duration: 6000,
+        onAction: () => {
+            if (AppState.currentFormData?.tableRows) {
+                AppState.currentFormData.tableRows[tKey] = backup;
+                if (AppState.expandedTableRows) AppState.expandedTableRows[tKey] = null;
+                AppState.expandedLinyeGroups = {};
+                if (tKey === 'topic_3_3' && typeof window.syncElectrical2201Section22FromTriggers === 'function') {
+                    window.syncElectrical2201Section22FromTriggers('topic_3_3', true);
+                } else if (typeof syncAllDefectsToDefectNotes === 'function') {
+                    syncAllDefectsToDefectNotes();
+                }
+                triggerAutoSave();
+                paintInspectionEditorUI();
+                showToast('Silinen grup geri yüklendi');
+            }
+        }
+    });
+}
+window.removeLinyeRowRange = removeLinyeRowRange;
+
+function toggleLinyeRowRangeSelect(startIdx, endIdx) {
+    if (!AppState.selectedLinyeRows) AppState.selectedLinyeRows = [];
+    let allSelected = true;
+    for (let i = startIdx; i <= endIdx; i++) {
+        if (!AppState.selectedLinyeRows.includes(i)) {
+            allSelected = false;
+            break;
+        }
+    }
+    if (allSelected) {
+        AppState.selectedLinyeRows = AppState.selectedLinyeRows.filter(idx => idx < startIdx || idx > endIdx);
+    } else {
+        for (let i = startIdx; i <= endIdx; i++) {
+            if (!AppState.selectedLinyeRows.includes(i)) AppState.selectedLinyeRows.push(i);
+        }
+    }
+    paintInspectionEditorUI();
+}
+window.toggleLinyeRowRangeSelect = toggleLinyeRowRangeSelect;
 
 function createDefaultTopicRow(area, topic, rowNum) {
 
@@ -3655,6 +3881,8 @@ function duplicateSpecificTopicRow(tKey, rowIndex) {
     if (!rows[rowIndex]) return;
 
     const copy = JSON.parse(JSON.stringify(rows[rowIndex]));
+    delete copy._linyeGroupId;
+    delete copy._linyeGroupName;
 
     rows.push(copy);
 
@@ -4470,6 +4698,14 @@ function generateLinyeGroupRows(st) {
             rows.push(buildLinyeRowObject(rowName, ex, groupRcdOverride));
         }
     });
+    if (rows.length >= 2) {
+        const groupId = `lg_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+        const groupName = String(st.prefix || '').trim() || 'Grup';
+        rows.forEach(r => {
+            r._linyeGroupId = groupId;
+            r._linyeGroupName = groupName;
+        });
+    }
     return rows;
 }
 
@@ -5486,7 +5722,7 @@ function applyLinyeGroupBuilder(keepOpen = false) {
     const backup = JSON.parse(JSON.stringify(rows));
 
     // Tabloda yalnızca 1 adet tamamen boş başlangıç satırı varsa onun yerine yaz
-    const isSingleEmpty = rows.length === 1 && !Object.values(rows[0] || {}).some(v => String(v || '').trim());
+    const isSingleEmpty = rows.length === 1 && !Object.entries(rows[0] || {}).some(([k, v]) => !k.startsWith('_') && String(v || '').trim());
     if (isSingleEmpty) {
         fd.tableRows[tKey] = newRows;
     } else {
