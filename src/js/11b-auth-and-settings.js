@@ -1831,13 +1831,16 @@ async function renderSettingsPage() {
             <!-- SAHA GÖRÜNÜM TEMASI (AÇIK / GÜNEŞ MODU / KOYU TEMA) -->
             ${(() => {
                 const curTheme = typeof getUiTheme === 'function' ? getUiTheme() : 'light';
+                const headerPrefs = typeof getEditorHeaderPrefs === 'function'
+                    ? getEditorHeaderPrefs()
+                    : { showThemeBtn: false, showNotesBtn: false };
                 const opts = [
                     { id: 'light', icon: 'fa-circle-half-stroke', title: 'Açık Tema', sub: 'Standart saha görünümü' },
                     { id: 'sunlight', icon: 'fa-sun', title: 'Güneş Modu', sub: 'Yüksek kontrast' },
                     { id: 'dark', icon: 'fa-moon', title: 'Koyu Tema', sub: 'Düşük ışık / gece' }
                 ];
                 return `
-                    <div class="bg-white rounded-xl border border-slate-300 p-3 space-y-2">
+                    <div class="bg-white rounded-xl border border-slate-300 p-3 space-y-2.5">
                         <div class="flex items-center justify-between gap-2">
                             <span class="font-extrabold text-[13px] uppercase tracking-[0.03em] text-slate-900">SAHA GÖRÜNÜM MODU</span>
                             <span class="text-[11px] font-semibold text-slate-600">Varsayılan: Açık</span>
@@ -1858,6 +1861,22 @@ async function renderSettingsPage() {
                                     </button>
                                 `;
                             }).join('')}
+                        </div>
+                        <div class="pt-2 border-t border-slate-200 space-y-1.5">
+                            <button type="button" onclick="setEditorHeaderPref('showThemeBtn', ${!headerPrefs.showThemeBtn}); renderSettingsPage();"
+                                class="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg border border-slate-200 bg-slate-50/70 hover:bg-slate-100/70 text-left transition">
+                                <span class="text-xs font-semibold text-slate-800">Üst çubukta Tema kısayolu</span>
+                                <span class="inline-flex items-center w-9 h-5 rounded-full p-0.5 transition ${headerPrefs.showThemeBtn ? 'bg-slate-900 justify-end' : 'bg-slate-300 justify-start'}">
+                                    <span class="w-4 h-4 rounded-full bg-white shadow-sm"></span>
+                                </span>
+                            </button>
+                            <button type="button" onclick="setEditorHeaderPref('showNotesBtn', ${!headerPrefs.showNotesBtn}); renderSettingsPage();"
+                                class="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg border border-slate-200 bg-slate-50/70 hover:bg-slate-100/70 text-left transition">
+                                <span class="text-xs font-semibold text-slate-800">Rapor ekranında Notlar butonu</span>
+                                <span class="inline-flex items-center w-9 h-5 rounded-full p-0.5 transition ${headerPrefs.showNotesBtn ? 'bg-slate-900 justify-end' : 'bg-slate-300 justify-start'}">
+                                    <span class="w-4 h-4 rounded-full bg-white shadow-sm"></span>
+                                </span>
+                            </button>
                         </div>
                     </div>
                 `;

@@ -3195,6 +3195,36 @@ function showToast(msg, type = 'success', options = null) {
 // ============================================================================
 
 const UI_THEME_STORAGE_KEY = 'enlab_ui_theme';
+const EDITOR_HEADER_PREFS_KEY = 'enlab_editor_header_prefs_v1';
+
+function getEditorHeaderPrefs() {
+    try {
+        const raw = localStorage.getItem(EDITOR_HEADER_PREFS_KEY);
+        if (raw) {
+            const parsed = JSON.parse(raw);
+            return {
+                showThemeBtn: Boolean(parsed?.showThemeBtn),
+                showNotesBtn: Boolean(parsed?.showNotesBtn)
+            };
+        }
+    } catch (e) {}
+    return { showThemeBtn: false, showNotesBtn: false };
+}
+window.getEditorHeaderPrefs = getEditorHeaderPrefs;
+
+function setEditorHeaderPref(key, value) {
+    const prefs = getEditorHeaderPrefs();
+    if (key === 'showThemeBtn' || key === 'showNotesBtn') {
+        prefs[key] = Boolean(value);
+        try { localStorage.setItem(EDITOR_HEADER_PREFS_KEY, JSON.stringify(prefs)); } catch (e) {}
+    }
+    if (typeof document !== 'undefined') {
+        const hdrThemeBtn = document.getElementById('headerThemeToggleBtn');
+        if (hdrThemeBtn) hdrThemeBtn.classList.toggle('hidden', !prefs.showThemeBtn);
+    }
+    return prefs;
+}
+window.setEditorHeaderPref = setEditorHeaderPref;
 
 function getUiTheme() {
     try {
@@ -3207,8 +3237,16 @@ window.getUiTheme = getUiTheme;
 
 function applyUiTheme(theme, persist = true) {
     const valid = (theme === 'dark' || theme === 'sunlight') ? theme : 'light';
+    const barHex = valid === 'dark' ? '#0f172a' : '#ffffff';
     if (typeof document !== 'undefined') {
         document.documentElement.setAttribute('data-theme', valid);
+        const themeMeta = document.querySelector('meta[name="theme-color"]');
+        if (themeMeta) themeMeta.setAttribute('content', barHex);
+
+        const prefs = getEditorHeaderPrefs();
+        const hdrThemeBtn = document.getElementById('headerThemeToggleBtn');
+        if (hdrThemeBtn) hdrThemeBtn.classList.toggle('hidden', !prefs.showThemeBtn);
+
         const meta = valid === 'dark'
             ? { icon: 'fa-moon', label: 'Koyu Tema', title: 'Koyu Tema (Değiştirmek için dokunun)' }
             : valid === 'sunlight'
@@ -3222,6 +3260,9 @@ function applyUiTheme(theme, persist = true) {
                 btn.innerHTML = `<i class="fa-solid ${meta.icon} text-xs"></i>`;
             }
         });
+    }
+    if (typeof window !== 'undefined' && window.AndroidBridge && typeof window.AndroidBridge.setSystemBarsTheme === 'function') {
+        try { window.AndroidBridge.setSystemBarsTheme(valid); } catch (e) {}
     }
     if (persist) {
         try { localStorage.setItem(UI_THEME_STORAGE_KEY, valid); } catch (e) {}
@@ -8318,8 +8359,15 @@ function syncEditorTopHeader(insp, jobNotes) {
     if (!editorHeader) return;
     editorHeader.classList.remove('hidden');
 
+    const prefs = typeof getEditorHeaderPrefs === 'function'
+        ? getEditorHeaderPrefs()
+        : { showThemeBtn: false, showNotesBtn: false };
     const hasNotes = Boolean(String(jobNotes || '').trim());
-    const subLabel = getCleanTemplateTypeLabel(insp.template_id, insp.template_code);
+    const eqName = String(insp.equipment_name || '').trim();
+    const custName = String(insp.customer_name || '').trim();
+    const subLabel = eqName && custName && eqName !== custName
+        ? eqName
+        : getCleanTemplateTypeLabel(insp.template_id, insp.template_code);
 
     editorHeader.innerHTML = `
         <button type="button" onclick="if(typeof flushPendingAutoSave==='function') flushPendingAutoSave(); navigateTo('work-order-details', {id: '${insp.work_order_id || 43129}'})"
@@ -8329,7 +8377,7 @@ function syncEditorTopHeader(insp, jobNotes) {
             <span>Geri</span>
         </button>
         <div class="min-w-0 flex-1 px-1">
-            <div id="editorTopHeaderTitle" class="font-bold text-xs text-slate-900 truncate leading-tight">${escapeHtml(insp.customer_name || insp.equipment_name || 'Rapor')}</div>
+            <div id="editorTopHeaderTitle" class="font-bold text-xs text-slate-900 truncate leading-tight">${escapeHtml(custName || eqName || 'Rapor')}</div>
             <div class="text-[10px] leading-tight truncate flex items-center gap-1">
                 <span id="editorLastSavedBadge" class="hidden text-emerald-700 font-medium tabular-nums"></span>
                 <span id="editorHeaderSubLabel" class="text-slate-500 truncate">${escapeHtml(subLabel)}</span>
@@ -8340,17 +8388,21 @@ function syncEditorTopHeader(insp, jobNotes) {
                 class="h-8 w-8 rounded-lg border border-slate-200 bg-slate-50 hover:bg-emerald-50 hover:text-emerald-700 text-slate-700 flex items-center justify-center transition active:scale-95">
                 <i class="fa-solid fa-clone text-xs"></i>
             </button>
-            <button id="editorThemeToggleBtn" type="button" onclick="cycleUiTheme()" title="Tema değiştir (Açık / Güneş / Koyu)" aria-label="Tema değiştir"
-                class="h-8 w-8 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 flex items-center justify-center transition active:scale-95">
-                <i class="fa-solid fa-circle-half-stroke text-xs"></i>
-            </button>
-            <button type="button" onclick="const d=document.getElementById('editorNotebookDrawer'); if(d){ d.classList.toggle('hidden'); if(!d.classList.contains('hidden')) document.getElementById('pageContent')?.scrollTo({top:0,behavior:'smooth'}); }"
-                class="relative h-8 px-2 bg-white hover:bg-slate-50 active:scale-95 text-slate-700 font-semibold text-[11px] rounded-lg border border-slate-200 transition flex items-center gap-1"
-                title="Saha Notları" aria-label="Saha Notları">
-                <i class="fa-solid fa-note-sticky text-slate-500 text-[11px]"></i>
-                <span>Notlar</span>
-                ${hasNotes ? '<span class="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-amber-500"></span>' : ''}
-            </button>
+            ${prefs.showThemeBtn ? `
+                <button id="editorThemeToggleBtn" type="button" onclick="cycleUiTheme()" title="Tema değiştir (Açık / Güneş / Koyu)" aria-label="Tema değiştir"
+                    class="h-8 w-8 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 flex items-center justify-center transition active:scale-95">
+                    <i class="fa-solid fa-circle-half-stroke text-xs"></i>
+                </button>
+            ` : ''}
+            ${prefs.showNotesBtn ? `
+                <button type="button" onclick="const d=document.getElementById('editorNotebookDrawer'); if(d){ d.classList.toggle('hidden'); if(!d.classList.contains('hidden')) document.getElementById('pageContent')?.scrollTo({top:0,behavior:'smooth'}); }"
+                    class="relative h-8 px-2 bg-white hover:bg-slate-50 active:scale-95 text-slate-700 font-semibold text-[11px] rounded-lg border border-slate-200 transition flex items-center gap-1"
+                    title="Saha Notları" aria-label="Saha Notları">
+                    <i class="fa-solid fa-note-sticky text-slate-500 text-[11px]"></i>
+                    <span>Notlar</span>
+                    ${hasNotes ? '<span class="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-amber-500"></span>' : ''}
+                </button>
+            ` : ''}
             <button type="button" onclick="printOfficialReport()"
                 class="h-8 px-2.5 bg-slate-900 hover:bg-slate-800 active:scale-95 text-white font-semibold text-xs rounded-lg flex items-center gap-1.5 transition"
                 aria-label="PDF Çıktı Al">
@@ -8396,19 +8448,9 @@ function paintInspectionEditorUI() {
 
     const isGenerator2205 = !isStudioTemplate && String(insp.template_id) === '2205';
 
-
-
-    const templateOptions = (window.ENLAB_REPORT_TEMPLATES || []).map(t => `
-
-        <option value="${t.id}" ${String(t.id) === String(insp.template_id) ? 'selected' : ''}>
-
-            ${t.code} - ${t.name}
-
-        </option>
-
-    `).join('');
-
-
+    const headerPrefs = typeof getEditorHeaderPrefs === 'function'
+        ? getEditorHeaderPrefs()
+        : { showThemeBtn: false, showNotesBtn: false };
 
     const wo = (window.OfflineDB?.state?.workOrders || []).find(w => String(w.id) === String(insp.work_order_id)) || AppState.currentWorkOrder || {};
 
@@ -8448,56 +8490,38 @@ function paintInspectionEditorUI() {
 
         <div class="max-w-2xl mx-auto space-y-2 pb-8">
 
-            <!-- SLIM SINGLE-ROW EQUIPMENT NAME CARD -->
-
-            <div id="editorFullHeaderCard" class="bg-white rounded-xl border border-slate-200 px-2.5 py-1.5 flex items-center gap-2">
-                <label for="editorEquipmentNameInput" class="text-[11px] font-semibold text-slate-700 shrink-0">Pano / Ekipman</label>
-                <input id="editorEquipmentNameInput" type="text"
-                    value="${escapeHtml(insp.equipment_name || '')}"
-                    placeholder="Örn: ADP, TDP-1..."
-                    oninput="updateInspectionName(this.value);"
-                    class="flex-1 min-w-0 h-8 bg-slate-50 border border-slate-300 rounded-lg px-2.5 text-xs font-semibold text-slate-900 focus:bg-white focus:border-slate-500 focus:outline-none">
-            </div>
-
-
-
-            <!-- COLLAPSIBLE NOTEBOOK DRAWER -->
-
-            <div id="editorNotebookDrawer" class="hidden bg-amber-50 rounded-xl border border-amber-300 p-3 space-y-2">
-
-                <div class="flex items-center justify-between gap-2">
-
-                    <span class="font-bold text-xs text-amber-950">Başlık Notları</span>
-
-                    <div class="flex items-center gap-1">
-
-                        <button onclick="transferJobNotesToReport('general')" class="px-2 py-1 bg-sky-600 text-white font-bold text-[11px] rounded">
-
-                            Notlara Aktar
-
-                        </button>
-
-                        <button onclick="transferJobNotesToReport('defect')" class="px-2 py-1 bg-rose-600 text-white font-bold text-[11px] rounded">
-
-                            Kusurlara Aktar
-
-                        </button>
-
-                    </div>
-
+            ${isStudioTemplate ? `
+                <!-- STUDIO TEMPLATE EQUIPMENT NAME CARD -->
+                <div id="editorFullHeaderCard" class="bg-white rounded-xl border border-slate-200 px-2.5 py-1.5 flex items-center gap-2">
+                    <label for="editorEquipmentNameInput" class="text-[11px] font-semibold text-slate-700 shrink-0">Pano / Ekipman</label>
+                    <input id="editorEquipmentNameInput" type="text"
+                        value="${escapeHtml(insp.equipment_name || '')}"
+                        placeholder="Örn: ADP, TDP-1..."
+                        oninput="updateInspectionName(this.value);"
+                        class="flex-1 min-w-0 h-8 bg-slate-50 border border-slate-300 rounded-lg px-2.5 text-xs font-semibold text-slate-900 focus:bg-white focus:border-slate-500 focus:outline-none">
                 </div>
+            ` : ''}
 
-                <textarea id="editorJobNotesArea" rows="3"
-
-                    oninput="saveWorkOrderNotesRealtime('${insp.work_order_id || 43129}', this.value)"
-
-                    placeholder=""
-
-                    class="w-full border border-amber-300 bg-white rounded-lg p-2 text-xs text-slate-900 focus:outline-none">${jobNotes}</textarea>
-
-            </div>
-
-
+            ${headerPrefs.showNotesBtn ? `
+                <!-- COLLAPSIBLE NOTEBOOK DRAWER -->
+                <div id="editorNotebookDrawer" class="hidden bg-amber-50 rounded-xl border border-amber-300 p-3 space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="font-bold text-xs text-amber-950">Başlık Notları</span>
+                        <div class="flex items-center gap-1">
+                            <button onclick="transferJobNotesToReport('general')" class="px-2 py-1 bg-sky-600 text-white font-bold text-[11px] rounded">
+                                Notlara Aktar
+                            </button>
+                            <button onclick="transferJobNotesToReport('defect')" class="px-2 py-1 bg-rose-600 text-white font-bold text-[11px] rounded">
+                                Kusurlara Aktar
+                            </button>
+                        </div>
+                    </div>
+                    <textarea id="editorJobNotesArea" rows="3"
+                        oninput="saveWorkOrderNotesRealtime('${insp.work_order_id || 43129}', this.value)"
+                        placeholder=""
+                        class="w-full border border-amber-300 bg-white rounded-lg p-2 text-xs text-slate-900 focus:outline-none">${jobNotes}</textarea>
+                </div>
+            ` : ''}
 
             <div id="editorDynamicBody" class="space-y-2.5">
 
@@ -8560,6 +8584,19 @@ function updateInspectionName(newName) {
     const item = AppState.inspectionsCache.find(x => String(x.id) === String(AppState.currentInspection.id));
 
     if (item) item.equipment_name = newName;
+
+    const eqTrim = String(newName || '').trim();
+    const custTrim = String(AppState.currentInspection.customer_name || '').trim();
+    const titleEl = document.getElementById('editorTopHeaderTitle');
+    const subEl = document.getElementById('editorHeaderSubLabel');
+    if (titleEl && !custTrim) {
+        titleEl.textContent = eqTrim || 'Rapor';
+    }
+    if (subEl) {
+        subEl.textContent = (eqTrim && custTrim && eqTrim !== custTrim)
+            ? eqTrim
+            : getCleanTemplateTypeLabel(AppState.currentInspection.template_id, AppState.currentInspection.template_code);
+    }
 
     triggerAutoSave();
 
@@ -8907,6 +8944,13 @@ function renderSharedCompanyInfoSection() {
                         </div>
                     </div>
                 `}
+
+                <div>
+                    <label for="editorEquipmentNameInput" class="block text-[11px] font-semibold text-slate-700 mb-0.5">Pano / Ekipman</label>
+                    <input id="editorEquipmentNameInput" type="text" value="${escapeHtml(insp.equipment_name || ci.equipmentName || '')}" placeholder="Örn: Ana Dağıtım Panosu"
+                        oninput="updateInspectionName(this.value);"
+                        class="w-full h-8 border border-slate-300 rounded-lg px-2.5 bg-white font-semibold text-slate-900 focus:border-slate-500 focus:outline-none">
+                </div>
 
                 <div class="grid grid-cols-2 gap-2">
                     <div>
@@ -39342,13 +39386,16 @@ async function renderSettingsPage() {
             <!-- SAHA GÖRÜNÜM TEMASI (AÇIK / GÜNEŞ MODU / KOYU TEMA) -->
             ${(() => {
                 const curTheme = typeof getUiTheme === 'function' ? getUiTheme() : 'light';
+                const headerPrefs = typeof getEditorHeaderPrefs === 'function'
+                    ? getEditorHeaderPrefs()
+                    : { showThemeBtn: false, showNotesBtn: false };
                 const opts = [
                     { id: 'light', icon: 'fa-circle-half-stroke', title: 'Açık Tema', sub: 'Standart saha görünümü' },
                     { id: 'sunlight', icon: 'fa-sun', title: 'Güneş Modu', sub: 'Yüksek kontrast' },
                     { id: 'dark', icon: 'fa-moon', title: 'Koyu Tema', sub: 'Düşük ışık / gece' }
                 ];
                 return `
-                    <div class="bg-white rounded-xl border border-slate-300 p-3 space-y-2">
+                    <div class="bg-white rounded-xl border border-slate-300 p-3 space-y-2.5">
                         <div class="flex items-center justify-between gap-2">
                             <span class="font-extrabold text-[13px] uppercase tracking-[0.03em] text-slate-900">SAHA GÖRÜNÜM MODU</span>
                             <span class="text-[11px] font-semibold text-slate-600">Varsayılan: Açık</span>
@@ -39369,6 +39416,22 @@ async function renderSettingsPage() {
                                     </button>
                                 `;
                             }).join('')}
+                        </div>
+                        <div class="pt-2 border-t border-slate-200 space-y-1.5">
+                            <button type="button" onclick="setEditorHeaderPref('showThemeBtn', ${!headerPrefs.showThemeBtn}); renderSettingsPage();"
+                                class="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg border border-slate-200 bg-slate-50/70 hover:bg-slate-100/70 text-left transition">
+                                <span class="text-xs font-semibold text-slate-800">Üst çubukta Tema kısayolu</span>
+                                <span class="inline-flex items-center w-9 h-5 rounded-full p-0.5 transition ${headerPrefs.showThemeBtn ? 'bg-slate-900 justify-end' : 'bg-slate-300 justify-start'}">
+                                    <span class="w-4 h-4 rounded-full bg-white shadow-sm"></span>
+                                </span>
+                            </button>
+                            <button type="button" onclick="setEditorHeaderPref('showNotesBtn', ${!headerPrefs.showNotesBtn}); renderSettingsPage();"
+                                class="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg border border-slate-200 bg-slate-50/70 hover:bg-slate-100/70 text-left transition">
+                                <span class="text-xs font-semibold text-slate-800">Rapor ekranında Notlar butonu</span>
+                                <span class="inline-flex items-center w-9 h-5 rounded-full p-0.5 transition ${headerPrefs.showNotesBtn ? 'bg-slate-900 justify-end' : 'bg-slate-300 justify-start'}">
+                                    <span class="w-4 h-4 rounded-full bg-white shadow-sm"></span>
+                                </span>
+                            </button>
                         </div>
                     </div>
                 `;

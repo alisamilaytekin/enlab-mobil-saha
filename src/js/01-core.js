@@ -1222,6 +1222,36 @@ function showToast(msg, type = 'success', options = null) {
 // ============================================================================
 
 const UI_THEME_STORAGE_KEY = 'enlab_ui_theme';
+const EDITOR_HEADER_PREFS_KEY = 'enlab_editor_header_prefs_v1';
+
+function getEditorHeaderPrefs() {
+    try {
+        const raw = localStorage.getItem(EDITOR_HEADER_PREFS_KEY);
+        if (raw) {
+            const parsed = JSON.parse(raw);
+            return {
+                showThemeBtn: Boolean(parsed?.showThemeBtn),
+                showNotesBtn: Boolean(parsed?.showNotesBtn)
+            };
+        }
+    } catch (e) {}
+    return { showThemeBtn: false, showNotesBtn: false };
+}
+window.getEditorHeaderPrefs = getEditorHeaderPrefs;
+
+function setEditorHeaderPref(key, value) {
+    const prefs = getEditorHeaderPrefs();
+    if (key === 'showThemeBtn' || key === 'showNotesBtn') {
+        prefs[key] = Boolean(value);
+        try { localStorage.setItem(EDITOR_HEADER_PREFS_KEY, JSON.stringify(prefs)); } catch (e) {}
+    }
+    if (typeof document !== 'undefined') {
+        const hdrThemeBtn = document.getElementById('headerThemeToggleBtn');
+        if (hdrThemeBtn) hdrThemeBtn.classList.toggle('hidden', !prefs.showThemeBtn);
+    }
+    return prefs;
+}
+window.setEditorHeaderPref = setEditorHeaderPref;
 
 function getUiTheme() {
     try {
@@ -1234,8 +1264,16 @@ window.getUiTheme = getUiTheme;
 
 function applyUiTheme(theme, persist = true) {
     const valid = (theme === 'dark' || theme === 'sunlight') ? theme : 'light';
+    const barHex = valid === 'dark' ? '#0f172a' : '#ffffff';
     if (typeof document !== 'undefined') {
         document.documentElement.setAttribute('data-theme', valid);
+        const themeMeta = document.querySelector('meta[name="theme-color"]');
+        if (themeMeta) themeMeta.setAttribute('content', barHex);
+
+        const prefs = getEditorHeaderPrefs();
+        const hdrThemeBtn = document.getElementById('headerThemeToggleBtn');
+        if (hdrThemeBtn) hdrThemeBtn.classList.toggle('hidden', !prefs.showThemeBtn);
+
         const meta = valid === 'dark'
             ? { icon: 'fa-moon', label: 'Koyu Tema', title: 'Koyu Tema (Değiştirmek için dokunun)' }
             : valid === 'sunlight'
@@ -1249,6 +1287,9 @@ function applyUiTheme(theme, persist = true) {
                 btn.innerHTML = `<i class="fa-solid ${meta.icon} text-xs"></i>`;
             }
         });
+    }
+    if (typeof window !== 'undefined' && window.AndroidBridge && typeof window.AndroidBridge.setSystemBarsTheme === 'function') {
+        try { window.AndroidBridge.setSystemBarsTheme(valid); } catch (e) {}
     }
     if (persist) {
         try { localStorage.setItem(UI_THEME_STORAGE_KEY, valid); } catch (e) {}
