@@ -2661,6 +2661,25 @@
             border-color: var(--lgb-focus) !important;
             box-shadow: 0 0 0 2px rgba(2, 132, 199, 0.18);
         }
+        .lgb-step-row {
+            border: 1px solid transparent;
+            border-radius: 8px;
+            padding: 4px 6px;
+            margin: 0 -6px;
+            transition: background-color 0.15s ease, border-color 0.15s ease;
+        }
+        .lgb-step-row.is-next {
+            background-color: #fffbeb;
+            border-color: #f59e0b;
+        }
+        html[data-theme="dark"] .lgb-step-row.is-next {
+            background-color: rgba(245, 158, 11, 0.14);
+            border-color: #f59e0b;
+        }
+        html[data-theme="sunlight"] .lgb-step-row.is-next {
+            background-color: #ffffff;
+            border: 2px solid #000000;
+        }
         @media print {
             html[data-theme="dark"] body,
             html[data-theme="dark"] #printableReportArea,

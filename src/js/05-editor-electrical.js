@@ -4862,11 +4862,60 @@ function renderLinyeTopologyMiniSvg(cfg) {
     return `<svg viewBox="0 0 ${w} ${h}" class="w-full h-10 block select-none" aria-hidden="true">${svgParts.join('')}</svg>`;
 }
 
+function getLinyeSpecMissingSteps(spec) {
+    const missing = [];
+    if (!String(spec?.curve || '').trim()) missing.push({ key: 'curve', label: 'Tip / Eğri' });
+    if (!String(spec?.poles || '').trim()) missing.push({ key: 'poles', label: 'Kutup' });
+    if (!String(spec?.inAmp || '').trim()) missing.push({ key: 'inAmp', label: 'In (A)' });
+    if (!String(spec?.phase || '').trim()) missing.push({ key: 'phase', label: 'Kesit' });
+    if (!String(spec?.icu || '').trim()) missing.push({ key: 'icu', label: 'Icu' });
+    if (!String(spec?.ib || '').trim()) missing.push({ key: 'ib', label: 'Ib' });
+    if (!String(spec?.iz || '').trim()) missing.push({ key: 'iz', label: 'Iz' });
+    return missing;
+}
+
+function getLinyeNodeStatus(st, node) {
+    if (!st) return { enabled: false, complete: true, missing: [] };
+    if (node === 'feeder') {
+        if (!st.feederEnabled) return { enabled: false, complete: true, missing: [] };
+        const missing = getLinyeSpecMissingSteps(st.feeder);
+        return { enabled: true, complete: missing.length === 0, missing };
+    }
+    if (node === 'rcd') {
+        if (!st.rcdEnabled) return { enabled: false, complete: true, missing: [] };
+        const missing = getLinyeSpecMissingSteps(st.rcd);
+        if (!String(st.rcdTripI || '').trim() || !String(st.rcdTripT || '').trim()) {
+            missing.push({ key: 'rcdTrip', label: 'IΔ/TΔ' });
+        }
+        return { enabled: true, complete: missing.length === 0, missing };
+    }
+    if (node === 'exits') {
+        const activeExits = (st.exits || []).filter(ex => (parseInt(ex.count, 10) || 0) > 0);
+        if (!activeExits.length) return { enabled: false, complete: true, missing: [] };
+        const missing = [];
+        activeExits.forEach(ex => {
+            getLinyeSpecMissingSteps(ex).forEach(m => {
+                if (!missing.some(x => x.key === m.key)) missing.push(m);
+            });
+        });
+        return { enabled: true, complete: missing.length === 0, missing };
+    }
+    return { enabled: false, complete: true, missing: [] };
+}
+
 function renderLinyeLiveInteractiveSvg(st) {
     const fSpec = st.feeder || createBlankLinyeSpec();
     const rSpec = st.rcd || Object.assign(createBlankLinyeSpec({ curve: 'Rccb' }), { nominalMa: '30' });
     const prev = computeLinyeGroupPreview(st);
     const activeNode = st.activeNode || (st.feederEnabled ? 'feeder' : (st.rcdEnabled ? 'rcd' : 'exits'));
+
+    const fStatus = getLinyeNodeStatus(st, 'feeder');
+    const rStatus = getLinyeNodeStatus(st, 'rcd');
+    const eStatus = getLinyeNodeStatus(st, 'exits');
+
+    const statusBadgeSvg = (cx, isComplete) => isComplete
+        ? `<circle cx="${cx}" cy="16" r="4.5" fill="#10b981"/><text x="${cx}" y="18.6" text-anchor="middle" font-size="6.8" font-weight="900" font-family="sans-serif" fill="#ffffff">✓</text>`
+        : `<circle cx="${cx}" cy="16" r="4.5" fill="#f59e0b"/><text x="${cx}" y="18.6" text-anchor="middle" font-size="7" font-weight="900" font-family="sans-serif" fill="#0f172a">!</text>`;
 
     const fIsTms = isLinyeCurveTms(fSpec.curve);
     const fAccent = fIsTms ? 'var(--lgb-tms-accent)' : 'var(--lgb-feeder-accent)';
@@ -4941,7 +4990,8 @@ function renderLinyeLiveInteractiveSvg(st) {
                     ${activeNode === 'feeder' ? `<rect x="19" y="5" width="96" height="102" rx="10" fill="none" stroke="var(--lgb-focus)" stroke-width="2.4"/>` : ''}
                     <rect x="22" y="8" width="90" height="96" rx="8" fill="var(--lgb-card-fill)" stroke="${fAccent}" stroke-width="1.5"/>
                     <path d="M 22 16 Q 22 8 30 8 L 104 8 Q 112 8 112 16 L 112 24 L 22 24 Z" fill="${fAccent}"/>
-                    <text x="29" y="19" font-size="7.3" font-weight="800" font-family="sans-serif" fill="#ffffff" letter-spacing="0.4">${fIsTms ? 'ANA TMŞ' : 'ŞALTER / SİG.'}</text>
+                    <text x="27" y="19" font-size="7.1" font-weight="800" font-family="sans-serif" fill="#ffffff" letter-spacing="0.3">${fIsTms ? 'ANA TMŞ' : 'ŞALTER'}</text>
+                    ${statusBadgeSvg(90, fStatus.complete)}
                     <g onclick="event.stopPropagation(); toggleLinyeSvgNodeEnabled('feeder')" style="cursor:pointer;">
                         <circle cx="103" cy="16" r="5.5" fill="rgba(255,255,255,0.2)"/>
                         <text x="103" y="18.8" text-anchor="middle" font-size="8.8" font-weight="800" fill="#ffffff">×</text>
@@ -4971,7 +5021,8 @@ function renderLinyeLiveInteractiveSvg(st) {
                     ${activeNode === 'rcd' ? `<rect x="125" y="5" width="96" height="102" rx="10" fill="none" stroke="var(--lgb-focus)" stroke-width="2.4"/>` : ''}
                     <rect x="128" y="8" width="90" height="96" rx="8" fill="var(--lgb-card-fill)" stroke="var(--lgb-rcd-accent)" stroke-width="1.5"/>
                     <path d="M 128 16 Q 128 8 136 8 L 210 8 Q 218 8 218 16 L 218 24 L 128 24 Z" fill="var(--lgb-rcd-accent)"/>
-                    <text x="135" y="19" font-size="7.3" font-weight="800" font-family="sans-serif" fill="#ffffff" letter-spacing="0.4">KAKR · RCCB</text>
+                    <text x="133" y="19" font-size="7.1" font-weight="800" font-family="sans-serif" fill="#ffffff" letter-spacing="0.3">KAKR</text>
+                    ${statusBadgeSvg(196, rStatus.complete)}
                     <g onclick="event.stopPropagation(); toggleLinyeSvgNodeEnabled('rcd')" style="cursor:pointer;">
                         <circle cx="209" cy="16" r="5.5" fill="rgba(255,255,255,0.22)"/>
                         <text x="209" y="18.8" text-anchor="middle" font-size="8.8" font-weight="800" fill="#ffffff">×</text>
@@ -4999,7 +5050,8 @@ function renderLinyeLiveInteractiveSvg(st) {
                     ${activeNode === 'exits' ? `<rect x="236" y="5" width="112" height="102" rx="10" fill="none" stroke="var(--lgb-focus)" stroke-width="2.4"/>` : ''}
                     <rect x="239" y="8" width="106" height="96" rx="8" fill="var(--lgb-card-fill)" stroke="var(--lgb-exit-accent)" stroke-width="1.5"/>
                     <path d="M 239 16 Q 239 8 247 8 L 337 8 Q 345 8 345 16 L 345 24 L 239 24 Z" fill="var(--lgb-exit-accent)"/>
-                    <text x="246" y="19" font-size="7.3" font-weight="800" font-family="sans-serif" fill="#ffffff" letter-spacing="0.3">ÇIKIŞLAR</text>
+                    <text x="245" y="19" font-size="7.1" font-weight="800" font-family="sans-serif" fill="#ffffff" letter-spacing="0.2">ÇIKIŞLAR</text>
+                    ${statusBadgeSvg(301, eStatus.complete)}
                     <rect x="310" y="10.5" width="31" height="11.5" rx="4" fill="#0f172a"/>
                     <text x="325.5" y="18.8" text-anchor="middle" font-size="8" font-weight="800" font-family="monospace" fill="#ffffff">×${prev.totalExits}</text>
                     <!-- Gerçekçi tarak baralı 4'lü MCB sigorta bankası -->
@@ -5063,6 +5115,16 @@ function updateLinyeGroupPreviewOnly() {
     }
 }
 
+function renderLinyeStepBadge(num, done, isNext) {
+    if (done) {
+        return `<span class="w-4 h-4 rounded-full bg-emerald-600 text-white font-bold text-[9px] inline-flex items-center justify-center shrink-0">✓</span>`;
+    }
+    if (isNext) {
+        return `<span class="w-4 h-4 rounded-full bg-amber-500 text-slate-950 font-extrabold text-[9px] inline-flex items-center justify-center shrink-0">${num}</span>`;
+    }
+    return `<span class="w-4 h-4 rounded-full bg-slate-200 text-slate-600 font-bold text-[9px] inline-flex items-center justify-center shrink-0">${num}</span>`;
+}
+
 function renderLinyeManualSpecEditor(spec, targetType, exitIdx = -1, accentCls = 'bg-slate-900 text-white border-slate-900') {
     const isRcd = (targetType === 'rcd');
     const isTms = isLinyeCurveTms(spec.curve);
@@ -5074,30 +5136,68 @@ function renderLinyeManualSpecEditor(spec, targetType, exitIdx = -1, accentCls =
     const argPrefix = `'${targetType}', ${exitIdx}`;
     const idPrefix = `lgb_${targetType}_${exitIdx}`;
 
+    const hasCurve = Boolean(String(spec.curve || '').trim());
+    const hasPoles = Boolean(String(spec.poles || '').trim());
+    const hasIn = Boolean(String(spec.inAmp || '').trim());
+    const hasPhase = Boolean(String(spec.phase || '').trim());
+    const hasIcu = Boolean(String(spec.icu || '').trim());
+    const hasIb = Boolean(String(spec.ib || '').trim());
+    const hasIz = Boolean(String(spec.iz || '').trim());
+    const hasVals = hasIcu && hasIb && hasIz;
+
+    const nextStepKey = !hasCurve ? 'curve'
+        : !hasPoles ? 'poles'
+        : !hasIn ? 'inAmp'
+        : !hasPhase ? 'phase'
+        : !hasVals ? 'vals'
+        : null;
+
+    const inputHighlight = (filled) => (!filled && nextStepKey === 'vals')
+        ? 'border-amber-400 bg-amber-50/40'
+        : 'border-slate-300 bg-white';
+
     return `
-        <div class="space-y-2">
-            <!-- Eğri/Tip + Kutup -->
-            <div class="flex items-center justify-between gap-2 flex-wrap">
+        <div class="space-y-1.5">
+            <!-- 1. Tip / Eğri -->
+            <div class="lgb-step-row ${nextStepKey === 'curve' ? 'is-next' : ''} space-y-1">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="inline-flex items-center gap-1.5 text-[10px] font-bold text-slate-600">
+                        ${renderLinyeStepBadge(1, hasCurve, nextStepKey === 'curve')}
+                        <span>Tip / Eğri</span>
+                    </span>
+                    ${hasCurve ? `<span class="font-mono text-[10px] font-bold text-emerald-700">${escapeHtml(spec.curve)}</span>` : `<span class="text-[10px] font-semibold text-amber-700">Seç</span>`}
+                </div>
                 <div class="flex items-center gap-1 flex-wrap">
                     ${curveList.map(c => {
                         const active = String(spec.curve || '').trim().toLowerCase() === c.toLowerCase();
                         return `
                             <button type="button" onclick="toggleLinyeSpecChip(${argPrefix}, 'curve', '${c}')"
-                                class="h-7 px-2 rounded-md font-mono text-[11px] font-bold border active:scale-95 transition ${
-                                    active ? accentCls : 'bg-slate-50 hover:bg-slate-100 text-slate-800 border-slate-300'
+                                class="h-7 px-2.5 rounded-md font-mono text-[11px] font-bold border active:scale-95 transition ${
+                                    active ? accentCls : 'bg-white hover:bg-slate-100 text-slate-800 border-slate-300'
                                 }">
                                 ${c}
                             </button>
                         `;
                     }).join('')}
                 </div>
-                <div class="flex items-center gap-1">
+            </div>
+
+            <!-- 2. Kutup (P) -->
+            <div class="lgb-step-row ${nextStepKey === 'poles' ? 'is-next' : ''} space-y-1">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="inline-flex items-center gap-1.5 text-[10px] font-bold text-slate-600">
+                        ${renderLinyeStepBadge(2, hasPoles, nextStepKey === 'poles')}
+                        <span>Kutup</span>
+                    </span>
+                    ${hasPoles ? `<span class="font-mono text-[10px] font-bold text-emerald-700">${escapeHtml(spec.poles)}P</span>` : (nextStepKey === 'poles' ? `<span class="text-[10px] font-semibold text-amber-700">Seç</span>` : '')}
+                </div>
+                <div class="flex items-center gap-1 flex-wrap">
                     ${poleList.map(p => {
                         const active = String(spec.poles || '').trim() === p;
                         return `
                             <button type="button" onclick="toggleLinyeSpecChip(${argPrefix}, 'poles', '${p}')"
-                                class="h-7 px-2 rounded-md font-mono text-[11px] font-bold border active:scale-95 transition ${
-                                    active ? accentCls : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-300'
+                                class="h-7 min-w-[40px] px-2.5 rounded-md font-mono text-[11px] font-bold border active:scale-95 transition ${
+                                    active ? accentCls : 'bg-white hover:bg-slate-100 text-slate-700 border-slate-300'
                                 }">
                                 ${p}P
                             </button>
@@ -5106,10 +5206,13 @@ function renderLinyeManualSpecEditor(spec, targetType, exitIdx = -1, accentCls =
                 </div>
             </div>
 
-            <!-- Nominal Akım In (A) -->
-            <div class="space-y-1">
+            <!-- 3. Nominal Akım In (A) -->
+            <div class="lgb-step-row ${nextStepKey === 'inAmp' ? 'is-next' : ''} space-y-1">
                 <div class="flex items-center justify-between gap-2">
-                    <span class="text-[10px] font-bold text-slate-500">In (A)</span>
+                    <span class="inline-flex items-center gap-1.5 text-[10px] font-bold text-slate-600">
+                        ${renderLinyeStepBadge(3, hasIn, nextStepKey === 'inAmp')}
+                        <span>In (A)</span>
+                    </span>
                     <input type="text" inputmode="decimal" value="${escapeHtml(spec.inAmp || '')}" placeholder="Diğer A"
                         oninput="setLinyeSpecInput(${argPrefix}, 'inAmp', this.value)"
                         class="w-20 h-6 border border-slate-300 rounded-md px-1.5 font-mono font-bold text-[11px] bg-white text-slate-900 focus:border-slate-500 focus:outline-none">
@@ -5129,11 +5232,14 @@ function renderLinyeManualSpecEditor(spec, targetType, exitIdx = -1, accentCls =
                 </div>
             </div>
 
-            <!-- Faz Kesiti (mm²) -->
-            <div class="space-y-1">
+            <!-- 4. Faz Kesiti (mm²) -->
+            <div class="lgb-step-row ${nextStepKey === 'phase' ? 'is-next' : ''} space-y-1">
                 <div class="flex items-center justify-between gap-2">
-                    <span class="text-[10px] font-bold text-slate-500">Kesit (mm²)</span>
-                    <span class="text-[10px] font-mono font-semibold text-slate-400">${activeAmpGrp}. Grup</span>
+                    <span class="inline-flex items-center gap-1.5 text-[10px] font-bold text-slate-600">
+                        ${renderLinyeStepBadge(4, hasPhase, nextStepKey === 'phase')}
+                        <span>Kesit (mm²)</span>
+                    </span>
+                    <span class="text-[10px] font-mono font-semibold text-slate-400">${hasPhase ? `${escapeHtml(spec.phase)}mm² · ` : ''}${activeAmpGrp}. Grup</span>
                 </div>
                 <div class="flex items-center gap-1 overflow-x-auto pb-0.5 no-scrollbar">
                     ${cableList.map(sec => {
@@ -5150,27 +5256,85 @@ function renderLinyeManualSpecEditor(spec, targetType, exitIdx = -1, accentCls =
                 </div>
             </div>
 
-            <!-- Icu / Ib / Iz (otomatik hesaplanır, elle değiştirilebilir) -->
-            <div class="grid grid-cols-3 gap-1.5 pt-0.5">
-                <div>
-                    <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Icu (kA)</label>
-                    <input id="${idPrefix}_icu" type="text" inputmode="decimal" value="${escapeHtml(spec.icu || '')}" placeholder="${isTms ? '36' : '6'}"
-                        oninput="setLinyeSpecInput(${argPrefix}, 'icu', this.value)"
-                        class="w-full h-7 border border-slate-300 rounded-md px-2 font-mono font-bold text-xs bg-white text-slate-900 focus:border-slate-500 focus:outline-none">
+            <!-- 5. Icu / Ib / Iz -->
+            <div class="lgb-step-row ${nextStepKey === 'vals' ? 'is-next' : ''} space-y-1">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="inline-flex items-center gap-1.5 text-[10px] font-bold text-slate-600">
+                        ${renderLinyeStepBadge(5, hasVals, nextStepKey === 'vals')}
+                        <span>Icu / Ib / Iz</span>
+                    </span>
+                    ${!hasVals && nextStepKey === 'vals' ? `<span class="text-[10px] font-semibold text-amber-700">Eksik değer</span>` : ''}
                 </div>
-                <div>
-                    <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Ib (A)</label>
-                    <input id="${idPrefix}_ib" type="text" inputmode="decimal" value="${escapeHtml(spec.ib || '')}" placeholder="-"
-                        oninput="setLinyeSpecInput(${argPrefix}, 'ib', this.value)"
-                        class="w-full h-7 border border-slate-300 rounded-md px-2 font-mono font-bold text-xs bg-white text-slate-900 focus:border-slate-500 focus:outline-none">
-                </div>
-                <div>
-                    <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Iz (A)</label>
-                    <input id="${idPrefix}_iz" type="text" inputmode="decimal" value="${escapeHtml(spec.iz || '')}" placeholder="-"
-                        oninput="setLinyeSpecInput(${argPrefix}, 'iz', this.value)"
-                        class="w-full h-7 border border-slate-300 rounded-md px-2 font-mono font-bold text-xs bg-white text-slate-900 focus:border-slate-500 focus:outline-none">
+                <div class="grid grid-cols-3 gap-1.5">
+                    <div>
+                        <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Icu (kA)</label>
+                        <input id="${idPrefix}_icu" type="text" inputmode="decimal" value="${escapeHtml(spec.icu || '')}" placeholder="${isTms ? '36' : '6'}"
+                            oninput="setLinyeSpecInput(${argPrefix}, 'icu', this.value)"
+                            class="w-full h-7 border ${inputHighlight(hasIcu)} rounded-md px-2 font-mono font-bold text-xs text-slate-900 focus:border-slate-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Ib (A)</label>
+                        <input id="${idPrefix}_ib" type="text" inputmode="decimal" value="${escapeHtml(spec.ib || '')}" placeholder="-"
+                            oninput="setLinyeSpecInput(${argPrefix}, 'ib', this.value)"
+                            class="w-full h-7 border ${inputHighlight(hasIb)} rounded-md px-2 font-mono font-bold text-xs text-slate-900 focus:border-slate-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Iz (A)</label>
+                        <input id="${idPrefix}_iz" type="text" inputmode="decimal" value="${escapeHtml(spec.iz || '')}" placeholder="-"
+                            oninput="setLinyeSpecInput(${argPrefix}, 'iz', this.value)"
+                            class="w-full h-7 border ${inputHighlight(hasIz)} rounded-md px-2 font-mono font-bold text-xs text-slate-900 focus:border-slate-500 focus:outline-none">
+                    </div>
                 </div>
             </div>
+        </div>
+    `;
+}
+
+function renderLinyeNodeFlowFooter(st, activeNode) {
+    const order = [];
+    if (st.feederEnabled) order.push({ id: 'feeder', label: isLinyeCurveTms(st.feeder?.curve) ? 'Ana TMŞ' : 'Şalter' });
+    if (st.rcdEnabled) order.push({ id: 'rcd', label: 'KAKR' });
+    if ((st.exits || []).some(ex => (parseInt(ex.count, 10) || 0) > 0)) order.push({ id: 'exits', label: 'Çıkışlar' });
+
+    const curStatus = getLinyeNodeStatus(st, activeNode);
+    const curIdx = order.findIndex(o => o.id === activeNode);
+    const nextItem = (curIdx >= 0 && curIdx + 1 < order.length) ? order[curIdx + 1] : null;
+    const firstIncompleteOther = order.find(o => o.id !== activeNode && !getLinyeNodeStatus(st, o.id).complete) || null;
+
+    const missingText = curStatus.missing.length
+        ? `<span class="text-[10px] font-semibold text-amber-700 truncate">Eksik: ${escapeHtml(curStatus.missing.map(m => m.label).join(', '))}</span>`
+        : `<span class="text-[10px] font-bold text-emerald-700 inline-flex items-center gap-1"><i class="fa-solid fa-check text-[9px]"></i>Tamam</span>`;
+
+    let actionBtn = '';
+    if (nextItem) {
+        actionBtn = `
+            <button type="button" onclick="selectOrToggleLinyeSvgNode('${nextItem.id}')"
+                class="h-7 px-2.5 rounded-md font-bold text-[11px] inline-flex items-center gap-1 shrink-0 active:scale-95 transition ${
+                    curStatus.complete
+                        ? 'bg-slate-900 hover:bg-slate-800 text-white'
+                        : 'bg-white hover:bg-slate-100 text-slate-700 border border-slate-300'
+                }">
+                <span>Sonraki: ${escapeHtml(nextItem.label)}</span>
+                <i class="fa-solid fa-arrow-right text-[10px]"></i>
+            </button>
+        `;
+    } else if (firstIncompleteOther) {
+        const incMissing = getLinyeNodeStatus(st, firstIncompleteOther.id).missing;
+        actionBtn = `
+            <button type="button" onclick="selectOrToggleLinyeSvgNode('${firstIncompleteOther.id}')"
+                class="h-7 px-2.5 rounded-md bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 font-bold text-[10px] inline-flex items-center gap-1 shrink-0 active:scale-95 transition">
+                <span>Eksik: ${escapeHtml(firstIncompleteOther.label)} (${escapeHtml(incMissing[0]?.label || '')})</span>
+                <i class="fa-solid fa-arrow-right text-[9px]"></i>
+            </button>
+        `;
+    }
+
+    if (!actionBtn && curStatus.complete) return '';
+
+    return `
+        <div class="pt-1.5 border-t border-slate-200/80 flex items-center justify-between gap-2">
+            <div class="min-w-0 flex-1">${missingText}</div>
+            ${actionBtn}
         </div>
     `;
 }
@@ -5200,7 +5364,7 @@ function renderLinyeGroupNodeInspector(st) {
                     </div>
                 </div>
                 ${st.feederEnabled
-                    ? renderLinyeManualSpecEditor(fSpec, 'feeder', -1, isTms ? 'bg-amber-700 text-white border-amber-700' : 'bg-slate-900 text-white border-slate-900')
+                    ? `${renderLinyeManualSpecEditor(fSpec, 'feeder', -1, isTms ? 'bg-amber-700 text-white border-amber-700' : 'bg-slate-900 text-white border-slate-900')}${renderLinyeNodeFlowFooter(st, 'feeder')}`
                     : ''}
             </div>
         `;
@@ -5210,6 +5374,9 @@ function renderLinyeGroupNodeInspector(st) {
         ensureGroupRcdTripValues(st, false);
         const rSpec = st.rcd || Object.assign(createBlankLinyeSpec({ curve: 'Rccb' }), { nominalMa: '30' });
         const nom = String(rSpec.nominalMa || '30');
+        const hasRcdTrip = Boolean(String(st.rcdTripI || '').trim() && String(st.rcdTripT || '').trim());
+        const rSpecMissing = getLinyeSpecMissingSteps(rSpec);
+        const isRcdTripNext = (rSpecMissing.length === 0 && !hasRcdTrip);
         return `
             <div class="p-2.5 rounded-xl border border-slate-300 border-l-4 border-l-emerald-600 bg-white space-y-2">
                 <div class="flex items-center justify-between gap-2">
@@ -5230,16 +5397,22 @@ function renderLinyeGroupNodeInspector(st) {
                 </div>
                 ${st.rcdEnabled ? `
                     ${renderLinyeManualSpecEditor(rSpec, 'rcd', -1, 'bg-emerald-700 text-white border-emerald-700')}
-                    <div class="pt-1.5 border-t border-slate-100 space-y-1.5">
-                        <div class="flex items-center gap-1.5">
-                            <button type="button" onclick="setLinyeRcdNominalMa('30')"
-                                class="h-6 px-2 rounded-md font-mono text-[10px] font-bold border transition ${nom === '30' ? 'bg-emerald-700 text-white border-emerald-700' : 'bg-slate-50 text-slate-700 border-slate-300'}">
-                                30mA
-                            </button>
-                            <button type="button" onclick="setLinyeRcdNominalMa('300')"
-                                class="h-6 px-2 rounded-md font-mono text-[10px] font-bold border transition ${nom === '300' ? 'bg-emerald-700 text-white border-emerald-700' : 'bg-slate-50 text-slate-700 border-slate-300'}">
-                                300mA
-                            </button>
+                    <div class="lgb-step-row ${isRcdTripNext ? 'is-next' : ''} space-y-1.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="inline-flex items-center gap-1.5 text-[10px] font-bold text-slate-600">
+                                ${renderLinyeStepBadge(6, hasRcdTrip, isRcdTripNext)}
+                                <span>Kaçak Akım Testi</span>
+                            </span>
+                            <div class="flex items-center gap-1">
+                                <button type="button" onclick="setLinyeRcdNominalMa('30')"
+                                    class="h-6 px-2 rounded-md font-mono text-[10px] font-bold border transition ${nom === '30' ? 'bg-emerald-700 text-white border-emerald-700' : 'bg-slate-50 text-slate-700 border-slate-300'}">
+                                    30mA
+                                </button>
+                                <button type="button" onclick="setLinyeRcdNominalMa('300')"
+                                    class="h-6 px-2 rounded-md font-mono text-[10px] font-bold border transition ${nom === '300' ? 'bg-emerald-700 text-white border-emerald-700' : 'bg-slate-50 text-slate-700 border-slate-300'}">
+                                    300mA
+                                </button>
+                            </div>
                         </div>
                         <div class="flex items-end gap-1.5">
                             <div class="flex-1 min-w-0">
@@ -5261,6 +5434,7 @@ function renderLinyeGroupNodeInspector(st) {
                             </button>
                         </div>
                     </div>
+                    ${renderLinyeNodeFlowFooter(st, 'rcd')}
                 ` : ''}
             </div>
         `;
@@ -5308,6 +5482,7 @@ function renderLinyeGroupNodeInspector(st) {
                         </div>
                     `).join('')}
                 </div>
+                ${renderLinyeNodeFlowFooter(st, 'exits')}
             `}
         </div>
     `;
@@ -5430,7 +5605,11 @@ function renderLinyeGroupBuilderModal(useOpenModal = false) {
     } else {
         const bodyEl = document.getElementById('modalBody');
         const footerEl = document.getElementById('modalFooter');
-        if (bodyEl) bodyEl.innerHTML = bodyHtml;
+        const prevScroll = bodyEl ? bodyEl.scrollTop : 0;
+        if (bodyEl) {
+            bodyEl.innerHTML = bodyHtml;
+            bodyEl.scrollTop = prevScroll;
+        }
         if (footerEl) footerEl.innerHTML = footerHtml;
     }
 }
@@ -5547,6 +5726,12 @@ function selectOrToggleLinyeSvgNode(node) {
     st.activeNode = node;
     syncLinyeGroupDerivedValues(st);
     renderLinyeGroupBuilderModal(false);
+    if (typeof document !== 'undefined') {
+        const svgEl = document.getElementById('lgbLiveSvgWrap');
+        if (svgEl && typeof svgEl.scrollIntoView === 'function') {
+            svgEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+    }
 }
 window.selectOrToggleLinyeSvgNode = selectOrToggleLinyeSvgNode;
 
