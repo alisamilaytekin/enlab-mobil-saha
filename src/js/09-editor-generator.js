@@ -2026,33 +2026,24 @@ function updateRelativeSavedBadge() {
     const editorSubLabel = document.getElementById('editorHeaderSubLabel');
     if (!AppState.lastSavedAt) return;
     if (AppState.saveTimer) return;
-    const diffSec = Math.max(0, Math.floor((Date.now() - AppState.lastSavedAt) / 1000));
-    let relText = 'Az önce kaydedildi';
-    if (diffSec >= 3600) {
-        relText = `${Math.floor(diffSec / 3600)} sa önce`;
-    } else if (diffSec >= 60) {
-        relText = `${Math.floor(diffSec / 60)} dk önce`;
-    }
+    const savedDate = new Date(AppState.lastSavedAt);
+    const pad2 = n => String(n).padStart(2, '0');
+    const timeText = `${pad2(savedDate.getHours())}:${pad2(savedDate.getMinutes())}:${pad2(savedDate.getSeconds())}`;
     const mode = AppState.lastSavedMode || 'local';
     const iconHtml = mode === 'offline'
         ? '<i class="fa-solid fa-floppy-disk text-sky-600 mr-1"></i>'
         : '<i class="fa-solid fa-check text-emerald-600 mr-1"></i>';
-    const html = `${iconHtml}${relText}`;
     if (badge) {
         badge.classList.remove('hidden');
-        badge.innerHTML = html;
+        badge.innerHTML = `${iconHtml}${timeText}`;
     }
     if (editorBadge) {
         editorBadge.classList.remove('hidden');
-        editorBadge.innerHTML = html;
+        editorBadge.innerHTML = `${iconHtml}Kayıt ${timeText}`;
         if (editorSubLabel) editorSubLabel.classList.add('hidden');
     }
 }
 window.updateRelativeSavedBadge = updateRelativeSavedBadge;
-
-if (typeof window !== 'undefined' && !window._enlabRelativeSaveTicker) {
-    window._enlabRelativeSaveTicker = setInterval(updateRelativeSavedBadge, 30000);
-}
 
 
 

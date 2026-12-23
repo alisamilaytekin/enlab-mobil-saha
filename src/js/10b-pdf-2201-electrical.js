@@ -645,6 +645,14 @@ function buildPdfPages2201IbmCarbon(insp, fd, ci, reportNo, formCode, area0, are
         const qTitle = sanitizeIbmTechnicalText(qItem.question || '');
         const sym = formatSymbolForPrint(rawVal || '');
         const lowTitle = qTitle.toLocaleLowerCase('tr-TR');
+        const customTxt = String((fd.visualCustomText && fd.visualCustomText[`q_${qItem.guid}`]) || '').trim();
+        if (customTxt && sym !== 'N' && sym !== 'G') {
+            if (sym === 'X' || sym === '✕') {
+                const defRef = findDefectRefForQuestion(qTitle);
+                return `${renderEvalText(rawVal, defRef)} <span class="ibm-eval-data">${escapeHtml(customTxt)}</span>`;
+            }
+            return `<span class="ibm-eval-data">${escapeHtml(customTxt)}</span>`;
+        }
         // "Fotoğraf tarihi" ve "Fotoğraf no." değerlendirme değil veri alanıdır: Uygun seçiliyse gerçek tarih/foto ref göster
         if (lowTitle === 'fotoğraf tarihi' && sym === '✓') {
             return reportDateDisplay
@@ -1363,6 +1371,15 @@ function buildPdfPages2201(insp, fd, ci, reportNo, formCode, activePdfTheme) {
 
         const renderCompleteVisualTopicBlock = (subNumberTitle, questions, showHeaderRow = true, showLegendRow = true) => {
             const currentTheme = activePdfTheme;
+            const getVisualCellOut = (qObj, symVal, useBadge) => {
+                const customTxt = String((fd.visualCustomText && qObj && fd.visualCustomText[`q_${qObj.guid}`]) || '').trim();
+                if (customTxt && symVal !== 'N' && symVal !== 'G') {
+                    const txtHtml = `<span style="font-size:6.2pt;font-weight:700;color:#0f172a;line-height:1.15;word-break:break-word;">${escapeHtml(customTxt)}</span>`;
+                    if (symVal === 'X') return `${useBadge ? formatSymbolBadge(symVal) : symVal} ${txtHtml}`;
+                    return txtHtml;
+                }
+                return useBadge ? formatSymbolBadge(symVal) : symVal;
+            };
             if (isRamsTheme(currentTheme)) {
                 // Dual column (2-sütun) layout matching Ministry format!
                 const mid = Math.ceil(questions.length / 2);
@@ -1371,14 +1388,14 @@ function buildPdfPages2201(insp, fd, ci, reportNo, formCode, activePdfTheme) {
                     const qL = questions[i];
                     const letterL = letters[i] || (i + 1);
                     const symL = formatSymbolForPrint(fd.answers[`q_${qL.guid}`] || '');
-                    const badgeL = formatSymbolBadge(symL);
+                    const badgeL = getVisualCellOut(qL, symL, true);
                     const badClsL = (useRamsMinistryEnhanced2201 && symL === 'X') ? ' class="tkm-cell-bad"' : '';
 
                     const rightIdx = i + mid;
                     const qR = rightIdx < questions.length ? questions[rightIdx] : null;
                     const letterR = qR ? (letters[rightIdx] || (rightIdx + 1)) : '';
                     const symR = qR ? formatSymbolForPrint(fd.answers[`q_${qR.guid}`] || '') : '';
-                    const badgeR = qR ? formatSymbolBadge(symR) : '';
+                    const badgeR = qR ? getVisualCellOut(qR, symR, true) : '';
                     const badClsR = (useRamsMinistryEnhanced2201 && symR === 'X') ? ' class="tkm-cell-bad"' : '';
 
                     rowsHtml += `
@@ -1434,15 +1451,16 @@ function buildPdfPages2201(insp, fd, ci, reportNo, formCode, activePdfTheme) {
                 `;
             }
 
-            // CLASSIC THEME (100% UNCHANGED)
+            // CLASSIC THEME
             const rowsHtml = questions.map((q, idx) => {
                 const letter = letters[idx] || (idx + 1);
                 const sym = formatSymbolForPrint(fd.answers[`q_${q.guid}`] || '');
+                const cellOut = getVisualCellOut(q, sym, false);
                 return `
                     <tr>
                         <td style="text-align:center;font-weight:700;">${letter}</td>
                         <td style="text-align:left;padding-left:6px;">${q.question}</td>
-                        <td style="text-align:center;">${sym}</td>
+                        <td style="text-align:center;">${cellOut}</td>
                     </tr>
                 `;
             }).join('');

@@ -8541,6 +8541,11 @@ function paintInspectionEditorUI() {
         });
     }
 
+    // Aktif gözle kontrol araması varsa yeniden çizim sonrası filtreyi koru
+    if (AppState.visualSearchQuery && typeof filterVisualCheckQuestionsLive === 'function') {
+        filterVisualCheckQuestionsLive(AppState.visualSearchQuery);
+    }
+
     // Odaklanılmış eleman varsa odağı ve imleç konumunu geri yükle
     if (activeId) {
         const el = document.getElementById(activeId);
@@ -10807,12 +10812,12 @@ function renderElectrical2201AreaBlock(area, secNum, opts = {}) {
 
             ${area.index === 2 ? `
 
-                <div class="px-3 py-2 bg-white border-b border-slate-200 space-y-2">
+                <div class="px-3 py-2 bg-white border-b border-slate-200">
 
                     <div class="flex items-center gap-1.5">
                         <div class="relative flex-1 min-w-[140px]">
 
-                            <i class="fa-solid fa-magnifying-glass absolute left-2.5 top-2.5 text-slate-500 text-[11px]"></i>
+                            <i class="fa-solid fa-magnifying-glass absolute left-2.5 top-3 text-slate-500 text-[11px] pointer-events-none"></i>
 
                             <input type="text" id="visualCheckSearchInput" value="${escapeHtml(AppState.visualSearchQuery || '')}"
 
@@ -10820,7 +10825,14 @@ function renderElectrical2201AreaBlock(area, secNum, opts = {}) {
 
                                 placeholder="Maddelerde ara..."
 
-                                class="w-full h-9 bg-slate-50 border border-slate-300 rounded-lg pl-8 pr-3 text-xs text-slate-900 focus:bg-white focus:border-slate-500 focus:outline-none">
+                                class="w-full h-9 bg-slate-50 border border-slate-300 rounded-lg pl-8 pr-8 text-xs text-slate-900 focus:bg-white focus:border-slate-500 focus:outline-none">
+
+                            <button type="button" id="visualCheckSearchClearBtn"
+                                onclick="AppState.visualSearchQuery=''; const inp=document.getElementById('visualCheckSearchInput'); if(inp){inp.value=''; inp.focus();} filterVisualCheckQuestionsLive('');"
+                                aria-label="Aramayı temizle"
+                                class="${AppState.visualSearchQuery ? '' : 'hidden'} absolute right-1.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-md text-slate-500 hover:bg-slate-200/70 hover:text-slate-800 flex items-center justify-center text-xs font-bold">
+                                ×
+                            </button>
 
                         </div>
                         <button type="button"
@@ -10833,10 +10845,6 @@ function renderElectrical2201AreaBlock(area, secNum, opts = {}) {
                             <i class="fa-solid fa-filter text-[10px]"></i>
                             <span>Kusurlar (${comp ? comp.visualDefects : 0})</span>
                         </button>
-                    </div>
-
-                    <div class="text-[11px] font-medium text-slate-600 px-0.5">
-                        <span class="text-emerald-700 font-bold">✓</span> Uygun · <span class="text-rose-600 font-bold">✕</span> Kusur · <span class="text-slate-700 font-bold">N</span> Uyg.Yok · <span class="text-amber-700 font-bold">G</span> Görülmedi
                     </div>
 
                 </div>
@@ -10855,7 +10863,55 @@ function renderElectrical2201AreaBlock(area, secNum, opts = {}) {
 
 }
 
+function toggleVisualCustomTextInput(qKey) {
+    if (!AppState.openVisualCustomText) AppState.openVisualCustomText = {};
+    const fd = AppState.currentFormData;
+    const hasVal = Boolean(String(fd?.visualCustomText?.[qKey] || '').trim());
+    const currentlyOpen = AppState.openVisualCustomText[qKey] === undefined ? hasVal : Boolean(AppState.openVisualCustomText[qKey]);
+    AppState.openVisualCustomText[qKey] = !currentlyOpen;
+    paintInspectionEditorUI();
+    if (AppState.openVisualCustomText[qKey]) {
+        setTimeout(() => {
+            const inp = document.getElementById(`visualCustomText_${qKey}`);
+            if (inp) inp.focus();
+        }, 20);
+    }
+}
+window.toggleVisualCustomTextInput = toggleVisualCustomTextInput;
 
+function handleVisualCustomTextInput(qKey, value) {
+    const fd = AppState.currentFormData;
+    if (!fd) return;
+    if (!fd.visualCustomText || typeof fd.visualCustomText !== 'object') fd.visualCustomText = {};
+    const strVal = String(value ?? '');
+    if (strVal.trim()) {
+        fd.visualCustomText[qKey] = strVal;
+        if (!String(fd.answers?.[qKey] || '').trim()) {
+            fd.answers[qKey] = 'Uygun';
+        }
+    } else {
+        delete fd.visualCustomText[qKey];
+    }
+    triggerAutoSave();
+}
+window.handleVisualCustomTextInput = handleVisualCustomTextInput;
+
+function fillVisualCustomTextToday(qKey) {
+    const todayIso = typeof getLocalTodayIso === 'function' ? getLocalTodayIso() : new Date().toISOString().slice(0, 10);
+    const fmt = /^\d{4}-\d{2}-\d{2}$/.test(todayIso) ? todayIso.split('-').reverse().join('.') : todayIso;
+    if (!AppState.openVisualCustomText) AppState.openVisualCustomText = {};
+    AppState.openVisualCustomText[qKey] = true;
+    handleVisualCustomTextInput(qKey, fmt);
+    paintInspectionEditorUI();
+    setTimeout(() => {
+        const inp = document.getElementById(`visualCustomText_${qKey}`);
+        if (inp) {
+            inp.focus();
+            try { inp.setSelectionRange(fmt.length, fmt.length); } catch (e) {}
+        }
+    }, 20);
+}
+window.fillVisualCustomTextToday = fillVisualCustomTextToday;
 
 function renderElectrical2201Topic(area, topic, secNum) {
 
@@ -10909,8 +10965,16 @@ function renderElectrical2201Topic(area, topic, secNum) {
             const safeQTitle = escapeForJs(q.question);
             const itemCode = `${subNum}-${letters[qIdx] || (qIdx + 1)}`;
             const linkedPhotoCount = photosArr.filter(p => p && (p.linkedQuestionKey === qKey || p.linkedItemCode === itemCode)).length;
+            const lowQTitle = String(q.question || '').trim().toLocaleLowerCase('tr-TR');
+            const isThermalDateQ = (lowQTitle === 'fotoğraf tarihi');
+            const isThermalNoQ = (lowQTitle === 'fotoğraf no.' || lowQTitle === 'fotoğraf no');
+            const isThermalCustomField = isThermalDateQ || isThermalNoQ;
+            const customText = isThermalCustomField ? String(AppState.currentFormData?.visualCustomText?.[qKey] || '') : '';
+            const explicitCustomState = AppState.openVisualCustomText?.[qKey];
+            const isCustomOpen = isThermalCustomField && (explicitCustomState === undefined ? Boolean(customText.trim()) : Boolean(explicitCustomState));
 
-            // Kompakt 40x36px sağa yaslı 4'lü segmented kontrol [✓|✕|N|G]
+            // Kompakt 4'lü segmented kontrol [✓|✕|N|G] (+ termal tarih/foto no için ek yazı butonu)
+            const btnWCls = isThermalCustomField ? 'w-9' : 'w-10';
             const quickBtns = [
                 { v: 'Uygun', lbl: '✓', title: 'Uygun', activeCls: 'bg-emerald-600 text-white' },
                 { v: 'Uygun Değil', lbl: '✕', title: 'Uygun Değil (Kusur Seç)', activeCls: 'bg-rose-600 text-white' },
@@ -10921,7 +10985,7 @@ function renderElectrical2201Topic(area, topic, secNum) {
                 return `
                     <button type="button" onclick="handleAnswerChange('${qKey}', '${b.v}', '${safeQTitle}')"
                         title="${b.title}" aria-label="${b.title}"
-                        class="w-10 h-9 text-[13px] font-bold flex items-center justify-center transition ${
+                        class="${btnWCls} h-9 text-[13px] font-bold flex items-center justify-center transition ${
                             isSel ? b.activeCls : 'bg-white hover:bg-slate-50 text-slate-700'
                         }">
                         ${b.lbl}
@@ -10929,23 +10993,55 @@ function renderElectrical2201Topic(area, topic, secNum) {
                 `;
             }).join('');
 
+            const customTextBtnHtml = isThermalCustomField ? `
+                <button type="button" onclick="toggleVisualCustomTextInput('${qKey}')"
+                    title="Ek yazı / değer yaz" aria-label="Ek yazı yaz"
+                    class="h-9 px-2 rounded-lg border text-[11px] font-bold flex items-center gap-1 shrink-0 transition active:scale-95 ${
+                        (isCustomOpen || customText.trim())
+                            ? 'bg-slate-900 text-white border-slate-900'
+                            : 'bg-white hover:bg-slate-50 text-slate-700 border-slate-300'
+                    }">
+                    <i class="fa-solid fa-pen text-[10px]"></i>
+                    <span>Yazı</span>
+                </button>
+            ` : '';
+
             return `
 
                 <div data-visual-row="1" data-visual-defect="${isDefect ? '1' : '0'}" data-visual-q-title="${escapeHtml(q.question)}" data-visual-code="${escapeHtml(itemCode)}" class="border-b border-slate-200 last:border-b-0 ${isDefect ? 'bg-rose-50/45' : ''}">
 
-                    <div class="px-3 py-2 flex items-center justify-between gap-2.5 text-xs">
+                    <div class="px-3 py-2 flex items-center justify-between gap-2 text-xs">
 
                         <div class="min-w-0 flex-1 text-slate-900 leading-snug">
 
                             <span class="font-bold text-slate-600 mr-1">${letters[qIdx] || (qIdx + 1)}.</span>${q.question}
+                            ${(!isCustomOpen && customText.trim()) ? `<div class="mt-0.5 inline-block px-1.5 py-0.5 rounded bg-slate-100 border border-slate-300 text-[10px] font-semibold text-slate-700">${escapeHtml(customText.trim())}</div>` : ''}
 
                         </div>
 
-                        <div class="inline-flex rounded-lg border border-slate-300 overflow-hidden divide-x divide-slate-200 shrink-0 bg-white">
-                            ${quickBtns}
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <div class="inline-flex rounded-lg border border-slate-300 overflow-hidden divide-x divide-slate-200 shrink-0 bg-white">
+                                ${quickBtns}
+                            </div>
+                            ${customTextBtnHtml}
                         </div>
 
                     </div>
+
+                    ${isCustomOpen ? `
+                        <div class="mx-3 mb-2.5 p-2 rounded-lg bg-slate-50 border border-slate-300 flex items-center gap-1.5">
+                            <input type="text" id="visualCustomText_${qKey}" value="${escapeHtml(customText)}"
+                                oninput="handleVisualCustomTextInput('${qKey}', this.value)"
+                                placeholder="${isThermalDateQ ? 'Örn: 23.12.2026 veya ek açıklama...' : 'Örn: IR_0045, F1-F3...'}"
+                                class="flex-1 min-w-0 h-8 border border-slate-400/80 bg-white rounded-md px-2.5 text-xs font-semibold text-slate-900 focus:border-slate-900 focus:outline-none">
+                            ${isThermalDateQ ? `
+                                <button type="button" onclick="fillVisualCustomTextToday('${qKey}')"
+                                    class="h-8 px-2 rounded-md bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-[11px] font-semibold shrink-0 transition">
+                                    Bugün
+                                </button>
+                            ` : ''}
+                        </div>
+                    ` : ''}
 
                     ${isDefect ? `
 
@@ -10981,7 +11077,7 @@ function renderElectrical2201Topic(area, topic, secNum) {
 
         return `
 
-            <div class="bg-white border-y border-slate-300/90 first:border-t-0 last:border-b-0">
+            <div data-visual-topic="1" class="bg-white border-y border-slate-300/90 first:border-t-0 last:border-b-0">
 
                 <div class="px-3 py-2 bg-slate-100 border-b border-slate-300/80 flex items-start gap-2">
 
@@ -11174,7 +11270,7 @@ function renderElectrical2201QuestionInput(q, areaIdx, topicIdx, isFlatRow = fal
             [ELEC_21_GUIDS.HAS_PROJECT]: { good: ['var'], bad: ['yok'] },
             [ELEC_21_GUIDS.HAS_SINGLE_LINE]: { good: ['var'], bad: ['yok'] },
             'b5b1fe8c-0b83-4727-8d53-3064990806ce': { good: ['yok'], bad: ['var'] }, // Kapsamlı değişiklik (>%20)
-            'ddb49ead-c7b4-42b9-b449-0cc456ce6fbc': { good: ['evet'], bad: ['hayır'] }, // DKD kullanılmış mı?
+            'ddb49ead-c7b4-42b9-b449-0cc456ce6fbc': { good: ['evet'], bad: [] }, // DKD kullanılmış mı? (Olmaması uygunsuz değildir)
             'ac00a719-779a-4eed-a17c-153d5d1c2342': { good: ['var'], bad: ['yok'] } // Önceki periyodik kontrol etiketi
         };
         const polarity = is22ProtectionItem
@@ -11360,10 +11456,7 @@ function renderElectrical2201QuestionInput(q, areaIdx, topicIdx, isFlatRow = fal
             <div class="${isFlatRow ? 'px-3 py-2.5' : 'p-2.5 rounded-lg border border-slate-200 bg-white'} ${isDisabled ? 'bg-slate-50/80' : ''} space-y-1.5">
                 <div class="flex items-center justify-between gap-2">
                     <label class="block text-[11px] font-semibold ${isDisabled ? 'text-slate-600' : 'text-slate-800'} leading-snug">${cleanTitle}</label>
-                    <div class="flex items-center gap-1.5 shrink-0">
-                        ${opts.memoryBadge ? `<span class="px-1.5 py-0.5 rounded bg-sky-50 text-sky-800 border border-sky-200 text-[9px] font-semibold">İş Emri Hafızası</span>` : ''}
-                        ${opts.disabledHint ? `<span class="text-[10px] font-semibold text-slate-600">${escapeHtml(opts.disabledHint)}</span>` : ''}
-                    </div>
+                    ${opts.disabledHint ? `<span class="text-[10px] font-semibold text-slate-600 shrink-0">${escapeHtml(opts.disabledHint)}</span>` : ''}
                 </div>
                 ${chipsBlockHtml}
                 ${showCustomInput ? `
@@ -11550,19 +11643,19 @@ function renderElectrical2201QuestionInput(q, areaIdx, topicIdx, isFlatRow = fal
     }
 
     const xInputCls = isDkdDisabled
-        ? 'border-slate-200 bg-slate-100 text-slate-600 font-medium cursor-not-allowed'
+        ? 'border-slate-300 bg-slate-100 text-slate-600 font-medium cursor-not-allowed'
         : (isMarkedX || rangeSeverity === 'error')
             ? 'border-rose-500 bg-rose-50/60 text-rose-800 font-bold'
             : rangeSeverity === 'warn'
                 ? 'border-amber-500 bg-amber-50/60 text-amber-900 font-bold'
-                : 'border-slate-300 bg-slate-50/70 focus:bg-white font-semibold text-slate-900';
+                : 'border-slate-400/90 bg-white focus:border-slate-900 font-semibold text-slate-900';
 
     return `
 
         <div class="${isFlatRow ? 'px-3 py-2.5' : 'p-2.5 rounded-lg border border-slate-200 bg-white'} ${(isMarkedX || rangeSeverity === 'error') ? 'bg-rose-50/45' : ''} ${isDkdDisabled ? 'bg-slate-50/80' : ''} flex flex-col justify-between">
 
             <div class="flex items-center justify-between gap-1.5 mb-1">
-                <label class="block text-[11px] font-semibold ${isDkdDisabled ? 'text-slate-600' : 'text-slate-800'} leading-snug">${cleanTitle}</label>
+                <label class="block text-[11px] font-bold ${isDkdDisabled ? 'text-slate-600' : 'text-slate-800'} leading-snug">${cleanTitle}</label>
                 ${isVFF ? `<button type="button" onclick="randomizeElectrical61Voltage()" class="h-5 px-1.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 text-[10px] font-semibold shrink-0 transition" title="393-397 V arası rastgele seç">393-397</button>` : ''}
                 ${isDkdDisabled ? `<span class="text-[10px] font-semibold text-slate-600 shrink-0">DKD yok</span>` : ''}
                 ${isIk3 ? `<button type="button" onclick="AppState._unlockComputedIk3=false; syncElectrical61AutoCalculations(AppState.currentFormData); paintInspectionEditorUI();" class="text-[10px] font-semibold text-slate-600 underline shrink-0">Otomatiğe dön</button>` : ''}
@@ -11576,7 +11669,7 @@ function renderElectrical2201QuestionInput(q, areaIdx, topicIdx, isFlatRow = fal
 
                 placeholder=""
 
-                class="w-full h-8 border ${xInputCls} rounded-lg px-2.5 text-xs focus:border-slate-500 focus:outline-none">
+                class="w-full h-9 border-[1.5px] ${xInputCls} rounded-lg px-2.5 text-xs focus:outline-none">
 
             ${rangeWarning ? `
                 <div class="mt-1 text-[10px] font-semibold flex items-center gap-1 ${rangeSeverity === 'error' ? 'text-rose-700' : 'text-amber-700'}">
@@ -12196,9 +12289,11 @@ function renderDynamicTableTopic(area, topic, subNum, tKey) {
     const expandedIdx = isAccordionTable ? AppState.expandedTableRows[tKey] : null;
 
     if (isSection64) {
-        gridClass = 'grid-cols-3 sm:grid-cols-4 gap-1.5';
-    } else if (!isSection65) {
-        gridClass = 'grid-cols-2 gap-1.5';
+        gridClass = 'grid-cols-3 sm:grid-cols-4 gap-2';
+    } else if (isSection65 || isSection66) {
+        gridClass = 'grid-cols-2 gap-2.5';
+    } else {
+        gridClass = 'grid-cols-2 gap-2';
     }
 
     const panelIk3ForAccordion = isSection64
@@ -12416,15 +12511,18 @@ function renderDynamicTableTopic(area, topic, subNum, tKey) {
         // KAPALI KOMPAKT SATIR (~44px): Yüzlerce linye tek bakışta taranır, dokununca sadece bu açılır!
         if (isAccordionTable && !isExpanded) {
             const isChecked = isMultiSelect && AppState.selectedLinyeRows.includes(rIdx);
+            const standaloneCardCls = !isSection64
+                ? 'rounded-xl border border-slate-300 shadow-xs'
+                : (isInExpandedGroup ? 'border-l-2 border-slate-300' : '');
             return `
                 ${expGroupHeaderHtml}
                 <div onclick="${isMultiSelect ? `toggleLinyeRowSelect(${rIdx})` : `toggleTopicTableRowExpand('${tKey}', ${rIdx})`}"
-                    class="px-3 py-2 flex items-center gap-2 cursor-pointer hover:bg-slate-50 active:bg-slate-100 transition ${isInExpandedGroup ? 'border-l-2 border-slate-300' : ''} ${isChecked ? 'bg-sky-50/70' : (isStatusBad ? 'bg-rose-50/40' : 'bg-white')}">
+                    class="px-3 py-2.5 flex items-center gap-2 cursor-pointer hover:bg-slate-50 active:bg-slate-100 transition ${standaloneCardCls} ${isChecked ? 'bg-sky-50/70' : (isStatusBad ? 'bg-rose-50/40' : 'bg-white')}">
                     ${isMultiSelect ? `
                         <input type="checkbox" ${isChecked ? 'checked' : ''} onclick="event.stopPropagation(); toggleLinyeRowSelect(${rIdx});"
                             class="w-4 h-4 rounded border-slate-400 accent-slate-900 shrink-0">
                     ` : ''}
-                    <span class="font-mono text-[11px] font-semibold text-slate-500 w-7 shrink-0 tabular-nums">#${rIdx + 1}</span>
+                    <span class="${!isSection64 ? 'px-1.5 py-0.5 rounded bg-slate-100 border border-slate-300 text-slate-700 font-mono text-[10px] font-bold shrink-0 tabular-nums' : 'font-mono text-[11px] font-semibold text-slate-500 w-7 shrink-0 tabular-nums'}">#${rIdx + 1}</span>
                     <div class="min-w-0 flex-1">
                         <div class="flex items-baseline gap-1.5 min-w-0">
                             <span class="font-semibold text-xs ${isStatusBad ? 'text-rose-900' : 'text-slate-900'} truncate">${escapeHtml(summary.title)}</span>
@@ -12461,7 +12559,7 @@ function renderDynamicTableTopic(area, topic, subNum, tKey) {
                         `;
                     }).join('')}
                 </div>
-                <div class="pointer-events-none absolute right-0 top-0 bottom-0 w-8 bg-gradient-to-l from-slate-50 to-transparent"></div>
+                <div class="pointer-events-none absolute right-0 top-0 bottom-0 w-8 bg-gradient-to-l from-white to-transparent"></div>
             </div>
         ` : '';
 
@@ -12483,7 +12581,7 @@ function renderDynamicTableTopic(area, topic, subNum, tKey) {
                     return `
                         <button type="button"
                             onclick="handleTopicTableCell('${tKey}', ${rIdx}, '${q.guid}', '${b.v}'); paintInspectionEditorUI();"
-                            class="flex-1 h-9 px-2 text-[11px] font-semibold text-center transition ${
+                            class="flex-1 h-9 px-2 text-[11px] font-bold text-center transition ${
                                 isSel ? b.activeCls : 'bg-white hover:bg-slate-50 text-slate-700'
                             }">
                             ${b.lbl}
@@ -12492,7 +12590,7 @@ function renderDynamicTableTopic(area, topic, subNum, tKey) {
                 }).join('');
 
                 const autoFailReasonHtml = (ev && (ev.violations.length > 0 || ev.xCols.length > 0)) ? `
-                    <div class="mb-1.5 px-2.5 py-1.5 rounded-lg border text-[11px] font-semibold flex items-start gap-1.5 ${
+                    <div class="mb-2 px-2.5 py-1.5 rounded-lg border text-[11px] font-semibold flex items-start gap-1.5 ${
                         ev.isManualOverride
                             ? 'bg-amber-50 border-amber-300 text-amber-900'
                             : 'bg-rose-50 border-rose-300 text-rose-900'
@@ -12507,9 +12605,9 @@ function renderDynamicTableTopic(area, topic, subNum, tKey) {
                 ` : '';
 
                 return `
-                    <div class="col-span-full pt-1">
+                    <div class="col-span-full pt-2 mt-0.5 border-t border-slate-200">
                         ${autoFailReasonHtml}
-                        <div class="flex rounded-lg border border-slate-300 overflow-hidden divide-x divide-slate-200 bg-white">
+                        <div class="flex rounded-lg border-[1.5px] border-slate-400/80 overflow-hidden divide-x divide-slate-300 bg-white">
                             ${rowStatusBtns}
                         </div>
                     </div>
@@ -12517,25 +12615,33 @@ function renderDynamicTableTopic(area, topic, subNum, tKey) {
 
             }
 
-            const spanClass = (qIdx === 0 || isSection65) ? 'col-span-full' : '';
+            const spanClass = (qIdx === 0) ? 'col-span-full' : '';
             const isXTableCell = (tKey === 'topic_3_3' || tKey === 'topic_3_4' || tKey === 'topic_3_5') && (isElectricalMarkedX(cellVal) || (ev && ev.badGuids.has(q.guid)));
             const cellCls = isLockedThermal
-                ? 'border-slate-200 bg-slate-100 text-slate-600 font-medium'
+                ? 'border-slate-300 bg-slate-100 text-slate-600 font-medium'
                 : isXTableCell
-                    ? 'border-rose-400 bg-rose-50/60 text-rose-700 font-bold'
-                    : 'border-slate-300 bg-white font-medium text-slate-900';
+                    ? 'border-rose-500 bg-rose-50/70 text-rose-800 font-bold'
+                    : 'border-slate-400/90 bg-white font-semibold text-slate-900 focus:border-slate-900';
+
+            const fieldBoxCls = isSection64
+                ? 'p-1.5 rounded-lg bg-slate-50/90 border border-slate-200/90'
+                : 'p-2 rounded-lg bg-slate-50 border border-slate-200 flex flex-col justify-between';
+            const fieldLabelCls = isSection64
+                ? 'block text-[10.5px] font-bold text-slate-800 mb-1 leading-tight truncate'
+                : 'block text-[11px] font-bold text-slate-800 mb-1.5 leading-snug';
+            const inputHeightCls = isSection64 ? 'h-8' : 'h-9';
 
             return `
 
-                <div class="${spanClass}">
+                <div class="${spanClass} ${fieldBoxCls}">
 
-                    <label class="block text-[11px] font-semibold text-slate-600 mb-0.5 leading-tight truncate">${labelText}</label>
+                    <label class="${fieldLabelCls}">${labelText}</label>
 
                     <input type="text" data-table-cell="${tKey}_${rIdx}_${q.guid}" value="${String(cellVal).replace(/"/g, '&quot;')}" ${isLockedThermal ? 'readonly' : ''}
 
                         oninput="handleTopicTableCell('${tKey}', ${rIdx}, '${q.guid}', this.value)"
 
-                        class="w-full h-8 border rounded-lg px-2 text-xs ${qIdx > 0 ? 'font-mono tabular-nums' : ''} ${cellCls} focus:border-slate-500 focus:outline-none">
+                        class="w-full ${inputHeightCls} border-[1.5px] rounded-md px-2 text-xs ${qIdx > 0 ? 'font-mono tabular-nums' : ''} ${cellCls} focus:outline-none">
 
                 </div>
 
@@ -12545,37 +12651,40 @@ function renderDynamicTableTopic(area, topic, subNum, tKey) {
 
         if (isAccordionTable) {
             const hasNextRow = (rIdx + 1 < rows.length);
+            const expandedWrapCls = !isSection64
+                ? 'rounded-xl border-[1.5px] border-slate-400 bg-white shadow-sm overflow-hidden'
+                : `bg-white border-y border-slate-300 first:border-t-0 ${isInExpandedGroup ? 'border-l-2 border-l-slate-400' : ''}`;
             return `
                 ${expGroupHeaderHtml}
-                <div class="bg-slate-50/90 border-y border-slate-200 first:border-t-0 ${isInExpandedGroup ? 'border-l-2 border-l-slate-400' : ''}">
+                <div class="${expandedWrapCls}">
                     <div onclick="toggleTopicTableRowExpand('${tKey}', ${rIdx})"
-                        class="px-3 py-2 flex items-center justify-between gap-2 cursor-pointer border-b border-slate-200/80 bg-white">
+                        class="px-3 py-2 flex items-center justify-between gap-2 cursor-pointer border-b border-slate-300 bg-slate-100">
                         <div class="flex items-center gap-1.5 min-w-0 flex-1">
-                            <span class="font-mono text-[11px] font-bold text-slate-900 shrink-0">#${rIdx + 1}</span>
+                            <span class="px-1.5 py-0.5 rounded bg-slate-900 text-white font-mono text-[10px] font-bold shrink-0 tabular-nums">#${rIdx + 1}</span>
                             <span class="font-bold text-xs text-slate-900 truncate">${escapeHtml(summary.title)}</span>
                             ${overridePillHtml}
                             ${statusBadgeHtml}
                         </div>
                         <div class="flex items-center gap-1.5 shrink-0" onclick="event.stopPropagation()">
-                            <button type="button" onclick="duplicateSpecificTopicRow('${tKey}', ${rIdx})" class="h-7 px-2 bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 rounded-md text-[10px] font-semibold flex items-center gap-1">
+                            <button type="button" onclick="duplicateSpecificTopicRow('${tKey}', ${rIdx})" class="h-7 px-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 rounded-md text-[10px] font-semibold flex items-center gap-1">
                                 <i class="fa-regular fa-copy text-[10px]"></i>
                                 <span>Kopyala</span>
                             </button>
                             ${isSection64 ? `
-                                <button type="button" onclick="openMultiplyLinyeRowModal('${tKey}', ${rIdx})" title="Bu satırı birden fazla çoğalt" class="h-7 px-2 bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 rounded-md text-[10px] font-semibold">
+                                <button type="button" onclick="openMultiplyLinyeRowModal('${tKey}', ${rIdx})" title="Bu satırı birden fazla çoğalt" class="h-7 px-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 rounded-md text-[10px] font-semibold">
                                     ×N
                                 </button>
                             ` : ''}
-                            <span class="w-px h-4 bg-slate-200 mx-0.5"></span>
-                            <button type="button" onclick="removeTopicTableRow('${tKey}', ${rIdx})" title="Satırı sil (geri alınabilir)" class="h-7 px-2 bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 rounded-md text-[10px] font-semibold">
+                            <span class="w-px h-4 bg-slate-300 mx-0.5"></span>
+                            <button type="button" onclick="removeTopicTableRow('${tKey}', ${rIdx})" title="Satırı sil (geri alınabilir)" class="h-7 px-2 bg-white hover:bg-rose-50 text-rose-700 border border-rose-300 rounded-md text-[10px] font-semibold">
                                 Sil
                             </button>
-                            <button type="button" onclick="toggleTopicTableRowExpand('${tKey}', ${rIdx})" aria-label="Daralt" class="h-7 w-7 flex items-center justify-center text-slate-500 hover:text-slate-800">
+                            <button type="button" onclick="toggleTopicTableRowExpand('${tKey}', ${rIdx})" aria-label="Daralt" class="h-7 w-7 flex items-center justify-center text-slate-600 hover:text-slate-900">
                                 <i class="fa-solid fa-chevron-up text-[10px]"></i>
                             </button>
                         </div>
                     </div>
-                    <div class="p-2.5 space-y-2">
+                    <div class="p-2.5 bg-white space-y-2.5">
                         ${linyeQuickPresetBar}
                         <div class="grid ${gridClass}">
                             ${fieldsHtml}
@@ -12583,7 +12692,7 @@ function renderDynamicTableTopic(area, topic, subNum, tKey) {
                         ${hasNextRow ? `
                             <div class="flex justify-end pt-0.5">
                                 <button type="button" onclick="toggleTopicTableRowExpand('${tKey}', ${rIdx + 1})"
-                                    class="h-7 px-2.5 rounded-md bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-[11px] font-semibold flex items-center gap-1 transition">
+                                    class="h-7 px-2.5 rounded-md bg-slate-100 hover:bg-slate-200/70 text-slate-800 border border-slate-300 text-[11px] font-semibold flex items-center gap-1 transition">
                                     <span>Sonraki (#${rIdx + 2})</span>
                                     <i class="fa-solid fa-arrow-right text-[10px]"></i>
                                 </button>
@@ -12862,12 +12971,12 @@ function renderDynamicTableTopic(area, topic, subNum, tKey) {
 
     return `
 
-        <div class="${isAccordionTable ? 'bg-white border-y border-slate-300/90 first:border-t-0 last:border-b-0' : 'border border-slate-300/90 rounded-xl overflow-hidden bg-white'}">
+        <div class="${isAccordionTable ? 'bg-white border-y border-slate-300 first:border-t-0 last:border-b-0' : 'border border-slate-300/90 rounded-xl overflow-hidden bg-white'}">
 
-            <div class="px-3 py-2 bg-slate-100 border-b border-slate-300/80 flex items-center justify-between gap-2 flex-wrap">
+            <div class="px-3 py-2.5 bg-slate-200/80 border-b border-slate-300 flex items-center justify-between gap-2 flex-wrap">
 
                 <div class="font-bold text-xs text-slate-900 uppercase tracking-wide leading-snug flex-1 min-w-[140px] flex items-center gap-1.5">
-                    <span class="px-1.5 py-0.5 rounded bg-white border border-slate-300 text-slate-800 font-mono text-[10px] font-bold leading-none shrink-0">${subNum}</span>
+                    <span class="px-1.5 py-0.5 rounded bg-white border border-slate-300 text-slate-900 font-mono text-[10px] font-bold leading-none shrink-0">${subNum}</span>
                     <span>${displayHeaderTitle}</span>
                 </div>
 
@@ -12903,11 +13012,11 @@ function renderDynamicTableTopic(area, topic, subNum, tKey) {
             ${thermalToolbarHtml}
 
             ${!showBodyRows ? '' : isSection64 ? `
-                <div class="p-2.5 bg-slate-100/80 space-y-3">
+                <div class="p-2.5 bg-slate-200/70 space-y-3">
                     ${cardsHtml}
                 </div>
             ` : isAccordionTable ? `
-                <div class="divide-y divide-slate-200">
+                <div class="p-2.5 bg-slate-200/70 space-y-2.5">
                     ${cardsHtml}
                 </div>
             ` : `
@@ -25245,33 +25354,24 @@ function updateRelativeSavedBadge() {
     const editorSubLabel = document.getElementById('editorHeaderSubLabel');
     if (!AppState.lastSavedAt) return;
     if (AppState.saveTimer) return;
-    const diffSec = Math.max(0, Math.floor((Date.now() - AppState.lastSavedAt) / 1000));
-    let relText = 'Az önce kaydedildi';
-    if (diffSec >= 3600) {
-        relText = `${Math.floor(diffSec / 3600)} sa önce`;
-    } else if (diffSec >= 60) {
-        relText = `${Math.floor(diffSec / 60)} dk önce`;
-    }
+    const savedDate = new Date(AppState.lastSavedAt);
+    const pad2 = n => String(n).padStart(2, '0');
+    const timeText = `${pad2(savedDate.getHours())}:${pad2(savedDate.getMinutes())}:${pad2(savedDate.getSeconds())}`;
     const mode = AppState.lastSavedMode || 'local';
     const iconHtml = mode === 'offline'
         ? '<i class="fa-solid fa-floppy-disk text-sky-600 mr-1"></i>'
         : '<i class="fa-solid fa-check text-emerald-600 mr-1"></i>';
-    const html = `${iconHtml}${relText}`;
     if (badge) {
         badge.classList.remove('hidden');
-        badge.innerHTML = html;
+        badge.innerHTML = `${iconHtml}${timeText}`;
     }
     if (editorBadge) {
         editorBadge.classList.remove('hidden');
-        editorBadge.innerHTML = html;
+        editorBadge.innerHTML = `${iconHtml}Kayıt ${timeText}`;
         if (editorSubLabel) editorSubLabel.classList.add('hidden');
     }
 }
 window.updateRelativeSavedBadge = updateRelativeSavedBadge;
-
-if (typeof window !== 'undefined' && !window._enlabRelativeSaveTicker) {
-    window._enlabRelativeSaveTicker = setInterval(updateRelativeSavedBadge, 30000);
-}
 
 
 
@@ -30831,6 +30931,14 @@ function buildPdfPages2201IbmCarbon(insp, fd, ci, reportNo, formCode, area0, are
         const qTitle = sanitizeIbmTechnicalText(qItem.question || '');
         const sym = formatSymbolForPrint(rawVal || '');
         const lowTitle = qTitle.toLocaleLowerCase('tr-TR');
+        const customTxt = String((fd.visualCustomText && fd.visualCustomText[`q_${qItem.guid}`]) || '').trim();
+        if (customTxt && sym !== 'N' && sym !== 'G') {
+            if (sym === 'X' || sym === '✕') {
+                const defRef = findDefectRefForQuestion(qTitle);
+                return `${renderEvalText(rawVal, defRef)} <span class="ibm-eval-data">${escapeHtml(customTxt)}</span>`;
+            }
+            return `<span class="ibm-eval-data">${escapeHtml(customTxt)}</span>`;
+        }
         // "Fotoğraf tarihi" ve "Fotoğraf no." değerlendirme değil veri alanıdır: Uygun seçiliyse gerçek tarih/foto ref göster
         if (lowTitle === 'fotoğraf tarihi' && sym === '✓') {
             return reportDateDisplay
@@ -31549,6 +31657,15 @@ function buildPdfPages2201(insp, fd, ci, reportNo, formCode, activePdfTheme) {
 
         const renderCompleteVisualTopicBlock = (subNumberTitle, questions, showHeaderRow = true, showLegendRow = true) => {
             const currentTheme = activePdfTheme;
+            const getVisualCellOut = (qObj, symVal, useBadge) => {
+                const customTxt = String((fd.visualCustomText && qObj && fd.visualCustomText[`q_${qObj.guid}`]) || '').trim();
+                if (customTxt && symVal !== 'N' && symVal !== 'G') {
+                    const txtHtml = `<span style="font-size:6.2pt;font-weight:700;color:#0f172a;line-height:1.15;word-break:break-word;">${escapeHtml(customTxt)}</span>`;
+                    if (symVal === 'X') return `${useBadge ? formatSymbolBadge(symVal) : symVal} ${txtHtml}`;
+                    return txtHtml;
+                }
+                return useBadge ? formatSymbolBadge(symVal) : symVal;
+            };
             if (isRamsTheme(currentTheme)) {
                 // Dual column (2-sütun) layout matching Ministry format!
                 const mid = Math.ceil(questions.length / 2);
@@ -31557,14 +31674,14 @@ function buildPdfPages2201(insp, fd, ci, reportNo, formCode, activePdfTheme) {
                     const qL = questions[i];
                     const letterL = letters[i] || (i + 1);
                     const symL = formatSymbolForPrint(fd.answers[`q_${qL.guid}`] || '');
-                    const badgeL = formatSymbolBadge(symL);
+                    const badgeL = getVisualCellOut(qL, symL, true);
                     const badClsL = (useRamsMinistryEnhanced2201 && symL === 'X') ? ' class="tkm-cell-bad"' : '';
 
                     const rightIdx = i + mid;
                     const qR = rightIdx < questions.length ? questions[rightIdx] : null;
                     const letterR = qR ? (letters[rightIdx] || (rightIdx + 1)) : '';
                     const symR = qR ? formatSymbolForPrint(fd.answers[`q_${qR.guid}`] || '') : '';
-                    const badgeR = qR ? formatSymbolBadge(symR) : '';
+                    const badgeR = qR ? getVisualCellOut(qR, symR, true) : '';
                     const badClsR = (useRamsMinistryEnhanced2201 && symR === 'X') ? ' class="tkm-cell-bad"' : '';
 
                     rowsHtml += `
@@ -31620,15 +31737,16 @@ function buildPdfPages2201(insp, fd, ci, reportNo, formCode, activePdfTheme) {
                 `;
             }
 
-            // CLASSIC THEME (100% UNCHANGED)
+            // CLASSIC THEME
             const rowsHtml = questions.map((q, idx) => {
                 const letter = letters[idx] || (idx + 1);
                 const sym = formatSymbolForPrint(fd.answers[`q_${q.guid}`] || '');
+                const cellOut = getVisualCellOut(q, sym, false);
                 return `
                     <tr>
                         <td style="text-align:center;font-weight:700;">${letter}</td>
                         <td style="text-align:left;padding-left:6px;">${q.question}</td>
-                        <td style="text-align:center;">${sym}</td>
+                        <td style="text-align:center;">${cellOut}</td>
                     </tr>
                 `;
             }).join('');
@@ -37690,35 +37808,42 @@ window.executeCloneInspectionReport = executeCloneInspectionReport;
 // --- 13.5 GÖZLE KONTROL CANLI MADDE ARAMA ---
 
 function filterVisualCheckQuestionsLive(query) {
+    const qTrim = String(query || '').toLocaleLowerCase('tr-TR').trim();
+    const clearBtn = document.getElementById('visualCheckSearchClearBtn');
+    if (clearBtn) clearBtn.classList.toggle('hidden', !qTrim);
 
-    const qTrim = (query || '').toLowerCase().trim();
+    const topics = document.querySelectorAll('#pageContent [data-visual-topic="1"]');
+    if (topics.length > 0) {
+        topics.forEach(topicEl => {
+            const rows = topicEl.querySelectorAll('[data-visual-row="1"]');
+            let visibleCount = 0;
+            rows.forEach(r => {
+                if (!qTrim) {
+                    r.style.display = '';
+                    visibleCount++;
+                    return;
+                }
+                const title = String(r.getAttribute('data-visual-q-title') || r.textContent || '').toLocaleLowerCase('tr-TR');
+                const code = String(r.getAttribute('data-visual-code') || '').toLocaleLowerCase('tr-TR');
+                const matched = title.includes(qTrim) || code.includes(qTrim);
+                r.style.display = matched ? '' : 'none';
+                if (matched) visibleCount++;
+            });
+            topicEl.style.display = (!qTrim || visibleCount > 0) ? '' : 'none';
+        });
+        return;
+    }
 
-    const rows = document.querySelectorAll('#pageContent .space-y-4 > div, #pageContent .space-y-2 > div');
-
+    const rows = document.querySelectorAll('#pageContent [data-visual-row="1"]');
     rows.forEach(r => {
-
         if (!qTrim) {
-
             r.style.display = '';
-
             return;
-
         }
-
-        const text = r.textContent.toLowerCase();
-
-        if (text.includes(qTrim)) {
-
-            r.style.display = '';
-
-        } else {
-
-            r.style.display = 'none';
-
-        }
-
+        const title = String(r.getAttribute('data-visual-q-title') || r.textContent || '').toLocaleLowerCase('tr-TR');
+        const code = String(r.getAttribute('data-visual-code') || '').toLocaleLowerCase('tr-TR');
+        r.style.display = (title.includes(qTrim) || code.includes(qTrim)) ? '' : 'none';
     });
-
 }
 
 

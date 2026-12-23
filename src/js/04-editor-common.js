@@ -321,6 +321,11 @@ function paintInspectionEditorUI() {
         });
     }
 
+    // Aktif gözle kontrol araması varsa yeniden çizim sonrası filtreyi koru
+    if (AppState.visualSearchQuery && typeof filterVisualCheckQuestionsLive === 'function') {
+        filterVisualCheckQuestionsLive(AppState.visualSearchQuery);
+    }
+
     // Odaklanılmış eleman varsa odağı ve imleç konumunu geri yükle
     if (activeId) {
         const el = document.getElementById(activeId);

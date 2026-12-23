@@ -2116,35 +2116,42 @@ window.executeCloneInspectionReport = executeCloneInspectionReport;
 // --- 13.5 GÖZLE KONTROL CANLI MADDE ARAMA ---
 
 function filterVisualCheckQuestionsLive(query) {
+    const qTrim = String(query || '').toLocaleLowerCase('tr-TR').trim();
+    const clearBtn = document.getElementById('visualCheckSearchClearBtn');
+    if (clearBtn) clearBtn.classList.toggle('hidden', !qTrim);
 
-    const qTrim = (query || '').toLowerCase().trim();
+    const topics = document.querySelectorAll('#pageContent [data-visual-topic="1"]');
+    if (topics.length > 0) {
+        topics.forEach(topicEl => {
+            const rows = topicEl.querySelectorAll('[data-visual-row="1"]');
+            let visibleCount = 0;
+            rows.forEach(r => {
+                if (!qTrim) {
+                    r.style.display = '';
+                    visibleCount++;
+                    return;
+                }
+                const title = String(r.getAttribute('data-visual-q-title') || r.textContent || '').toLocaleLowerCase('tr-TR');
+                const code = String(r.getAttribute('data-visual-code') || '').toLocaleLowerCase('tr-TR');
+                const matched = title.includes(qTrim) || code.includes(qTrim);
+                r.style.display = matched ? '' : 'none';
+                if (matched) visibleCount++;
+            });
+            topicEl.style.display = (!qTrim || visibleCount > 0) ? '' : 'none';
+        });
+        return;
+    }
 
-    const rows = document.querySelectorAll('#pageContent .space-y-4 > div, #pageContent .space-y-2 > div');
-
+    const rows = document.querySelectorAll('#pageContent [data-visual-row="1"]');
     rows.forEach(r => {
-
         if (!qTrim) {
-
             r.style.display = '';
-
             return;
-
         }
-
-        const text = r.textContent.toLowerCase();
-
-        if (text.includes(qTrim)) {
-
-            r.style.display = '';
-
-        } else {
-
-            r.style.display = 'none';
-
-        }
-
+        const title = String(r.getAttribute('data-visual-q-title') || r.textContent || '').toLocaleLowerCase('tr-TR');
+        const code = String(r.getAttribute('data-visual-code') || '').toLocaleLowerCase('tr-TR');
+        r.style.display = (title.includes(qTrim) || code.includes(qTrim)) ? '' : 'none';
     });
-
 }
 
 
