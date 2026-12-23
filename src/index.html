@@ -884,12 +884,11 @@
             background-color: #ffffff !important;
         }
 
-        /* Uygunsuz (X) Satır ve Hücre Vurgusu (Hızlı Görsel Tarama) */
+        /* Uygunsuz (X) Satır ve Hücre Vurgusu (Tek/Çift satır tutarlı, arka plan boyamasız) */
         [data-pdf-theme^="rams_"] .tkm-table tbody tr.tkm-row-bad td,
         [data-pdf-theme="modern"] .tkm-table tbody tr.tkm-row-bad td,
         [data-pdf-theme^="rams_"] .tkm-table tbody td.tkm-cell-bad,
         [data-pdf-theme="modern"] .tkm-table tbody td.tkm-cell-bad {
-            background-color: #fff1f2 !important;
             color: #9f1239 !important;
             font-weight: 700 !important;
         }
@@ -2013,13 +2012,12 @@
             color: var(--pdf-warn);
         }
 
-        /* Uygunsuz Satır Vurgusu */
+        /* Uygunsuz Satır Vurgusu (Arka plan boyamasız, kırmızı metin ve rozet ile) */
         [data-pdf-theme="ibm_carbon"] .tkm-table tbody tr.tkm-row-bad td,
         [data-pdf-theme="ibm_carbon"] .tkm-table tbody td.tkm-cell-bad,
         [data-pdf-theme="ibm_carbon"] .ibm-table tbody td.tkm-cell-bad,
         [data-pdf-theme="ibm_carbon"] .ibm-grid-table tbody tr.tkm-row-bad td,
         [data-pdf-theme="ibm_carbon"] .ibm-grid-table tbody td.tkm-cell-bad {
-            background-color: var(--pdf-fail-bg) !important;
             color: var(--pdf-fail-dark) !important;
             font-weight: 600 !important;
         }
