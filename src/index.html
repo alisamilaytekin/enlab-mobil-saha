@@ -2603,6 +2603,66 @@
             color: #000000 !important;
             background-color: #ffffff !important;
         }
+        /* PANO GRUP KURUCU — İNTERAKTİF SVG ŞEMA TEMA DEĞİŞKENLERİ */
+        :root {
+            --lgb-bg: #f8fafc;
+            --lgb-grid: #e2e8f0;
+            --lgb-wire: #334155;
+            --lgb-wire-off: #cbd5e1;
+            --lgb-card-fill: #ffffff;
+            --lgb-card-stroke: #94a3b8;
+            --lgb-ghost-fill: #f1f5f9;
+            --lgb-text: #0f172a;
+            --lgb-subtext: #475569;
+            --lgb-feeder-accent: #1e293b;
+            --lgb-tms-accent: #b45309;
+            --lgb-rcd-accent: #059669;
+            --lgb-exit-accent: #0284c7;
+            --lgb-focus: #0284c7;
+        }
+        html[data-theme="dark"] {
+            --lgb-bg: #0f172a;
+            --lgb-grid: #1e293b;
+            --lgb-wire: #94a3b8;
+            --lgb-wire-off: #334155;
+            --lgb-card-fill: #1e293b;
+            --lgb-card-stroke: #475569;
+            --lgb-ghost-fill: #0b1120;
+            --lgb-text: #f8fafc;
+            --lgb-subtext: #cbd5e1;
+            --lgb-feeder-accent: #38bdf8;
+            --lgb-tms-accent: #f59e0b;
+            --lgb-rcd-accent: #34d399;
+            --lgb-exit-accent: #38bdf8;
+            --lgb-focus: #38bdf8;
+        }
+        html[data-theme="sunlight"] {
+            --lgb-bg: #ffffff;
+            --lgb-grid: #cbd5e1;
+            --lgb-wire: #000000;
+            --lgb-wire-off: #94a3b8;
+            --lgb-card-fill: #ffffff;
+            --lgb-card-stroke: #000000;
+            --lgb-ghost-fill: #f8fafc;
+            --lgb-text: #000000;
+            --lgb-subtext: #0f172a;
+            --lgb-feeder-accent: #000000;
+            --lgb-tms-accent: #000000;
+            --lgb-rcd-accent: #047857;
+            --lgb-exit-accent: #0369a1;
+            --lgb-focus: #000000;
+        }
+        .lgb-svg-node {
+            cursor: pointer;
+            transition: opacity 0.15s ease, transform 0.15s ease;
+        }
+        .lgb-svg-node:hover {
+            opacity: 0.92;
+        }
+        .lgb-topo-card.is-active {
+            border-color: var(--lgb-focus) !important;
+            box-shadow: 0 0 0 2px rgba(2, 132, 199, 0.18);
+        }
         @media print {
             html[data-theme="dark"] body,
             html[data-theme="dark"] #printableReportArea,
