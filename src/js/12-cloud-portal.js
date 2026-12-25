@@ -477,6 +477,120 @@
         return u;
     }
 
+    const _nativeFetchPending = new Map();
+    let _nativeFetchSeq = 0;
+
+    function _makeNativeResponse(status, contentType, bodyText) {
+        const hdrs = { 'Content-Type': contentType || 'text/plain; charset=utf-8' };
+        if (typeof Response === 'function') {
+            try {
+                const bodyArg = (status === 204 || status === 205 || status === 304) ? null : bodyText;
+                return new Response(bodyArg, { status, headers: hdrs });
+            } catch (_) {}
+        }
+        return {
+            ok: status >= 200 && status < 300,
+            status,
+            headers: { get: (k) => (String(k).toLowerCase() === 'content-type' ? hdrs['Content-Type'] : null) },
+            text: async () => bodyText,
+            json: async () => JSON.parse(bodyText),
+            clone: function () { return _makeNativeResponse(status, contentType, bodyText); }
+        };
+    }
+
+    window.__enlabNativeFetchResolve = function (reqId, status, contentType, bodyText) {
+        const pending = _nativeFetchPending.get(reqId);
+        if (!pending) return;
+        _nativeFetchPending.delete(reqId);
+        clearTimeout(pending.timer);
+        pending.resolve(_makeNativeResponse(Number(status) || 0, contentType, bodyText || ''));
+    };
+
+    window.__enlabNativeFetchReject = function (reqId, errName, errMsg) {
+        const pending = _nativeFetchPending.get(reqId);
+        if (!pending) return;
+        _nativeFetchPending.delete(reqId);
+        clearTimeout(pending.timer);
+        const err = new Error((errName ? errName + ': ' : '') + (errMsg || 'Native network error'));
+        err.name = errName || 'NativeNetworkError';
+        pending.reject(err);
+    };
+
+    function _bodyToNativePayload(body) {
+        return new Promise((resolve, reject) => {
+            if (body === undefined || body === null || body === '') {
+                return resolve({ data: '', isBase64: false });
+            }
+            if (typeof body === 'string') {
+                return resolve({ data: body, isBase64: false });
+            }
+            if (typeof Blob !== 'undefined' && body instanceof Blob) {
+                const reader = new FileReader();
+                reader.onerror = () => reject(new Error('Yükleme verisi okunamadı'));
+                reader.onload = () => {
+                    const resStr = String(reader.result || '');
+                    const comma = resStr.indexOf(',');
+                    resolve({ data: comma >= 0 ? resStr.slice(comma + 1) : resStr, isBase64: true });
+                };
+                reader.readAsDataURL(body);
+                return;
+            }
+            if (body instanceof ArrayBuffer || ArrayBuffer.isView(body)) {
+                const bytes = body instanceof ArrayBuffer ? new Uint8Array(body) : new Uint8Array(body.buffer, body.byteOffset, body.byteLength);
+                let binary = '';
+                const chunkSize = 0x8000;
+                for (let i = 0; i < bytes.length; i += chunkSize) {
+                    binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize));
+                }
+                return resolve({ data: btoa(binary), isBase64: true });
+            }
+            resolve({ data: String(body), isBase64: false });
+        });
+    }
+
+    window.__enlabNativeFetch = async function (url, options = {}) {
+        if (!window.AndroidBridge || typeof window.AndroidBridge.nativeFetchAsync !== 'function') {
+            throw new Error('AndroidBridge.nativeFetchAsync kullanılamıyor');
+        }
+        const method = String(options.method || 'GET').toUpperCase();
+        const timeoutMs = Number(options.timeoutMs || (method === 'PUT' ? 60000 : 20000));
+        const headersObj = {};
+        if (options.headers && typeof options.headers === 'object') {
+            if (typeof options.headers.forEach === 'function') {
+                options.headers.forEach((v, k) => { headersObj[k] = String(v); });
+            } else {
+                Object.keys(options.headers).forEach(k => { headersObj[k] = String(options.headers[k]); });
+            }
+        }
+        const payload = await _bodyToNativePayload(options.body);
+        const reqId = `nf_${Date.now()}_${++_nativeFetchSeq}`;
+        return new Promise((resolve, reject) => {
+            const timer = setTimeout(() => {
+                if (!_nativeFetchPending.has(reqId)) return;
+                _nativeFetchPending.delete(reqId);
+                const toErr = new Error('NativeFetchTimeout: Sunucu yanıt süresi doldu');
+                toErr.name = 'AbortError';
+                reject(toErr);
+            }, timeoutMs + 5000);
+            _nativeFetchPending.set(reqId, { resolve, reject, timer });
+            try {
+                window.AndroidBridge.nativeFetchAsync(
+                    reqId,
+                    String(url),
+                    method,
+                    JSON.stringify(headersObj),
+                    payload.data,
+                    Boolean(payload.isBase64),
+                    timeoutMs
+                );
+            } catch (err) {
+                _nativeFetchPending.delete(reqId);
+                clearTimeout(timer);
+                reject(err);
+            }
+        });
+    };
+
     async function realFetch(url, options = {}) {
         const fn = window.__ENLAB_REAL_FETCH__ || window.fetch.bind(window);
         const cleanOpts = Object.assign({}, options);
@@ -507,6 +621,47 @@
             }
             return res;
         } catch (err) {
+            const canNativeFallback = Boolean(
+                window.AndroidBridge &&
+                typeof window.AndroidBridge.nativeFetchAsync === 'function' &&
+                typeof window.__enlabNativeFetch === 'function' &&
+                (!err || err.name !== 'AbortError')
+            );
+            if (canNativeFallback) {
+                try {
+                    const natRes = await window.__enlabNativeFetch(url, Object.assign({}, options, { timeoutMs }));
+                    if (natRes && !natRes.ok) {
+                        try {
+                            const snippet = typeof natRes.clone === 'function'
+                                ? (await natRes.clone().text().catch(() => '')).replace(/\s+/g, ' ').trim().slice(0, 180)
+                                : '';
+                            if (window.EnlabDiagnostics && typeof window.EnlabDiagnostics.record === 'function') {
+                                window.EnlabDiagnostics.record(
+                                    'http_' + natRes.status,
+                                    `${reqMethod} ${safeUrl} [native] (HTTP ${natRes.status})${snippet ? ': ' + snippet : ''}`,
+                                    { stack: (new Error()).stack || '' }
+                                );
+                            }
+                        } catch (_) {}
+                    }
+                    return natRes;
+                } catch (natErr) {
+                    try {
+                        if (window.EnlabDiagnostics && typeof window.EnlabDiagnostics.record === 'function') {
+                            const online = (typeof navigator !== 'undefined' && navigator.onLine !== undefined) ? navigator.onLine : 'unknown';
+                            window.EnlabDiagnostics.record(
+                                'network',
+                                `${reqMethod} ${safeUrl} (online=${online}) | WebView: ${err && err.message ? err.message : err} | Native: ${natErr && natErr.message ? natErr.message : natErr}`,
+                                {
+                                    errType: natErr && natErr.name ? natErr.name : 'NativeNetworkError',
+                                    stack: (natErr && natErr.stack) ? natErr.stack : ((err && err.stack) ? err.stack : '')
+                                }
+                            );
+                        }
+                    } catch (_) {}
+                    throw natErr;
+                }
+            }
             try {
                 if (window.EnlabDiagnostics && typeof window.EnlabDiagnostics.record === 'function') {
                     const online = (typeof navigator !== 'undefined' && navigator.onLine !== undefined) ? navigator.onLine : 'unknown';

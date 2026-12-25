@@ -43,9 +43,12 @@ import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
 import java.util.Date;
+import java.util.Iterator;
 import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -69,6 +72,7 @@ public class MainActivity extends Activity {
     private static final int COLOR_DARK_BAR = Color.parseColor("#0f172a");
 
     private final ExecutorService dbWriteExecutor = Executors.newSingleThreadExecutor();
+    private final ExecutorService netExecutor = Executors.newCachedThreadPool();
     private final AtomicReference<String> pendingDbWrite = new AtomicReference<>(null);
     private volatile boolean lastDbWriteOk = true;
 
@@ -175,6 +179,7 @@ public class MainActivity extends Activity {
         flushPendingDbWriteSync();
         try {
             dbWriteExecutor.shutdown();
+            netExecutor.shutdownNow();
         } catch (Exception ignored) {
         }
         super.onDestroy();
@@ -302,6 +307,8 @@ public class MainActivity extends Activity {
         settings.setAllowContentAccess(true);
         settings.setAllowFileAccessFromFileURLs(true);
         settings.setAllowUniversalAccessFromFileURLs(true);
+        settings.setBlockNetworkLoads(false);
+        settings.setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE);
         settings.setLoadWithOverviewMode(false);
         settings.setUseWideViewPort(false);
         settings.setBuiltInZoomControls(false);
@@ -1346,6 +1353,155 @@ public class MainActivity extends Activity {
         public String getDiagnostics() {
             File logFile = new File(context.getFilesDir(), DIAG_LOG_FILENAME);
             return readFileToString(logFile);
+        }
+
+        @JavascriptInterface
+        public void nativeFetchAsync(
+                final String reqId,
+                final String urlStr,
+                final String method,
+                final String headersJson,
+                final String bodyData,
+                final boolean isBase64,
+                final int timeoutMs
+        ) {
+            netExecutor.execute(new Runnable() {
+                @Override
+                public void run() {
+                    HttpURLConnection conn = null;
+                    InputStream respStream = null;
+                    OutputStream reqOut = null;
+                    try {
+                        URL url = new URL(urlStr);
+                        conn = (HttpURLConnection) url.openConnection();
+                        String resolvedMethod = (method != null && !method.trim().isEmpty())
+                                ? method.trim().toUpperCase(Locale.US)
+                                : "GET";
+                        int effTimeout = timeoutMs > 0 ? Math.min(timeoutMs, 120000) : 20000;
+                        conn.setRequestMethod(resolvedMethod);
+                        conn.setInstanceFollowRedirects(true);
+                        conn.setConnectTimeout(effTimeout);
+                        conn.setReadTimeout(effTimeout);
+                        conn.setUseCaches(false);
+
+                        boolean hasUserAgent = false;
+                        if (headersJson != null && !headersJson.trim().isEmpty()) {
+                            JSONObject hObj = new JSONObject(headersJson);
+                            Iterator<String> keys = hObj.keys();
+                            while (keys.hasNext()) {
+                                String k = keys.next();
+                                String v = hObj.optString(k, "");
+                                if (k != null && !k.isEmpty()) {
+                                    if ("user-agent".equalsIgnoreCase(k)) {
+                                        hasUserAgent = true;
+                                    }
+                                    conn.setRequestProperty(k, v);
+                                }
+                            }
+                        }
+                        if (!hasUserAgent) {
+                            conn.setRequestProperty("User-Agent", "HizliRapor-Android/1.0");
+                        }
+
+                        if (bodyData != null && !bodyData.isEmpty()
+                                && ("POST".equals(resolvedMethod) || "PUT".equals(resolvedMethod) || "PATCH".equals(resolvedMethod))) {
+                            byte[] bodyBytes = isBase64
+                                    ? Base64.decode(bodyData, Base64.DEFAULT)
+                                    : bodyData.getBytes(StandardCharsets.UTF_8);
+                            conn.setDoOutput(true);
+                            conn.setFixedLengthStreamingMode(bodyBytes.length);
+                            reqOut = conn.getOutputStream();
+                            reqOut.write(bodyBytes);
+                            reqOut.flush();
+                            reqOut.close();
+                            reqOut = null;
+                        }
+
+                        final int status = conn.getResponseCode();
+                        String ctHeader = conn.getContentType();
+                        final String contentType = ctHeader != null ? ctHeader : "text/plain; charset=utf-8";
+
+                        respStream = (status >= 400) ? conn.getErrorStream() : conn.getInputStream();
+                        String bodyStr = "";
+                        if (respStream != null) {
+                            ByteArrayOutputStream baos = new ByteArrayOutputStream();
+                            byte[] buf = new byte[8192];
+                            int len;
+                            while ((len = respStream.read(buf)) != -1) {
+                                baos.write(buf, 0, len);
+                            }
+                            bodyStr = new String(baos.toByteArray(), StandardCharsets.UTF_8);
+                        }
+                        final String finalBody = bodyStr;
+
+                        runOnUiThread(new Runnable() {
+                            @Override
+                            public void run() {
+                                try {
+                                    if (webView != null) {
+                                        webView.evaluateJavascript(
+                                                "window.__enlabNativeFetchResolve && window.__enlabNativeFetchResolve("
+                                                        + JSONObject.quote(reqId) + ","
+                                                        + status + ","
+                                                        + JSONObject.quote(contentType) + ","
+                                                        + JSONObject.quote(finalBody) + ")",
+                                                null
+                                        );
+                                    }
+                                } catch (Exception ignored) {
+                                }
+                            }
+                        });
+                    } catch (final Throwable t) {
+                        final String errName = t.getClass().getSimpleName();
+                        final String errMsg = t.getMessage() != null ? t.getMessage() : String.valueOf(t);
+                        try {
+                            JSONObject logObj = new JSONObject();
+                            logObj.put("cat", "native_net");
+                            logObj.put("errType", errName);
+                            logObj.put("msg", (method != null ? method : "GET") + " " + urlStr + " -> " + errName + ": " + errMsg);
+                            appendDiagnosticLine(logObj.toString());
+                        } catch (Exception ignored) {
+                        }
+                        runOnUiThread(new Runnable() {
+                            @Override
+                            public void run() {
+                                try {
+                                    if (webView != null) {
+                                        webView.evaluateJavascript(
+                                                "window.__enlabNativeFetchReject && window.__enlabNativeFetchReject("
+                                                        + JSONObject.quote(reqId) + ","
+                                                        + JSONObject.quote(errName) + ","
+                                                        + JSONObject.quote(errMsg) + ")",
+                                                null
+                                        );
+                                    }
+                                } catch (Exception ignored) {
+                                }
+                            }
+                        });
+                    } finally {
+                        if (reqOut != null) {
+                            try {
+                                reqOut.close();
+                            } catch (Exception ignored) {
+                            }
+                        }
+                        if (respStream != null) {
+                            try {
+                                respStream.close();
+                            } catch (Exception ignored) {
+                            }
+                        }
+                        if (conn != null) {
+                            try {
+                                conn.disconnect();
+                            } catch (Exception ignored) {
+                            }
+                        }
+                    }
+                }
+            });
         }
 
         @JavascriptInterface

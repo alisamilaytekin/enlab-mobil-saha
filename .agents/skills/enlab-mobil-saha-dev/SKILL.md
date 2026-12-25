@@ -62,6 +62,7 @@ When refactoring/splitting `src/js/` files, also compare `HEAD:src/app.js` vs th
   - `exportBackupFile(String jsonContent, String fileName)`
   - `logDiagnostic(String jsonLine)`
   - `getDiagnostics()`
+  - `nativeFetchAsync(String reqId, String urlStr, String method, String headersJson, String bodyData, boolean isBase64, int timeoutMs)`
 - `<a download href="blob:...">` does **not** work inside Android WebView without a `DownloadListener` or native `AndroidBridge` save/share handler.
 - `AndroidManifest.xml` intentionally omits `android.permission.CAMERA` so `MediaStore.ACTION_IMAGE_CAPTURE` delegates to the system camera app without runtime camera permission prompts.
 - Keep `saveDatabase()` writes atomic (write temp file + rename) and close streams in `finally` blocks when modifying `MainActivity.java`.

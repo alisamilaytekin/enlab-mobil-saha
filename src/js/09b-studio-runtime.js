@@ -283,6 +283,16 @@
                                 headers,
                                 ...(controller ? { signal: controller.signal } : {})
                             });
+                        } catch (fetchErr) {
+                            if (window.AndroidBridge && typeof window.AndroidBridge.nativeFetchAsync === 'function' && typeof window.__enlabNativeFetch === 'function') {
+                                res = await window.__enlabNativeFetch(`${urlBase}/api/studio?published=1`, {
+                                    method: 'GET',
+                                    headers,
+                                    timeoutMs: 12000
+                                });
+                            } else {
+                                throw fetchErr;
+                            }
                         } finally {
                             if (timer) clearTimeout(timer);
                         }

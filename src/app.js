@@ -1,4 +1,4 @@
-window.__ENLAB_SOURCE_MAP__ = [{"f":"00-constants.js","s":3,"e":52},{"f":"00b-devices-manager.js","s":55,"e":1973},{"f":"01a-core-state-and-branding.js","s":1976,"e":2899},{"f":"01b-core-ui-router-home.js","s":2902,"e":4425},{"f":"02-work-orders.js","s":4428,"e":6254},{"f":"03-inspections.js","s":6257,"e":8262},{"f":"04-editor-common.js","s":8265,"e":9448},{"f":"05a-editor-electrical-rules.js","s":9451,"e":10572},{"f":"05b-editor-electrical-ui.js","s":10575,"e":11800},{"f":"05c-editor-electrical-tables.js","s":11803,"e":13799},{"f":"05d-editor-electrical-group-builder.js","s":13802,"e":15731},{"f":"06-editor-specialized.js","s":15734,"e":17519},{"f":"06b-universal-schema-registry.js","s":17522,"e":20148},{"f":"07-defects-library.js","s":20151,"e":21975},{"f":"08-editor-grounding.js","s":21978,"e":23431},{"f":"09-editor-generator.js","s":23434,"e":25519},{"f":"09b-studio-runtime.js","s":25522,"e":28421},{"f":"10a-pdf-core.js","s":28424,"e":30446},{"f":"10b1-pdf-2201-ibm-carbon.js","s":30449,"e":31638},{"f":"10b2-pdf-2201-electrical.js","s":31641,"e":32987},{"f":"10c-pdf-2202-grounding.js","s":32990,"e":33644},{"f":"10d-pdf-2205-generator.js","s":33647,"e":34646},{"f":"10e-pdf-universal.js","s":34649,"e":35893},{"f":"11a-backup-and-field-tools.js","s":35896,"e":38124},{"f":"11b1-auth-manager.js","s":38127,"e":39331},{"f":"11b2-company-and-settings.js","s":39334,"e":40564},{"f":"12-cloud-portal.js","s":40567,"e":43430}];
+window.__ENLAB_SOURCE_MAP__ = [{"f":"00-constants.js","s":3,"e":52},{"f":"00b-devices-manager.js","s":55,"e":1973},{"f":"01a-core-state-and-branding.js","s":1976,"e":2899},{"f":"01b-core-ui-router-home.js","s":2902,"e":4425},{"f":"02-work-orders.js","s":4428,"e":6254},{"f":"03-inspections.js","s":6257,"e":8262},{"f":"04-editor-common.js","s":8265,"e":9448},{"f":"05a-editor-electrical-rules.js","s":9451,"e":10572},{"f":"05b-editor-electrical-ui.js","s":10575,"e":11800},{"f":"05c-editor-electrical-tables.js","s":11803,"e":13799},{"f":"05d-editor-electrical-group-builder.js","s":13802,"e":15731},{"f":"06-editor-specialized.js","s":15734,"e":17519},{"f":"06b-universal-schema-registry.js","s":17522,"e":20148},{"f":"07-defects-library.js","s":20151,"e":21975},{"f":"08-editor-grounding.js","s":21978,"e":23431},{"f":"09-editor-generator.js","s":23434,"e":25519},{"f":"09b-studio-runtime.js","s":25522,"e":28431},{"f":"10a-pdf-core.js","s":28434,"e":30456},{"f":"10b1-pdf-2201-ibm-carbon.js","s":30459,"e":31648},{"f":"10b2-pdf-2201-electrical.js","s":31651,"e":32997},{"f":"10c-pdf-2202-grounding.js","s":33000,"e":33654},{"f":"10d-pdf-2205-generator.js","s":33657,"e":34656},{"f":"10e-pdf-universal.js","s":34659,"e":35903},{"f":"11a-backup-and-field-tools.js","s":35906,"e":38134},{"f":"11b1-auth-manager.js","s":38137,"e":39341},{"f":"11b2-company-and-settings.js","s":39344,"e":40574},{"f":"12-cloud-portal.js","s":40577,"e":43595}];
 
 // ============================================================================
 // HIZLI RAPOR - MODÜL 00: SİSTEM SABİTLERİ (CONSTANTS)
@@ -25804,6 +25804,16 @@ window.updateRelativeSavedBadge = updateRelativeSavedBadge;
                                 headers,
                                 ...(controller ? { signal: controller.signal } : {})
                             });
+                        } catch (fetchErr) {
+                            if (window.AndroidBridge && typeof window.AndroidBridge.nativeFetchAsync === 'function' && typeof window.__enlabNativeFetch === 'function') {
+                                res = await window.__enlabNativeFetch(`${urlBase}/api/studio?published=1`, {
+                                    method: 'GET',
+                                    headers,
+                                    timeoutMs: 12000
+                                });
+                            } else {
+                                throw fetchErr;
+                            }
                         } finally {
                             if (timer) clearTimeout(timer);
                         }
@@ -41043,6 +41053,120 @@ window.executeSecurityPasswordCheck = executeSecurityPasswordCheck;
         return u;
     }
 
+    const _nativeFetchPending = new Map();
+    let _nativeFetchSeq = 0;
+
+    function _makeNativeResponse(status, contentType, bodyText) {
+        const hdrs = { 'Content-Type': contentType || 'text/plain; charset=utf-8' };
+        if (typeof Response === 'function') {
+            try {
+                const bodyArg = (status === 204 || status === 205 || status === 304) ? null : bodyText;
+                return new Response(bodyArg, { status, headers: hdrs });
+            } catch (_) {}
+        }
+        return {
+            ok: status >= 200 && status < 300,
+            status,
+            headers: { get: (k) => (String(k).toLowerCase() === 'content-type' ? hdrs['Content-Type'] : null) },
+            text: async () => bodyText,
+            json: async () => JSON.parse(bodyText),
+            clone: function () { return _makeNativeResponse(status, contentType, bodyText); }
+        };
+    }
+
+    window.__enlabNativeFetchResolve = function (reqId, status, contentType, bodyText) {
+        const pending = _nativeFetchPending.get(reqId);
+        if (!pending) return;
+        _nativeFetchPending.delete(reqId);
+        clearTimeout(pending.timer);
+        pending.resolve(_makeNativeResponse(Number(status) || 0, contentType, bodyText || ''));
+    };
+
+    window.__enlabNativeFetchReject = function (reqId, errName, errMsg) {
+        const pending = _nativeFetchPending.get(reqId);
+        if (!pending) return;
+        _nativeFetchPending.delete(reqId);
+        clearTimeout(pending.timer);
+        const err = new Error((errName ? errName + ': ' : '') + (errMsg || 'Native network error'));
+        err.name = errName || 'NativeNetworkError';
+        pending.reject(err);
+    };
+
+    function _bodyToNativePayload(body) {
+        return new Promise((resolve, reject) => {
+            if (body === undefined || body === null || body === '') {
+                return resolve({ data: '', isBase64: false });
+            }
+            if (typeof body === 'string') {
+                return resolve({ data: body, isBase64: false });
+            }
+            if (typeof Blob !== 'undefined' && body instanceof Blob) {
+                const reader = new FileReader();
+                reader.onerror = () => reject(new Error('Yükleme verisi okunamadı'));
+                reader.onload = () => {
+                    const resStr = String(reader.result || '');
+                    const comma = resStr.indexOf(',');
+                    resolve({ data: comma >= 0 ? resStr.slice(comma + 1) : resStr, isBase64: true });
+                };
+                reader.readAsDataURL(body);
+                return;
+            }
+            if (body instanceof ArrayBuffer || ArrayBuffer.isView(body)) {
+                const bytes = body instanceof ArrayBuffer ? new Uint8Array(body) : new Uint8Array(body.buffer, body.byteOffset, body.byteLength);
+                let binary = '';
+                const chunkSize = 0x8000;
+                for (let i = 0; i < bytes.length; i += chunkSize) {
+                    binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize));
+                }
+                return resolve({ data: btoa(binary), isBase64: true });
+            }
+            resolve({ data: String(body), isBase64: false });
+        });
+    }
+
+    window.__enlabNativeFetch = async function (url, options = {}) {
+        if (!window.AndroidBridge || typeof window.AndroidBridge.nativeFetchAsync !== 'function') {
+            throw new Error('AndroidBridge.nativeFetchAsync kullanılamıyor');
+        }
+        const method = String(options.method || 'GET').toUpperCase();
+        const timeoutMs = Number(options.timeoutMs || (method === 'PUT' ? 60000 : 20000));
+        const headersObj = {};
+        if (options.headers && typeof options.headers === 'object') {
+            if (typeof options.headers.forEach === 'function') {
+                options.headers.forEach((v, k) => { headersObj[k] = String(v); });
+            } else {
+                Object.keys(options.headers).forEach(k => { headersObj[k] = String(options.headers[k]); });
+            }
+        }
+        const payload = await _bodyToNativePayload(options.body);
+        const reqId = `nf_${Date.now()}_${++_nativeFetchSeq}`;
+        return new Promise((resolve, reject) => {
+            const timer = setTimeout(() => {
+                if (!_nativeFetchPending.has(reqId)) return;
+                _nativeFetchPending.delete(reqId);
+                const toErr = new Error('NativeFetchTimeout: Sunucu yanıt süresi doldu');
+                toErr.name = 'AbortError';
+                reject(toErr);
+            }, timeoutMs + 5000);
+            _nativeFetchPending.set(reqId, { resolve, reject, timer });
+            try {
+                window.AndroidBridge.nativeFetchAsync(
+                    reqId,
+                    String(url),
+                    method,
+                    JSON.stringify(headersObj),
+                    payload.data,
+                    Boolean(payload.isBase64),
+                    timeoutMs
+                );
+            } catch (err) {
+                _nativeFetchPending.delete(reqId);
+                clearTimeout(timer);
+                reject(err);
+            }
+        });
+    };
+
     async function realFetch(url, options = {}) {
         const fn = window.__ENLAB_REAL_FETCH__ || window.fetch.bind(window);
         const cleanOpts = Object.assign({}, options);
@@ -41073,6 +41197,47 @@ window.executeSecurityPasswordCheck = executeSecurityPasswordCheck;
             }
             return res;
         } catch (err) {
+            const canNativeFallback = Boolean(
+                window.AndroidBridge &&
+                typeof window.AndroidBridge.nativeFetchAsync === 'function' &&
+                typeof window.__enlabNativeFetch === 'function' &&
+                (!err || err.name !== 'AbortError')
+            );
+            if (canNativeFallback) {
+                try {
+                    const natRes = await window.__enlabNativeFetch(url, Object.assign({}, options, { timeoutMs }));
+                    if (natRes && !natRes.ok) {
+                        try {
+                            const snippet = typeof natRes.clone === 'function'
+                                ? (await natRes.clone().text().catch(() => '')).replace(/\s+/g, ' ').trim().slice(0, 180)
+                                : '';
+                            if (window.EnlabDiagnostics && typeof window.EnlabDiagnostics.record === 'function') {
+                                window.EnlabDiagnostics.record(
+                                    'http_' + natRes.status,
+                                    `${reqMethod} ${safeUrl} [native] (HTTP ${natRes.status})${snippet ? ': ' + snippet : ''}`,
+                                    { stack: (new Error()).stack || '' }
+                                );
+                            }
+                        } catch (_) {}
+                    }
+                    return natRes;
+                } catch (natErr) {
+                    try {
+                        if (window.EnlabDiagnostics && typeof window.EnlabDiagnostics.record === 'function') {
+                            const online = (typeof navigator !== 'undefined' && navigator.onLine !== undefined) ? navigator.onLine : 'unknown';
+                            window.EnlabDiagnostics.record(
+                                'network',
+                                `${reqMethod} ${safeUrl} (online=${online}) | WebView: ${err && err.message ? err.message : err} | Native: ${natErr && natErr.message ? natErr.message : natErr}`,
+                                {
+                                    errType: natErr && natErr.name ? natErr.name : 'NativeNetworkError',
+                                    stack: (natErr && natErr.stack) ? natErr.stack : ((err && err.stack) ? err.stack : '')
+                                }
+                            );
+                        }
+                    } catch (_) {}
+                    throw natErr;
+                }
+            }
             try {
                 if (window.EnlabDiagnostics && typeof window.EnlabDiagnostics.record === 'function') {
                     const online = (typeof navigator !== 'undefined' && navigator.onLine !== undefined) ? navigator.onLine : 'unknown';
