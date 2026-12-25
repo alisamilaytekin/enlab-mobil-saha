@@ -130,6 +130,12 @@ window.handleAndroidBackButton = function () {
 
     }
 
+    if (AppState.currentRoute === 'settings' && AppState.settingsSection) {
+        AppState.settingsSection = null;
+        if (typeof renderSettingsPage === 'function') renderSettingsPage(null);
+        return 'HANDLED';
+    }
+
     if (AppState.currentRoute !== 'home') {
 
         navigateTo('home');
@@ -836,7 +842,9 @@ async function navigateTo(route, params = {}) {
 
         case 'home': return await renderHome();
 
-        case 'settings': return await renderSettingsPage();
+        case 'settings':
+            AppState.settingsSection = (params && params.section) ? String(params.section) : null;
+            return await renderSettingsPage(AppState.settingsSection);
 
         case 'field-notebook': return await renderFieldNotebookPage();
 
@@ -1032,7 +1040,7 @@ async function renderHome(opts = {}) {
 
                         <i class="fa-solid fa-plus text-emerald-400"></i>
 
-                        <span>Yeni Klasör</span>
+                        <span>Yeni İş Klasörü</span>
 
                     </button>
                 `}
@@ -1041,11 +1049,9 @@ async function renderHome(opts = {}) {
 
 
 
-            <!-- 2. OFFLINE NOT KLASÖRÜ + İŞ KLASÖRLERİ LİSTESİ -->
+            <!-- 2. İŞ KLASÖRLERİ LİSTESİ -->
 
             <div id="homeJobsList" class="space-y-2.5">
-
-                ${renderGrayOfflineNotesFolderHtml()}
 
                 ${renderMinimalJobCards(allJobs)}
 
@@ -1500,13 +1506,11 @@ function filterHomeJobs(query) {
 
     );
 
-    const showOfflineCard = !q || 'offline not alma klasörü saha notları defter'.includes(q);
-
     const listEl = document.getElementById('homeJobsList');
 
     if (listEl) {
 
-        listEl.innerHTML = (showOfflineCard ? renderGrayOfflineNotesFolderHtml() : '') + renderMinimalJobCards(filtered);
+        listEl.innerHTML = renderMinimalJobCards(filtered);
 
     }
 

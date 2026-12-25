@@ -660,13 +660,29 @@ function saveWorkOrderNotesRealtime(woId, notesText) {
 
     const previewEl = document.getElementById(`woFieldNotePreview_${woId}`);
 
-    if (previewEl) {
+    const trimmed = (notesText || '').replace(/\n/g, ' ').trim();
 
-        const trimmed = (notesText || '').replace(/\n/g, ' ').trim();
+    if (previewEl) {
 
         previewEl.textContent = trimmed || 'Not ekle...';
 
         previewEl.className = trimmed ? 'text-[11px] text-amber-800 font-medium truncate' : 'text-[11px] text-slate-400 truncate';
+
+    }
+
+    const noteBtnEl = document.getElementById(`woFieldNoteBtn_${woId}`);
+
+    if (noteBtnEl) {
+
+        noteBtnEl.className = `h-9 px-2.5 rounded-xl border text-xs font-bold flex items-center gap-1.5 shrink-0 active:scale-95 transition ${trimmed ? 'bg-amber-50 hover:bg-amber-100 text-amber-900 border-amber-300' : 'bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-200'}`;
+
+    }
+
+    const noteDotEl = document.getElementById(`woFieldNoteDot_${woId}`);
+
+    if (noteDotEl) {
+
+        noteDotEl.classList.toggle('hidden', !trimmed);
 
     }
 
@@ -1187,8 +1203,7 @@ async function renderWorkOrderDetails(workOrderId) {
 
 
 
-    const suitableCount = inspections.filter(i => (i.result_status || 'UYGUN') === 'UYGUN').length;
-    const defectCountTotal = inspections.length - suitableCount;
+    const hasFieldNote = Boolean(wo.field_notes && wo.field_notes.trim());
 
     container.innerHTML = `
 
@@ -1217,29 +1232,15 @@ async function renderWorkOrderDetails(workOrderId) {
 
                 </div>
 
-            </div>
-
-
-
-            <!-- SAHA NOTU (KOMPAKT BUTON) -->
-
-            <button type="button" onclick="openWorkOrderFieldNotesModal('${wo.id}')"
-
-                class="w-full card-craft-white card-craft-interactive px-3.5 py-2.5 flex items-center justify-between gap-2 hover:border-amber-300 text-left">
-
-                <div class="flex items-center gap-2 min-w-0 flex-1">
-
+                <button type="button" id="woFieldNoteBtn_${wo.id}" onclick="openWorkOrderFieldNotesModal('${wo.id}')"
+                    class="h-9 px-2.5 rounded-xl border text-xs font-bold flex items-center gap-1.5 shrink-0 active:scale-95 transition ${hasFieldNote ? 'bg-amber-50 hover:bg-amber-100 text-amber-900 border-amber-300' : 'bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-200'}"
+                    title="Saha Notu">
                     <i class="fa-solid fa-note-sticky text-amber-500 text-xs shrink-0"></i>
+                    <span>Saha Notu</span>
+                    <span id="woFieldNoteDot_${wo.id}" class="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0 ${hasFieldNote ? '' : 'hidden'}"></span>
+                </button>
 
-                    <span class="font-bold text-xs text-slate-800 shrink-0">Saha Notu</span>
-
-                    <span id="woFieldNotePreview_${wo.id}" class="text-xs ${wo.field_notes && wo.field_notes.trim() ? 'text-amber-800 font-medium' : 'text-slate-400'} truncate">${wo.field_notes && wo.field_notes.trim() ? escapeHtml(wo.field_notes.replace(/\n/g, ' ').trim()) : 'Not ekle...'}</span>
-
-                </div>
-
-                <i class="fa-solid fa-pen text-[11px] text-slate-400 shrink-0"></i>
-
-            </button>
+            </div>
 
 
 
@@ -1255,13 +1256,6 @@ async function renderWorkOrderDetails(workOrderId) {
                             <i class="fa-solid fa-file-lines text-sky-600"></i>
                             <span>Raporlar (${inspections.length})</span>
                         </span>
-
-                        ${inspections.length > 0 ? `
-                            <div class="flex items-center gap-1 text-[10px] font-bold tabular-nums">
-                                <span class="px-1.5 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200">${suitableCount} Uygun</span>
-                                ${defectCountTotal > 0 ? `<span class="px-1.5 py-0.5 rounded-md bg-rose-50 text-rose-700 border border-rose-200">${defectCountTotal} Kusurlu</span>` : ''}
-                            </div>
-                        ` : ''}
 
                     </div>
 
@@ -1423,28 +1417,9 @@ function renderWoInspectionRows(list, workOrderId) {
 
         const seqTag = `R-${String(idx + 1).padStart(2, '0')}`;
 
-        // Kusurlu raporlar için ilk kusur özetini yerel kayıttan çek (Stitch tasarım standardı)
-        let firstDefectPreview = '';
-        if (!isSuitable) {
-            try {
-                const rawFd = localStorage.getItem(`enlab_insp_${item.id}`);
-                if (rawFd) {
-                    const parsedFd = JSON.parse(rawFd);
-                    const defText = String(parsedFd.defects || '').trim();
-                    if (defText) {
-                        const firstLine = defText.split('\n').map(l => l.replace(/^[•\-*\s]+/, '').trim()).find(Boolean);
-                        if (firstLine) firstDefectPreview = firstLine;
-                    } else if (parsedFd.itemDefectSelections) {
-                        const firstSel = Object.values(parsedFd.itemDefectSelections).find(s => s && s.sentence);
-                        if (firstSel) firstDefectPreview = firstSel.sentence;
-                    }
-                }
-            } catch (e) {}
-        }
-
         return `
 
-        <div class="card-craft-white p-3.5 transition space-y-2.5 hover:border-slate-300 ${!isSuitable ? 'border-l-4 border-l-rose-600' : ''}">
+        <div class="card-craft-white p-3.5 transition space-y-2.5 hover:border-slate-300 border-l-4 ${isSuitable ? 'border-l-emerald-500' : 'border-l-rose-600'}">
 
             <!-- TIER 1: REPORT TITLE & STATUS (TAPPING OPENS EDITOR DIRECTLY) -->
 
@@ -1468,13 +1443,7 @@ function renderWoInspectionRows(list, workOrderId) {
 
                         ${isPublished ? `<span class="inline-flex items-center gap-1 text-[10px] font-bold text-sky-700 bg-sky-50 px-2 py-0.5 rounded-md border border-sky-200" title="Doğrulama: ${escapeHtml(item.portal_verify_code || '')}"><i class="fa-solid fa-globe text-[9px]"></i>Yayında</span>` : ''}
 
-                        <span class="inline-flex items-center gap-1 text-[11px] font-bold ${isSuitable ? 'text-emerald-700 bg-emerald-50 border-emerald-200' : 'text-white bg-rose-600 border-rose-600'} px-2 py-0.5 rounded-md border tabular-nums">
-
-                            <span class="w-1.5 h-1.5 rounded-full ${isSuitable ? 'bg-emerald-500' : 'bg-white'}"></span>
-
-                            ${escapeHtml(item.result_status || 'UYGUN')}${(!isSuitable && item.defect_count > 0) ? ` (${item.defect_count})` : ''}
-
-                        </span>
+                        <span class="w-2.5 h-2.5 rounded-full ${isSuitable ? 'bg-emerald-500' : 'bg-rose-600'} shrink-0" title="${isSuitable ? 'Uygun' : 'Uygun Değil'}"></span>
 
                     </div>
 
@@ -1489,13 +1458,6 @@ function renderWoInspectionRows(list, workOrderId) {
                     ${item.serial_no ? `<span class="text-slate-300">•</span><span class="text-slate-500 font-mono text-[11px]">${escapeHtml(item.serial_no)}</span>` : ''}
 
                 </div>
-
-                ${firstDefectPreview ? `
-                    <div class="mt-2 px-2.5 py-1.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-[11px] font-semibold flex items-center gap-1.5">
-                        <i class="fa-solid fa-triangle-exclamation text-rose-600 text-[10px] shrink-0"></i>
-                        <span class="truncate">${escapeHtml(firstDefectPreview)}</span>
-                    </div>
-                ` : ''}
 
             </div>
 

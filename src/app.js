@@ -1,4 +1,4 @@
-window.__ENLAB_SOURCE_MAP__ = [{"f":"00-constants.js","s":3,"e":52},{"f":"00b-devices-manager.js","s":55,"e":1973},{"f":"01a-core-state-and-branding.js","s":1976,"e":2899},{"f":"01b-core-ui-router-home.js","s":2902,"e":4425},{"f":"02-work-orders.js","s":4428,"e":6254},{"f":"03-inspections.js","s":6257,"e":8262},{"f":"04-editor-common.js","s":8265,"e":9448},{"f":"05a-editor-electrical-rules.js","s":9451,"e":10572},{"f":"05b-editor-electrical-ui.js","s":10575,"e":11800},{"f":"05c-editor-electrical-tables.js","s":11803,"e":13799},{"f":"05d-editor-electrical-group-builder.js","s":13802,"e":15731},{"f":"06-editor-specialized.js","s":15734,"e":17519},{"f":"06b-universal-schema-registry.js","s":17522,"e":20148},{"f":"07-defects-library.js","s":20151,"e":21975},{"f":"08-editor-grounding.js","s":21978,"e":23431},{"f":"09-editor-generator.js","s":23434,"e":25519},{"f":"09b-studio-runtime.js","s":25522,"e":28431},{"f":"10a-pdf-core.js","s":28434,"e":30456},{"f":"10b1-pdf-2201-ibm-carbon.js","s":30459,"e":31648},{"f":"10b2-pdf-2201-electrical.js","s":31651,"e":32997},{"f":"10c-pdf-2202-grounding.js","s":33000,"e":33654},{"f":"10d-pdf-2205-generator.js","s":33657,"e":34656},{"f":"10e-pdf-universal.js","s":34659,"e":35903},{"f":"11a-backup-and-field-tools.js","s":35906,"e":38134},{"f":"11b1-auth-manager.js","s":38137,"e":39341},{"f":"11b2-company-and-settings.js","s":39344,"e":40574},{"f":"12-cloud-portal.js","s":40577,"e":43595}];
+window.__ENLAB_SOURCE_MAP__ = [{"f":"00-constants.js","s":3,"e":52},{"f":"00b-devices-manager.js","s":55,"e":1973},{"f":"01a-core-state-and-branding.js","s":1976,"e":2899},{"f":"01b-core-ui-router-home.js","s":2902,"e":4429},{"f":"02-work-orders.js","s":4432,"e":6220},{"f":"03-inspections.js","s":6223,"e":8228},{"f":"04-editor-common.js","s":8231,"e":9414},{"f":"05a-editor-electrical-rules.js","s":9417,"e":10538},{"f":"05b-editor-electrical-ui.js","s":10541,"e":11766},{"f":"05c-editor-electrical-tables.js","s":11769,"e":13765},{"f":"05d-editor-electrical-group-builder.js","s":13768,"e":15697},{"f":"06-editor-specialized.js","s":15700,"e":17485},{"f":"06b-universal-schema-registry.js","s":17488,"e":20114},{"f":"07-defects-library.js","s":20117,"e":21941},{"f":"08-editor-grounding.js","s":21944,"e":23397},{"f":"09-editor-generator.js","s":23400,"e":25485},{"f":"09b-studio-runtime.js","s":25488,"e":28397},{"f":"10a-pdf-core.js","s":28400,"e":30422},{"f":"10b1-pdf-2201-ibm-carbon.js","s":30425,"e":31614},{"f":"10b2-pdf-2201-electrical.js","s":31617,"e":32963},{"f":"10c-pdf-2202-grounding.js","s":32966,"e":33620},{"f":"10d-pdf-2205-generator.js","s":33623,"e":34622},{"f":"10e-pdf-universal.js","s":34625,"e":35869},{"f":"11a-backup-and-field-tools.js","s":35872,"e":38100},{"f":"11b1-auth-manager.js","s":38103,"e":39308},{"f":"11b2-company-and-settings.js","s":39311,"e":40444},{"f":"12-cloud-portal.js","s":40447,"e":43465}];
 
 // ============================================================================
 // HIZLI RAPOR - MODÜL 00: SİSTEM SABİTLERİ (CONSTANTS)
@@ -3031,6 +3031,12 @@ window.handleAndroidBackButton = function () {
 
     }
 
+    if (AppState.currentRoute === 'settings' && AppState.settingsSection) {
+        AppState.settingsSection = null;
+        if (typeof renderSettingsPage === 'function') renderSettingsPage(null);
+        return 'HANDLED';
+    }
+
     if (AppState.currentRoute !== 'home') {
 
         navigateTo('home');
@@ -3737,7 +3743,9 @@ async function navigateTo(route, params = {}) {
 
         case 'home': return await renderHome();
 
-        case 'settings': return await renderSettingsPage();
+        case 'settings':
+            AppState.settingsSection = (params && params.section) ? String(params.section) : null;
+            return await renderSettingsPage(AppState.settingsSection);
 
         case 'field-notebook': return await renderFieldNotebookPage();
 
@@ -3933,7 +3941,7 @@ async function renderHome(opts = {}) {
 
                         <i class="fa-solid fa-plus text-emerald-400"></i>
 
-                        <span>Yeni Klasör</span>
+                        <span>Yeni İş Klasörü</span>
 
                     </button>
                 `}
@@ -3942,11 +3950,9 @@ async function renderHome(opts = {}) {
 
 
 
-            <!-- 2. OFFLINE NOT KLASÖRÜ + İŞ KLASÖRLERİ LİSTESİ -->
+            <!-- 2. İŞ KLASÖRLERİ LİSTESİ -->
 
             <div id="homeJobsList" class="space-y-2.5">
-
-                ${renderGrayOfflineNotesFolderHtml()}
 
                 ${renderMinimalJobCards(allJobs)}
 
@@ -4401,13 +4407,11 @@ function filterHomeJobs(query) {
 
     );
 
-    const showOfflineCard = !q || 'offline not alma klasörü saha notları defter'.includes(q);
-
     const listEl = document.getElementById('homeJobsList');
 
     if (listEl) {
 
-        listEl.innerHTML = (showOfflineCard ? renderGrayOfflineNotesFolderHtml() : '') + renderMinimalJobCards(filtered);
+        listEl.innerHTML = renderMinimalJobCards(filtered);
 
     }
 
@@ -5087,13 +5091,29 @@ function saveWorkOrderNotesRealtime(woId, notesText) {
 
     const previewEl = document.getElementById(`woFieldNotePreview_${woId}`);
 
-    if (previewEl) {
+    const trimmed = (notesText || '').replace(/\n/g, ' ').trim();
 
-        const trimmed = (notesText || '').replace(/\n/g, ' ').trim();
+    if (previewEl) {
 
         previewEl.textContent = trimmed || 'Not ekle...';
 
         previewEl.className = trimmed ? 'text-[11px] text-amber-800 font-medium truncate' : 'text-[11px] text-slate-400 truncate';
+
+    }
+
+    const noteBtnEl = document.getElementById(`woFieldNoteBtn_${woId}`);
+
+    if (noteBtnEl) {
+
+        noteBtnEl.className = `h-9 px-2.5 rounded-xl border text-xs font-bold flex items-center gap-1.5 shrink-0 active:scale-95 transition ${trimmed ? 'bg-amber-50 hover:bg-amber-100 text-amber-900 border-amber-300' : 'bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-200'}`;
+
+    }
+
+    const noteDotEl = document.getElementById(`woFieldNoteDot_${woId}`);
+
+    if (noteDotEl) {
+
+        noteDotEl.classList.toggle('hidden', !trimmed);
 
     }
 
@@ -5614,8 +5634,7 @@ async function renderWorkOrderDetails(workOrderId) {
 
 
 
-    const suitableCount = inspections.filter(i => (i.result_status || 'UYGUN') === 'UYGUN').length;
-    const defectCountTotal = inspections.length - suitableCount;
+    const hasFieldNote = Boolean(wo.field_notes && wo.field_notes.trim());
 
     container.innerHTML = `
 
@@ -5644,29 +5663,15 @@ async function renderWorkOrderDetails(workOrderId) {
 
                 </div>
 
-            </div>
-
-
-
-            <!-- SAHA NOTU (KOMPAKT BUTON) -->
-
-            <button type="button" onclick="openWorkOrderFieldNotesModal('${wo.id}')"
-
-                class="w-full card-craft-white card-craft-interactive px-3.5 py-2.5 flex items-center justify-between gap-2 hover:border-amber-300 text-left">
-
-                <div class="flex items-center gap-2 min-w-0 flex-1">
-
+                <button type="button" id="woFieldNoteBtn_${wo.id}" onclick="openWorkOrderFieldNotesModal('${wo.id}')"
+                    class="h-9 px-2.5 rounded-xl border text-xs font-bold flex items-center gap-1.5 shrink-0 active:scale-95 transition ${hasFieldNote ? 'bg-amber-50 hover:bg-amber-100 text-amber-900 border-amber-300' : 'bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-200'}"
+                    title="Saha Notu">
                     <i class="fa-solid fa-note-sticky text-amber-500 text-xs shrink-0"></i>
+                    <span>Saha Notu</span>
+                    <span id="woFieldNoteDot_${wo.id}" class="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0 ${hasFieldNote ? '' : 'hidden'}"></span>
+                </button>
 
-                    <span class="font-bold text-xs text-slate-800 shrink-0">Saha Notu</span>
-
-                    <span id="woFieldNotePreview_${wo.id}" class="text-xs ${wo.field_notes && wo.field_notes.trim() ? 'text-amber-800 font-medium' : 'text-slate-400'} truncate">${wo.field_notes && wo.field_notes.trim() ? escapeHtml(wo.field_notes.replace(/\n/g, ' ').trim()) : 'Not ekle...'}</span>
-
-                </div>
-
-                <i class="fa-solid fa-pen text-[11px] text-slate-400 shrink-0"></i>
-
-            </button>
+            </div>
 
 
 
@@ -5682,13 +5687,6 @@ async function renderWorkOrderDetails(workOrderId) {
                             <i class="fa-solid fa-file-lines text-sky-600"></i>
                             <span>Raporlar (${inspections.length})</span>
                         </span>
-
-                        ${inspections.length > 0 ? `
-                            <div class="flex items-center gap-1 text-[10px] font-bold tabular-nums">
-                                <span class="px-1.5 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200">${suitableCount} Uygun</span>
-                                ${defectCountTotal > 0 ? `<span class="px-1.5 py-0.5 rounded-md bg-rose-50 text-rose-700 border border-rose-200">${defectCountTotal} Kusurlu</span>` : ''}
-                            </div>
-                        ` : ''}
 
                     </div>
 
@@ -5850,28 +5848,9 @@ function renderWoInspectionRows(list, workOrderId) {
 
         const seqTag = `R-${String(idx + 1).padStart(2, '0')}`;
 
-        // Kusurlu raporlar için ilk kusur özetini yerel kayıttan çek (Stitch tasarım standardı)
-        let firstDefectPreview = '';
-        if (!isSuitable) {
-            try {
-                const rawFd = localStorage.getItem(`enlab_insp_${item.id}`);
-                if (rawFd) {
-                    const parsedFd = JSON.parse(rawFd);
-                    const defText = String(parsedFd.defects || '').trim();
-                    if (defText) {
-                        const firstLine = defText.split('\n').map(l => l.replace(/^[•\-*\s]+/, '').trim()).find(Boolean);
-                        if (firstLine) firstDefectPreview = firstLine;
-                    } else if (parsedFd.itemDefectSelections) {
-                        const firstSel = Object.values(parsedFd.itemDefectSelections).find(s => s && s.sentence);
-                        if (firstSel) firstDefectPreview = firstSel.sentence;
-                    }
-                }
-            } catch (e) {}
-        }
-
         return `
 
-        <div class="card-craft-white p-3.5 transition space-y-2.5 hover:border-slate-300 ${!isSuitable ? 'border-l-4 border-l-rose-600' : ''}">
+        <div class="card-craft-white p-3.5 transition space-y-2.5 hover:border-slate-300 border-l-4 ${isSuitable ? 'border-l-emerald-500' : 'border-l-rose-600'}">
 
             <!-- TIER 1: REPORT TITLE & STATUS (TAPPING OPENS EDITOR DIRECTLY) -->
 
@@ -5895,13 +5874,7 @@ function renderWoInspectionRows(list, workOrderId) {
 
                         ${isPublished ? `<span class="inline-flex items-center gap-1 text-[10px] font-bold text-sky-700 bg-sky-50 px-2 py-0.5 rounded-md border border-sky-200" title="Doğrulama: ${escapeHtml(item.portal_verify_code || '')}"><i class="fa-solid fa-globe text-[9px]"></i>Yayında</span>` : ''}
 
-                        <span class="inline-flex items-center gap-1 text-[11px] font-bold ${isSuitable ? 'text-emerald-700 bg-emerald-50 border-emerald-200' : 'text-white bg-rose-600 border-rose-600'} px-2 py-0.5 rounded-md border tabular-nums">
-
-                            <span class="w-1.5 h-1.5 rounded-full ${isSuitable ? 'bg-emerald-500' : 'bg-white'}"></span>
-
-                            ${escapeHtml(item.result_status || 'UYGUN')}${(!isSuitable && item.defect_count > 0) ? ` (${item.defect_count})` : ''}
-
-                        </span>
+                        <span class="w-2.5 h-2.5 rounded-full ${isSuitable ? 'bg-emerald-500' : 'bg-rose-600'} shrink-0" title="${isSuitable ? 'Uygun' : 'Uygun Değil'}"></span>
 
                     </div>
 
@@ -5916,13 +5889,6 @@ function renderWoInspectionRows(list, workOrderId) {
                     ${item.serial_no ? `<span class="text-slate-300">•</span><span class="text-slate-500 font-mono text-[11px]">${escapeHtml(item.serial_no)}</span>` : ''}
 
                 </div>
-
-                ${firstDefectPreview ? `
-                    <div class="mt-2 px-2.5 py-1.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-[11px] font-semibold flex items-center gap-1.5">
-                        <i class="fa-solid fa-triangle-exclamation text-rose-600 text-[10px] shrink-0"></i>
-                        <span class="truncate">${escapeHtml(firstDefectPreview)}</span>
-                    </div>
-                ` : ''}
 
             </div>
 
@@ -38607,14 +38573,15 @@ function updateHeaderUserWidget() {
     if (cur) {
 
         const isSettings = AppState.currentRoute === 'settings';
+        const inSettingsSub = Boolean(isSettings && AppState.settingsSection);
 
         el.innerHTML = `
 
-            <button onclick="navigateTo('${isSettings ? 'home' : 'settings'}')"
+            <button onclick="${inSettingsSub ? 'openSettingsSection(null)' : `navigateTo('${isSettings ? 'home' : 'settings'}')`}"
 
                 class="h-7 px-2.5 rounded-lg bg-slate-100 hover:bg-slate-200/80 active:scale-95 text-slate-700 border border-slate-200/80 text-[11px] font-semibold flex items-center gap-1.5 transition cursor-pointer"
 
-                title="${isSettings ? 'Ana Sayfaya Dön' : 'Uygulama, Şirket ve Rapor Ayarları'}">
+                title="${inSettingsSub ? 'Ayarlar Menüsüne Dön' : (isSettings ? 'Ana Sayfaya Dön' : 'Uygulama, Şirket ve Rapor Ayarları')}">
 
                 <i class="fa-solid ${isSettings ? 'fa-arrow-left text-slate-600' : 'fa-gear text-slate-500'} text-[11px]"></i>
 
@@ -39926,7 +39893,14 @@ window.undoDeleteGroundingPointRow = undoDeleteGroundingPointRow;
 
 // ============================================================================
 
-async function renderSettingsPage() {
+function openSettingsSection(section) {
+    AppState.settingsSection = section || null;
+    renderSettingsPage(AppState.settingsSection);
+}
+
+window.openSettingsSection = openSettingsSection;
+
+async function renderSettingsPage(sectionArg) {
 
     const container = document.getElementById('pageContent');
 
@@ -39934,7 +39908,11 @@ async function renderSettingsPage() {
 
     container.scrollTop = 0;
 
+    if (sectionArg !== undefined) {
+        AppState.settingsSection = sectionArg || null;
+    }
 
+    const activeSection = AppState.settingsSection || null;
 
     const curUser = (typeof AuthManager !== 'undefined' && AuthManager.getCurrentUser()) || null;
 
@@ -39944,8 +39922,6 @@ async function renderSettingsPage() {
 
     const logoSrc = (typeof CompanySettingsManager !== 'undefined') ? CompanySettingsManager.getLogoSrc() : 'assets/tekkomer_logo.png';
 
-
-
     OfflineDB.init();
 
     const db = OfflineDB.state || {};
@@ -39954,238 +39930,256 @@ async function renderSettingsPage() {
 
     const inspectionCount = (db.inspections || []).length;
 
+    const curTheme = typeof getUiTheme === 'function' ? getUiTheme() : 'light';
+    const themeShortLabels = { light: 'Açık', sunlight: 'Güneş', dark: 'Koyu' };
+    const dtPrefs = (typeof ReportDateTimePrefs !== 'undefined')
+        ? ReportDateTimePrefs.get()
+        : { fixedStartTime: '', fixedEndTime: '', validityMonths: { '2201': 12, '2202': 12, '2205': 12, 'default': 12 } };
+    const timeMeta = (dtPrefs.fixedStartTime || dtPrefs.fixedEndTime)
+        ? `${dtPrefs.fixedStartTime || '--:--'}–${dtPrefs.fixedEndTime || '--:--'}`
+        : 'Anlık';
+    const assignedDevicesCount = (typeof MeasuringDevicesManager !== 'undefined' && typeof MeasuringDevicesManager.getAssignedDevices === 'function')
+        ? MeasuringDevicesManager.getAssignedDevices().length
+        : 0;
+    const activeCableGroup = (typeof CableAmpacityTableManager !== 'undefined' && typeof CableAmpacityTableManager.getConfig === 'function')
+        ? CableAmpacityTableManager.getConfig().activeGroup
+        : 3;
+    const pCfg = (typeof CloudPortal !== 'undefined' && CloudPortal.getConfig)
+        ? CloudPortal.getConfig()
+        : { portalUrl: 'https://hizli-rapor-portal.vercel.app', customPortalUrl: '', isCustomUrl: false, adminKey: '', defaultPin: '' };
 
+    const sectionTitles = {
+        appearance: 'Görünüm',
+        datetime: 'Tarih & Saat',
+        devices: 'Ölçüm Cihazları',
+        cable: 'Kablo Akım Tablosu',
+        company: 'Şirket & Rapor Kodları',
+        portal: 'Bulut Portal',
+        backup: 'Yedekleme & Veri',
+        profile: 'Hesap & Profil'
+    };
 
-    container.innerHTML = `
+    const renderSubHeader = (title) => `
+        <div class="flex items-center justify-between gap-2 px-0.5 pb-1">
+            <button type="button" onclick="openSettingsSection(null)"
+                class="h-8 px-2.5 rounded-lg bg-slate-100 hover:bg-slate-200/80 active:scale-95 text-slate-700 border border-slate-200/80 text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer shrink-0">
+                <i class="fa-solid fa-chevron-left text-xs"></i>
+                <span>Ayarlar</span>
+            </button>
+            <h1 class="font-bold text-slate-900 text-sm sm:text-base truncate text-right flex-1">
+                ${escapeHtml(title)}
+            </h1>
+        </div>
+    `;
 
-        <div class="max-w-2xl mx-auto space-y-2.5 pb-8">
+    const finishRender = () => {
+        if (typeof CompanySettingsManager !== 'undefined') {
+            CompanySettingsManager.syncHeaderTitle();
+        }
+        updateHeaderUserWidget();
+    };
 
-            <!-- 1. ÜST BAŞLIK -->
+    // 1. ANA AYARLAR MERKEZİ (GRUPLANMIŞ MİNİMALİST HUB)
+    if (!activeSection) {
+        const displayName = curUser && curUser.fullName ? String(curUser.fullName).trim() : 'Muayene Personeli';
+        const avatarInitial = displayName ? displayName.charAt(0).toLocaleUpperCase('tr-TR') : 'P';
+        const profileSubtitle = (curUser && curUser.email)
+            ? curUser.email
+            : (curUser ? `${curUser.title || 'Elektrik Mühendisi'}${curUser.emoNo ? ` · ${curUser.emoNo}` : ''}` : 'Muayene Personeli');
 
-            <div class="card-craft-white p-2.5 flex items-center justify-between gap-2">
-
-                <div class="min-w-0">
-
-                    <h1 class="font-bold text-slate-900 text-sm sm:text-base truncate flex items-center gap-2">
-
-                        <i class="fa-solid fa-sliders text-sky-600"></i>
-
-                        <span>Uygulama & Şirket Ayarları</span>
-
-                    </h1>
-
-                </div>
-
-                <span class="text-[10px] ${isManaged ? 'bg-indigo-50 text-indigo-700 border-indigo-200' : 'bg-sky-50 text-sky-700 border-sky-200'} border px-2 py-0.5 rounded-full font-bold shrink-0">
-
-                    ${isManaged ? 'Bulut + Çevrimdışı' : '%100 Çevrimdışı'}
-
+        const renderRow = (sectionId, label, meta) => `
+            <button type="button" onclick="openSettingsSection('${sectionId}')" class="settings-hub-row">
+                <span class="truncate">${escapeHtml(label)}</span>
+                <span class="flex items-center gap-2 shrink-0">
+                    ${meta ? `<span class="settings-hub-row-meta">${escapeHtml(meta)}</span>` : ''}
+                    <i class="fa-solid fa-chevron-right settings-hub-chevron"></i>
                 </span>
+            </button>
+        `;
 
+        container.innerHTML = `
+            <div class="max-w-xl mx-auto settings-hub-shell">
+                <div class="settings-hub-surface flex-1 flex flex-col justify-between overflow-hidden">
+                    <div class="px-1 py-1">
+                        <div class="settings-hub-group">
+                            <div class="settings-hub-group-title">Tercihler</div>
+                            ${renderRow('appearance', 'Görünüm', themeShortLabels[curTheme] || 'Açık')}
+                            ${renderRow('datetime', 'Tarih & Saat', timeMeta)}
+                        </div>
+
+                        <div class="settings-hub-group">
+                            <div class="settings-hub-group-title">Saha &amp; Rapor</div>
+                            ${renderRow('devices', 'Ölçüm Cihazları', `${assignedDevicesCount} cihaz`)}
+                            ${renderRow('cable', 'Kablo Akım Tablosu', `${activeCableGroup}. Grup`)}
+                            ${renderRow('company', 'Şirket & Rapor Kodları', branding.companyShortName || '')}
+                        </div>
+
+                        <div class="settings-hub-group">
+                            <div class="settings-hub-group-title">Sistem</div>
+                            ${renderRow('portal', 'Bulut Portal', pCfg.isCustomUrl ? 'Özel' : 'Aktif')}
+                            ${renderRow('backup', 'Yedekleme & Veri', `${workOrderCount} iş`)}
+                        </div>
+                    </div>
+
+                    <button type="button" onclick="openSettingsSection('profile')" class="settings-hub-profile-bar">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <div class="w-9 h-9 rounded-full bg-indigo-600 text-white font-bold text-sm flex items-center justify-center shrink-0">
+                                ${escapeHtml(avatarInitial)}
+                            </div>
+                            <div class="min-w-0">
+                                <div class="font-semibold text-sm text-slate-900 truncate">${escapeHtml(displayName)}</div>
+                                <div class="text-xs text-slate-500 truncate">${escapeHtml(profileSubtitle)}</div>
+                            </div>
+                        </div>
+                        <i class="fa-solid fa-chevron-right settings-hub-chevron shrink-0"></i>
+                    </button>
+                </div>
             </div>
+        `;
+        finishRender();
+        return;
+    }
 
-            <!-- SAHA GÖRÜNÜM TEMASI (AÇIK / GÜNEŞ MODU / KOYU TEMA) -->
-            ${(() => {
-                const curTheme = typeof getUiTheme === 'function' ? getUiTheme() : 'light';
-                const headerPrefs = typeof getEditorHeaderPrefs === 'function'
-                    ? getEditorHeaderPrefs()
-                    : { showThemeBtn: false, showNotesBtn: false };
-                const opts = [
-                    { id: 'light', icon: 'fa-circle-half-stroke', title: 'Açık Tema', sub: 'Standart saha görünümü' },
-                    { id: 'sunlight', icon: 'fa-sun', title: 'Güneş Modu', sub: 'Yüksek kontrast' },
-                    { id: 'dark', icon: 'fa-moon', title: 'Koyu Tema', sub: 'Düşük ışık / gece' }
-                ];
-                return `
-                    <div class="bg-white rounded-xl border border-slate-300 p-3 space-y-2.5">
-                        <div class="flex items-center justify-between gap-2">
-                            <span class="font-extrabold text-[13px] uppercase tracking-[0.03em] text-slate-900">SAHA GÖRÜNÜM MODU</span>
-                            <span class="text-[11px] font-semibold text-slate-600">Varsayılan: Açık</span>
-                        </div>
-                        <div class="grid grid-cols-3 gap-2">
-                            ${opts.map(o => {
-                                const isSel = curTheme === o.id;
-                                return `
-                                    <button type="button" onclick="applyUiTheme('${o.id}', true); renderSettingsPage();"
-                                        class="p-2 rounded-lg border text-left transition active:scale-95 ${
-                                            isSel ? 'bg-slate-900 text-white border-slate-900' : 'bg-white hover:bg-slate-50 text-slate-800 border-slate-300'
-                                        }">
-                                        <div class="font-bold text-xs flex items-center gap-1.5">
-                                            <i class="fa-solid ${o.icon} text-[11px]"></i>
-                                            <span>${o.title}</span>
-                                        </div>
-                                        <div class="text-[10px] ${isSel ? 'text-slate-200' : 'text-slate-600'} mt-0.5">${o.sub}</div>
-                                    </button>
-                                `;
-                            }).join('')}
-                        </div>
-                        <div class="pt-2 border-t border-slate-200 space-y-1.5">
-                            <button type="button" onclick="setEditorHeaderPref('showThemeBtn', ${!headerPrefs.showThemeBtn}); renderSettingsPage();"
-                                class="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg border border-slate-200 bg-slate-50/70 hover:bg-slate-100/70 text-left transition">
-                                <span class="text-xs font-semibold text-slate-800">Üst çubukta Tema kısayolu</span>
-                                <span class="inline-flex items-center w-9 h-5 rounded-full p-0.5 transition ${headerPrefs.showThemeBtn ? 'bg-slate-900 justify-end' : 'bg-slate-300 justify-start'}">
-                                    <span class="w-4 h-4 rounded-full bg-white shadow-sm"></span>
-                                </span>
-                            </button>
-                            <button type="button" onclick="setEditorHeaderPref('showNotesBtn', ${!headerPrefs.showNotesBtn}); renderSettingsPage();"
-                                class="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg border border-slate-200 bg-slate-50/70 hover:bg-slate-100/70 text-left transition">
-                                <span class="text-xs font-semibold text-slate-800">Rapor ekranında Notlar butonu</span>
-                                <span class="inline-flex items-center w-9 h-5 rounded-full p-0.5 transition ${headerPrefs.showNotesBtn ? 'bg-slate-900 justify-end' : 'bg-slate-300 justify-start'}">
-                                    <span class="w-4 h-4 rounded-full bg-white shadow-sm"></span>
-                                </span>
-                            </button>
-                        </div>
-                    </div>
-                `;
-            })()}
+    // 2. İNCE AYAR ALT SAYFALARI
+    let sectionBodyHtml = '';
 
-
-
-            <!-- 2. MUAYENE PERSONELİ & PROFİL KARTI -->
-
-            <div class="card-craft-dark text-white p-3 space-y-2.5">
-
-                <div class="flex items-center justify-between border-b border-slate-700/60 pb-2">
-
-                    <div class="text-xs font-bold text-amber-400 flex items-center gap-1.5">
-
-                        <i class="fa-solid fa-user-shield"></i>
-
-                        <span>Muayene Personeli & E-İmza Profili</span>
-
-                    </div>
-
-                    <span class="text-[10px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-full font-bold">
-
-                        ${isManaged && curUser.tenantName ? escapeHtml(curUser.tenantName) : 'Aktif Personel'}
-
-                    </span>
-
-                </div>
-
-
-
-                <div class="flex items-center gap-3">
-
-                    <div class="w-12 h-12 rounded-2xl bg-amber-400 text-slate-950 font-black text-lg flex items-center justify-center shrink-0 shadow-sm">
-
-                        <i class="fa-solid fa-user-tie"></i>
-
-                    </div>
-
-                    <div class="flex-1 min-w-0">
-
-                        <div class="font-bold text-base text-white truncate">
-
-                            ${curUser ? escapeHtml(curUser.fullName) : 'Muayene Personeli Tanımsız'}
-
-                        </div>
-
-                        <div class="text-xs text-slate-300 mt-0.5 truncate">
-
-                            ${curUser ? `${escapeHtml(curUser.title || 'Elektrik Mühendisi')} · Oda Sicil: <span class="text-amber-300 font-mono font-bold">${escapeHtml(curUser.emoNo || '-')}</span>` : ''}
-
-                        </div>
-
-                        ${curUser && curUser.ministryRegNo ? `
-                        <div class="text-[11px] text-slate-400 mt-0.5 truncate">
-                            Bakanlık Sicil: ${escapeHtml(curUser.ministryRegNo)}
-                        </div>
-                        ` : ''}
-
-                    </div>
-
-                </div>
-
-
-
-                ${isManaged ? `
-                    <button type="button" onclick="window.CloudAppSync && window.CloudAppSync.syncNow()" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-500 active:scale-95 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition shadow-xs">
-                        <i class="fa-solid fa-arrows-rotate"></i>
-                        <span>Buluttan Senkronize Et</span>
-                    </button>
-                ` : ''}
-
-                <div class="grid grid-cols-2 gap-2 pt-1 border-t border-slate-700/60">
-
-                    <button onclick="openUserProfileModal()" class="w-full py-2.5 bg-slate-800 hover:bg-slate-700 active:scale-95 text-sky-300 border border-slate-600/80 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition shadow-xs">
-
-                        <i class="fa-solid fa-id-card text-amber-400"></i>
-
-                        <span>${isManaged ? 'Profil Bilgilerim' : 'Profilimi Düzenle'}</span>
-
-                    </button>
-
-                    <button onclick="AuthManager.logout()" class="w-full py-2.5 bg-rose-600/90 hover:bg-rose-600 active:scale-95 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition shadow-sm">
-
-                        <i class="fa-solid fa-arrow-right-from-bracket"></i>
-
-                        <span>Kullanıcı Değiştir</span>
-
-                    </button>
-
-                </div>
-
-            </div>
-
-
-
-            <!-- 2B. KİŞİSEL ÖLÇÜM CİHAZLARI (ÜZERİME ALINANLAR) -->
-
-            ${typeof MeasuringDevicesManager !== 'undefined' ? MeasuringDevicesManager.renderSettingsCardHtml() : ''}
-
-            <!-- 2C. KABLO AKIM TAŞIMA TABLOSU (1. / 2. / 3. GRUP) -->
-
-            ${typeof CableAmpacityTableManager !== 'undefined' ? CableAmpacityTableManager.renderSettingsCardHtml() : ''}
-
-
-
-            <!-- 3. ŞİRKET & KURUMSAL LOGO YÖNETİMİ (ÇOKLU ŞİRKET / WHITE-LABEL) -->
-
+    if (activeSection === 'appearance') {
+        const headerPrefs = typeof getEditorHeaderPrefs === 'function'
+            ? getEditorHeaderPrefs()
+            : { showThemeBtn: false, showNotesBtn: false };
+        const opts = [
+            { id: 'light', icon: 'fa-circle-half-stroke', title: 'Açık Tema', sub: 'Standart saha görünümü' },
+            { id: 'sunlight', icon: 'fa-sun', title: 'Güneş Modu', sub: 'Yüksek kontrast' },
+            { id: 'dark', icon: 'fa-moon', title: 'Koyu Tema', sub: 'Düşük ışık / gece' }
+        ];
+        sectionBodyHtml = `
             <div class="card-craft-white p-3 space-y-2.5">
-
+                <div class="flex items-center justify-between gap-2">
+                    <span class="font-extrabold text-[13px] uppercase tracking-[0.03em] text-slate-900">SAHA GÖRÜNÜM MODU</span>
+                    <span class="text-[11px] font-semibold text-slate-600">Varsayılan: Açık</span>
+                </div>
+                <div class="grid grid-cols-3 gap-2">
+                    ${opts.map(o => {
+                        const isSel = curTheme === o.id;
+                        return `
+                            <button type="button" onclick="applyUiTheme('${o.id}', true); renderSettingsPage();"
+                                class="p-2 rounded-lg border text-left transition active:scale-95 ${
+                                    isSel ? 'bg-slate-900 text-white border-slate-900' : 'bg-white hover:bg-slate-50 text-slate-800 border-slate-300'
+                                }">
+                                <div class="font-bold text-xs flex items-center gap-1.5">
+                                    <i class="fa-solid ${o.icon} text-[11px]"></i>
+                                    <span>${o.title}</span>
+                                </div>
+                                <div class="text-[10px] ${isSel ? 'text-slate-200' : 'text-slate-600'} mt-0.5">${o.sub}</div>
+                            </button>
+                        `;
+                    }).join('')}
+                </div>
+                <div class="pt-2 border-t border-slate-200 space-y-1.5">
+                    <button type="button" onclick="setEditorHeaderPref('showThemeBtn', ${!headerPrefs.showThemeBtn}); renderSettingsPage();"
+                        class="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg border border-slate-200 bg-slate-50/70 hover:bg-slate-100/70 text-left transition">
+                        <span class="text-xs font-semibold text-slate-800">Üst çubukta Tema kısayolu</span>
+                        <span class="inline-flex items-center w-9 h-5 rounded-full p-0.5 transition ${headerPrefs.showThemeBtn ? 'bg-slate-900 justify-end' : 'bg-slate-300 justify-start'}">
+                            <span class="w-4 h-4 rounded-full bg-white shadow-sm"></span>
+                        </span>
+                    </button>
+                    <button type="button" onclick="setEditorHeaderPref('showNotesBtn', ${!headerPrefs.showNotesBtn}); renderSettingsPage();"
+                        class="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg border border-slate-200 bg-slate-50/70 hover:bg-slate-100/70 text-left transition">
+                        <span class="text-xs font-semibold text-slate-800">Rapor ekranında Notlar butonu</span>
+                        <span class="inline-flex items-center w-9 h-5 rounded-full p-0.5 transition ${headerPrefs.showNotesBtn ? 'bg-slate-900 justify-end' : 'bg-slate-300 justify-start'}">
+                            <span class="w-4 h-4 rounded-full bg-white shadow-sm"></span>
+                        </span>
+                    </button>
+                </div>
+            </div>
+        `;
+    } else if (activeSection === 'datetime') {
+        const tpls = Array.isArray(window.ENLAB_REPORT_TEMPLATES) ? window.ENLAB_REPORT_TEMPLATES : [
+            { id: '2201', name: 'ELEKTRİK İÇ TESİSATI' },
+            { id: '2202', name: 'ALÇAK GERİLİM TOPRAKLAMA' },
+            { id: '2205', name: 'JENERATÖR' }
+        ];
+        sectionBodyHtml = `
+            <div class="card-craft-white p-3 space-y-2.5">
                 <div class="flex items-center justify-between border-b border-slate-100 pb-2">
-
                     <div class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-
-                        <i class="fa-solid fa-building text-sky-600"></i>
-
-                        <span>Şirket & Marka Bilgileri</span>
-
+                        <i class="fa-solid fa-clock text-sky-600"></i>
+                        <span>Tarih, Saat &amp; Geçerlilik Süresi</span>
                     </div>
-
+                    <span id="settingsDateTimeSavedBadge" class="hidden text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">Kaydedildi</span>
                 </div>
 
+                <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2 text-xs">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="font-bold text-slate-700">Sabit Kontrol Saati</span>
+                        <button type="button" onclick="clearFixedReportTimesFromSettings()" class="text-[11px] font-bold text-sky-700 hover:underline">Sıfırla (Anlık Saat)</button>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-500 mb-0.5">Sabit Başlangıç Saati</label>
+                            <input type="time" id="settingsFixedStartTime" value="${escapeHtml(dtPrefs.fixedStartTime || '')}"
+                                onchange="saveReportDateTimePrefsFromSettings()"
+                                class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-semibold bg-white">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-500 mb-0.5">Sabit Bitiş Saati</label>
+                            <input type="time" id="settingsFixedEndTime" value="${escapeHtml(dtPrefs.fixedEndTime || '')}"
+                                onchange="saveReportDateTimePrefsFromSettings()"
+                                class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-semibold bg-white">
+                        </div>
+                    </div>
+                </div>
 
+                <div class="space-y-1.5 text-xs">
+                    <div class="font-bold text-slate-700">Rapor Geçerlilik Süresi (Ay)</div>
+                    <div class="grid grid-cols-1 gap-1.5">
+                        ${tpls.map(t => {
+                            const tid = String(t.id);
+                            const label = (typeof getCleanTemplateTypeLabel === 'function') ? getCleanTemplateTypeLabel(tid, t.code) : (t.name || tid);
+                            const val = dtPrefs.validityMonths[tid] ?? dtPrefs.validityMonths['default'] ?? 12;
+                            return `
+                            <div class="flex items-center justify-between gap-2 p-2 rounded-xl bg-slate-50 border border-slate-200">
+                                <span class="font-semibold text-slate-800 truncate">${escapeHtml(label)}</span>
+                                <div class="flex items-center gap-1.5 shrink-0">
+                                    <input type="number" min="1" max="120" value="${escapeHtml(String(val))}"
+                                        onchange="saveReportValidityMonthFromSettings('${escapeForJs(tid)}', this.value)"
+                                        class="w-16 border border-slate-300 rounded-lg px-2 py-1 text-xs font-bold text-center bg-white">
+                                    <span class="text-[11px] font-bold text-slate-500">Ay</span>
+                                </div>
+                            </div>`;
+                        }).join('')}
+                    </div>
+                </div>
+            </div>
+        `;
+    } else if (activeSection === 'devices') {
+        sectionBodyHtml = typeof MeasuringDevicesManager !== 'undefined' ? MeasuringDevicesManager.renderSettingsCardHtml() : '';
+    } else if (activeSection === 'cable') {
+        sectionBodyHtml = typeof CableAmpacityTableManager !== 'undefined' ? CableAmpacityTableManager.renderSettingsCardHtml() : '';
+    } else if (activeSection === 'company') {
+        sectionBodyHtml = `
+            <div class="card-craft-white p-3 space-y-2.5">
+                <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+                    <div class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                        <i class="fa-solid fa-building text-sky-600"></i>
+                        <span>Şirket &amp; Marka Bilgileri</span>
+                    </div>
+                </div>
 
                 <div class="flex items-start gap-3.5 bg-slate-50 border border-slate-200/80 p-3 rounded-xl">
-
                     <div class="w-14 h-14 rounded-xl bg-white border border-slate-200 p-1 flex items-center justify-center shrink-0 shadow-2xs overflow-hidden">
-
                         <img src="${logoSrc}" alt="Şirket Logosu" class="max-w-full max-h-full object-contain">
-
                     </div>
-
                     <div class="flex-1 min-w-0">
-
                         <div class="font-bold text-xs text-slate-900 leading-snug truncate">
-
                             ${escapeHtml(branding.companyFullName)}
-
                         </div>
-
                         <div class="text-xs text-slate-500 mt-1 flex items-center gap-2 flex-wrap">
-
                             <span>Kısa Ad: <strong class="text-slate-700">${escapeHtml(branding.companyShortName)}</strong></span>
-
                             ${branding.showTurkakLogo ? '<span class="text-emerald-700 font-bold bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200 text-[10px]"><i class="fa-solid fa-certificate text-[10px]"></i> Akredite</span>' : '<span class="text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full text-[10px]">Özel Şablon</span>'}
-
                         </div>
-
                     </div>
-
                 </div>
-
-
 
                 ${isManaged ? `
                     <div class="p-2 rounded-xl bg-slate-50 border border-slate-200 text-[11px] text-slate-600 text-center">
@@ -40193,187 +40187,45 @@ async function renderSettingsPage() {
                     </div>
                 ` : `
                     <button onclick="openCompanySettingsModal()" class="w-full py-2.5 btn-craft-primary active:scale-95 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-2 shadow-xs transition">
-
                         <i class="fa-solid fa-pen-nib"></i>
-
                         <span>Şirket Adı, Logo ve Akreditasyonu Düzenle</span>
-
                     </button>
                 `}
-
             </div>
 
-
-
-            <!-- 4. RAPOR KODLARI -->
-
             <div class="card-craft-white p-3 space-y-2.5">
-
                 <div class="flex items-center justify-between border-b border-slate-100 pb-2">
-
                     <div class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-
                         <i class="fa-solid fa-file-invoice text-emerald-600"></i>
-
                         <span>Rapor Kodları</span>
-
                     </div>
-
                 </div>
-
-
 
                 <div class="grid grid-cols-2 gap-2 text-xs">
-
                     <div class="p-2.5 bg-slate-50 border border-slate-200 rounded-xl">
-
                         <div class="text-[10px] text-slate-500 font-bold">Rapor No Ön Eki</div>
-
                         <div class="font-mono font-bold text-slate-800 text-sm mt-0.5">${escapeHtml(branding.reportNoPrefix || 'ENL-')}</div>
-
                     </div>
-
                     <div class="p-2.5 bg-slate-50 border border-slate-200 rounded-xl">
-
                         <div class="text-[10px] text-slate-500 font-bold">Revizyon Formatı</div>
-
                         <div class="font-mono font-bold text-slate-800 text-xs mt-0.5 truncate">${escapeHtml(branding.defaultRevisionInfo || 'REV.00')}</div>
-
                     </div>
-
                 </div>
-
             </div>
-
-
-
-            <!-- 4B. TARİH, SAAT & GEÇERLİLİK SÜRESİ AYARLARI -->
-
-            ${(() => {
-                const dtPrefs = (typeof ReportDateTimePrefs !== 'undefined') ? ReportDateTimePrefs.get() : { fixedStartTime: '', fixedEndTime: '', validityMonths: { '2201': 12, '2202': 12, '2205': 12, 'default': 12 } };
-                const tpls = Array.isArray(window.ENLAB_REPORT_TEMPLATES) ? window.ENLAB_REPORT_TEMPLATES : [
-                    { id: '2201', name: 'ELEKTRİK İÇ TESİSATI' },
-                    { id: '2202', name: 'ALÇAK GERİLİM TOPRAKLAMA' },
-                    { id: '2205', name: 'JENERATÖR' }
-                ];
-                return `
+        `;
+    } else if (activeSection === 'portal') {
+        const activeComp = (typeof CloudPortal !== 'undefined' && CloudPortal.getActiveCompanyProfile)
+            ? CloudPortal.getActiveCompanyProfile()
+            : { companyName: branding.companyShortName || 'Hızlı Rapor', companySlug: 'hizli-rapor', isCustomized: false };
+        const activeHost = (pCfg.portalUrl || 'https://hizli-rapor-portal.vercel.app').replace(/^https?:\/\//i, '');
+        sectionBodyHtml = `
             <div class="card-craft-white p-3 space-y-2.5">
-
                 <div class="flex items-center justify-between border-b border-slate-100 pb-2">
-
                     <div class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-
-                        <i class="fa-solid fa-clock text-sky-600"></i>
-
-                        <span>Tarih, Saat &amp; Geçerlilik Süresi</span>
-
-                    </div>
-
-                    <span id="settingsDateTimeSavedBadge" class="hidden text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">Kaydedildi</span>
-
-                </div>
-
-                <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2 text-xs">
-
-                    <div class="flex items-center justify-between gap-2">
-
-                        <span class="font-bold text-slate-700">Sabit Kontrol Saati</span>
-
-                        <button type="button" onclick="clearFixedReportTimesFromSettings()" class="text-[11px] font-bold text-sky-700 hover:underline">Sıfırla (Anlık Saat)</button>
-
-                    </div>
-
-                    <div class="grid grid-cols-2 gap-2">
-
-                        <div>
-
-                            <label class="block text-[10px] font-bold text-slate-500 mb-0.5">Sabit Başlangıç Saati</label>
-
-                            <input type="time" id="settingsFixedStartTime" value="${escapeHtml(dtPrefs.fixedStartTime || '')}"
-
-                                onchange="saveReportDateTimePrefsFromSettings()"
-
-                                class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-semibold bg-white">
-
-                        </div>
-
-                        <div>
-
-                            <label class="block text-[10px] font-bold text-slate-500 mb-0.5">Sabit Bitiş Saati</label>
-
-                            <input type="time" id="settingsFixedEndTime" value="${escapeHtml(dtPrefs.fixedEndTime || '')}"
-
-                                onchange="saveReportDateTimePrefsFromSettings()"
-
-                                class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-semibold bg-white">
-
-                        </div>
-
-                    </div>
-
-                </div>
-
-                <div class="space-y-1.5 text-xs">
-
-                    <div class="font-bold text-slate-700">Rapor Geçerlilik Süresi (Ay)</div>
-
-                    <div class="grid grid-cols-1 gap-1.5">
-
-                        ${tpls.map(t => {
-                            const tid = String(t.id);
-                            const label = (typeof getCleanTemplateTypeLabel === 'function') ? getCleanTemplateTypeLabel(tid, t.code) : (t.name || tid);
-                            const val = dtPrefs.validityMonths[tid] ?? dtPrefs.validityMonths['default'] ?? 12;
-                            return `
-                            <div class="flex items-center justify-between gap-2 p-2 rounded-xl bg-slate-50 border border-slate-200">
-
-                                <span class="font-semibold text-slate-800 truncate">${escapeHtml(label)}</span>
-
-                                <div class="flex items-center gap-1.5 shrink-0">
-
-                                    <input type="number" min="1" max="120" value="${escapeHtml(String(val))}"
-
-                                        onchange="saveReportValidityMonthFromSettings('${escapeForJs(tid)}', this.value)"
-
-                                        class="w-16 border border-slate-300 rounded-lg px-2 py-1 text-xs font-bold text-center bg-white">
-
-                                    <span class="text-[11px] font-bold text-slate-500">Ay</span>
-
-                                </div>
-
-                            </div>`;
-                        }).join('')}
-
-                    </div>
-
-                </div>
-
-            </div>
-                `;
-            })()}
-
-
-
-            <!-- 4B. BULUT MÜŞTERİ PORTALI (OTOMATİK GÖNDERİM & ŞİRKET ÖN EKİ) -->
-
-            ${(() => {
-                const pCfg = (typeof CloudPortal !== 'undefined' && CloudPortal.getConfig) ? CloudPortal.getConfig() : { portalUrl: 'https://hizli-rapor-portal.vercel.app', customPortalUrl: '', isCustomUrl: false, adminKey: '', defaultPin: '' };
-                const activeComp = (typeof CloudPortal !== 'undefined' && CloudPortal.getActiveCompanyProfile) ? CloudPortal.getActiveCompanyProfile() : { companyName: branding.companyShortName || 'Hızlı Rapor', companySlug: 'hizli-rapor', isCustomized: false };
-                const activeHost = (pCfg.portalUrl || 'https://hizli-rapor-portal.vercel.app').replace(/^https?:\/\//i, '');
-                return `
-            <div class="card-craft-white p-3 space-y-2.5">
-
-                <div class="flex items-center justify-between border-b border-slate-100 pb-2">
-
-                    <div class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-
                         <i class="fa-solid fa-globe text-indigo-600"></i>
-
                         <span>Bulut Müşteri Portalı</span>
-
                     </div>
-
                     <code id="settingsPortalActiveHost" class="font-mono text-[10px] text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">${escapeHtml(activeHost)}</code>
-
                 </div>
 
                 <div class="flex items-center justify-between gap-2 flex-wrap text-[11px] text-slate-700 bg-slate-50 border border-slate-200/80 rounded-xl px-2.5 py-2">
@@ -40437,95 +40289,113 @@ async function renderSettingsPage() {
                         </button>
                     </div>
                 </div>
-
             </div>
-                `;
-            })()}
-
-
-
-            <!-- 5. VERİ YEDEKLEME VE KURTARMA MERKEZİ -->
-
+        `;
+    } else if (activeSection === 'backup') {
+        sectionBodyHtml = `
             <div class="card-craft-white p-3 space-y-2.5">
-
                 <div class="flex items-center justify-between border-b border-slate-100 pb-2">
-
                     <div class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-
                         <i class="fa-solid fa-database text-amber-500"></i>
-
                         <span>Veri Yedekleme ve Kurtarma</span>
-
                     </div>
-
                 </div>
-
-
-
-                <!-- Sayaçlar -->
 
                 <div class="grid grid-cols-2 gap-2 text-center">
-
                     <div class="p-2.5 bg-slate-50 border border-slate-200 rounded-xl">
-
                         <div class="text-base font-black text-slate-800">${workOrderCount}</div>
-
                         <div class="text-xs font-bold text-slate-700">İş Klasörü</div>
-
                     </div>
-
                     <div class="p-2.5 bg-slate-50 border border-slate-200 rounded-xl">
-
                         <div class="text-base font-black text-sky-700">${inspectionCount}</div>
-
                         <div class="text-xs font-bold text-slate-700">Rapor</div>
-
                     </div>
-
                 </div>
-
-
-
-                <!-- Aksiyonlar -->
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
-
                     <button onclick="exportEmergencyBackup()" class="py-2.5 bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-bold text-xs rounded-xl flex items-center justify-center gap-1.5 shadow-sm transition">
-
                         <i class="fa-solid fa-file-arrow-down"></i>
-
                         <span>Tam Yedek İndir (JSON)</span>
-
                     </button>
-
                     <label class="py-2.5 bg-slate-800 hover:bg-slate-900 active:scale-95 text-white font-bold text-xs rounded-xl flex items-center justify-center gap-1.5 shadow-sm transition cursor-pointer">
-
                         <i class="fa-solid fa-file-arrow-up text-sky-400"></i>
-
                         <span>Yedekten Geri Yükle</span>
-
                         <input type="file" accept=".json,application/json" class="hidden" onchange="importBackupFromFile(this)">
-
                     </label>
-
+                </div>
+            </div>
+        `;
+    } else if (activeSection === 'profile') {
+        sectionBodyHtml = `
+            <div class="card-craft-dark text-white p-3 space-y-2.5">
+                <div class="flex items-center justify-between gap-2 border-b border-slate-700/60 pb-2">
+                    <div class="text-xs font-bold text-amber-400 flex items-center gap-1.5">
+                        <i class="fa-solid fa-user-shield"></i>
+                        <span>Muayene Personeli &amp; E-İmza Profili</span>
+                    </div>
+                    <span class="text-[10px] ${isManaged ? 'bg-indigo-500/20 text-indigo-200 border-indigo-400/40' : 'bg-sky-500/20 text-sky-200 border-sky-400/40'} border px-2 py-0.5 rounded-full font-bold shrink-0">
+                        ${isManaged ? 'Bulut + Çevrimdışı' : '%100 Çevrimdışı'}
+                    </span>
                 </div>
 
+                <div class="flex items-center gap-3">
+                    <div class="w-12 h-12 rounded-2xl bg-amber-400 text-slate-950 font-black text-lg flex items-center justify-center shrink-0 shadow-sm">
+                        <i class="fa-solid fa-user-tie"></i>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <div class="font-bold text-base text-white truncate">
+                            ${curUser ? escapeHtml(curUser.fullName) : 'Muayene Personeli Tanımsız'}
+                        </div>
+                        <div class="text-xs text-slate-300 mt-0.5 truncate">
+                            ${curUser ? `${escapeHtml(curUser.title || 'Elektrik Mühendisi')} · Oda Sicil: <span class="text-amber-300 font-mono font-bold">${escapeHtml(curUser.emoNo || '-')}</span>` : ''}
+                        </div>
+                        ${curUser && curUser.ministryRegNo ? `
+                        <div class="text-[11px] text-slate-400 mt-0.5 truncate">
+                            Bakanlık Sicil: ${escapeHtml(curUser.ministryRegNo)}
+                        </div>
+                        ` : ''}
+                        ${isManaged && curUser && curUser.tenantName ? `
+                        <div class="mt-1">
+                            <span class="text-[10px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-full font-bold">
+                                ${escapeHtml(curUser.tenantName)}
+                            </span>
+                        </div>
+                        ` : ''}
+                    </div>
+                </div>
+
+                ${isManaged ? `
+                    <button type="button" onclick="window.CloudAppSync && window.CloudAppSync.syncNow()" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-500 active:scale-95 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition shadow-xs">
+                        <i class="fa-solid fa-arrows-rotate"></i>
+                        <span>Buluttan Senkronize Et</span>
+                    </button>
+                ` : ''}
+
+                <div class="grid grid-cols-2 gap-2 pt-1 border-t border-slate-700/60">
+                    <button onclick="openUserProfileModal()" class="w-full py-2.5 bg-slate-800 hover:bg-slate-700 active:scale-95 text-sky-300 border border-slate-600/80 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition shadow-xs">
+                        <i class="fa-solid fa-id-card text-amber-400"></i>
+                        <span>${isManaged ? 'Profil Bilgilerim' : 'Profilimi Düzenle'}</span>
+                    </button>
+                    <button onclick="AuthManager.logout()" class="w-full py-2.5 bg-rose-600/90 hover:bg-rose-600 active:scale-95 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition shadow-sm">
+                        <i class="fa-solid fa-arrow-right-from-bracket"></i>
+                        <span>Kullanıcı Değiştir</span>
+                    </button>
+                </div>
             </div>
-
-        </div>
-
-    `;
-
-
-
-    if (typeof CompanySettingsManager !== 'undefined') {
-
-        CompanySettingsManager.syncHeaderTitle();
-
+        `;
+    } else {
+        AppState.settingsSection = null;
+        return renderSettingsPage(null);
     }
 
-    updateHeaderUserWidget();
+    container.innerHTML = `
+        <div class="max-w-2xl mx-auto space-y-3 pb-8">
+            ${renderSubHeader(sectionTitles[activeSection] || 'Ayarlar')}
+            ${sectionBodyHtml}
+        </div>
+    `;
 
+    finishRender();
 }
 
 window.renderSettingsPage = renderSettingsPage;

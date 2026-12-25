@@ -2575,6 +2575,13 @@
             color: #a7f3d0 !important;
         }
 
+        html[data-theme="dark"] .card-craft-white {
+            background: #111827 !important;
+            border-color: #334155 !important;
+            color: #f1f5f9 !important;
+            box-shadow: none !important;
+        }
+
         /* GÜNEŞ MODU: YÜKSEK KONTRAST, KALIN KENARLIK, SAF SİYAH/BEYAZ */
         html[data-theme="sunlight"] body,
         html[data-theme="sunlight"] #appShell {
@@ -2586,6 +2593,12 @@
         html[data-theme="sunlight"] .bg-slate-50\/70,
         html[data-theme="sunlight"] .bg-slate-50\/80 {
             background-color: #ffffff !important;
+        }
+        html[data-theme="sunlight"] .card-craft-white {
+            background: #ffffff !important;
+            border-color: #0f172a !important;
+            color: #000000 !important;
+            box-shadow: none !important;
         }
         html[data-theme="sunlight"] .text-slate-900,
         html[data-theme="sunlight"] .text-slate-800,
@@ -2608,6 +2621,114 @@
             color: #000000 !important;
             background-color: #ffffff !important;
         }
+
+        /* AYARLAR MERKEZİ (GRUPLANMIŞ MİNİMALİST HUB) */
+        .settings-hub-shell {
+            min-height: calc(100dvh - 4.75rem);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+        .settings-hub-surface {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 1rem;
+        }
+        .settings-hub-group + .settings-hub-group {
+            margin-top: 8px;
+        }
+        .settings-hub-group-title {
+            font-size: 12px;
+            font-weight: 600;
+            color: #64748b;
+            padding: 14px 16px 6px;
+            letter-spacing: 0.01em;
+        }
+        .settings-hub-row {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 13px 16px;
+            text-align: left;
+            font-size: 15px;
+            font-weight: 500;
+            color: #0f172a;
+            background: transparent;
+            border: none;
+            border-radius: 0.625rem;
+            cursor: pointer;
+        }
+        .settings-hub-row:hover,
+        .settings-hub-row:active {
+            background: #f1f5f9;
+        }
+        .settings-hub-row-meta {
+            font-size: 12px;
+            font-weight: 500;
+            color: #64748b;
+        }
+        .settings-hub-chevron {
+            font-size: 11px;
+            color: #94a3b8;
+        }
+        .settings-hub-profile-bar {
+            margin-top: 12px;
+            border-top: 1px solid #e2e8f0;
+            padding: 12px 16px;
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            text-align: left;
+            background: transparent;
+            cursor: pointer;
+        }
+        .settings-hub-profile-bar:hover,
+        .settings-hub-profile-bar:active {
+            background: #f1f5f9;
+        }
+        html[data-theme="dark"] .settings-hub-surface {
+            background: #0b1120;
+            border-color: #1e293b;
+        }
+        html[data-theme="dark"] .settings-hub-group-title {
+            color: #94a3b8;
+        }
+        html[data-theme="dark"] .settings-hub-row {
+            color: #f8fafc;
+        }
+        html[data-theme="dark"] .settings-hub-row:hover,
+        html[data-theme="dark"] .settings-hub-row:active,
+        html[data-theme="dark"] .settings-hub-profile-bar:hover,
+        html[data-theme="dark"] .settings-hub-profile-bar:active {
+            background: #1e293b;
+        }
+        html[data-theme="dark"] .settings-hub-row-meta {
+            color: #94a3b8;
+        }
+        html[data-theme="dark"] .settings-hub-chevron {
+            color: #64748b;
+        }
+        html[data-theme="dark"] .settings-hub-profile-bar {
+            border-top-color: #1e293b;
+        }
+        html[data-theme="sunlight"] .settings-hub-surface {
+            background: #ffffff;
+            border: 2px solid #0f172a;
+        }
+        html[data-theme="sunlight"] .settings-hub-group-title,
+        html[data-theme="sunlight"] .settings-hub-row,
+        html[data-theme="sunlight"] .settings-hub-row-meta,
+        html[data-theme="sunlight"] .settings-hub-chevron {
+            color: #000000;
+        }
+        html[data-theme="sunlight"] .settings-hub-profile-bar {
+            border-top: 2px solid #0f172a;
+        }
+
         /* PANO GRUP KURUCU — İNTERAKTİF SVG ŞEMA TEMA DEĞİŞKENLERİ */
         :root {
             --lgb-bg: #f8fafc;

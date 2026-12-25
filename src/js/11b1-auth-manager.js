@@ -471,14 +471,15 @@ function updateHeaderUserWidget() {
     if (cur) {
 
         const isSettings = AppState.currentRoute === 'settings';
+        const inSettingsSub = Boolean(isSettings && AppState.settingsSection);
 
         el.innerHTML = `
 
-            <button onclick="navigateTo('${isSettings ? 'home' : 'settings'}')"
+            <button onclick="${inSettingsSub ? 'openSettingsSection(null)' : `navigateTo('${isSettings ? 'home' : 'settings'}')`}"
 
                 class="h-7 px-2.5 rounded-lg bg-slate-100 hover:bg-slate-200/80 active:scale-95 text-slate-700 border border-slate-200/80 text-[11px] font-semibold flex items-center gap-1.5 transition cursor-pointer"
 
-                title="${isSettings ? 'Ana Sayfaya Dön' : 'Uygulama, Şirket ve Rapor Ayarları'}">
+                title="${inSettingsSub ? 'Ayarlar Menüsüne Dön' : (isSettings ? 'Ana Sayfaya Dön' : 'Uygulama, Şirket ve Rapor Ayarları')}">
 
                 <i class="fa-solid ${isSettings ? 'fa-arrow-left text-slate-600' : 'fa-gear text-slate-500'} text-[11px]"></i>
 
