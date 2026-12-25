@@ -1787,6 +1787,10 @@ window.jumpToPrePdfIssue = jumpToPrePdfIssue;
 
 function printOfficialReport(directPrint = false, customTarget = null, silentRender = false) {
 
+    if (typeof flushPendingAutoSave === 'function') {
+        flushPendingAutoSave();
+    }
+
     const insp = AppState.currentInspection;
 
     const fd = AppState.currentFormData;
@@ -1837,6 +1841,7 @@ function printOfficialReport(directPrint = false, customTarget = null, silentRen
         window.MeasuringDevicesManager.applyDefaultsToFormData(fd, insp.template_id, false);
     }
 
+    try {
     const activePdfTheme = getPdfTheme();
 
 
@@ -2003,6 +2008,16 @@ function printOfficialReport(directPrint = false, customTarget = null, silentRen
 
         triggerBrowserPrint();
 
+    }
+    } catch (err) {
+        try {
+            if (window.EnlabDiagnostics && typeof window.EnlabDiagnostics.record === 'function') {
+                window.EnlabDiagnostics.record('pdf', err?.message || 'PDF error', { stack: err?.stack || '' });
+            }
+        } catch (_) {}
+        if (typeof showToast === 'function') {
+            showToast('PDF oluşturulurken hata oluştu: ' + (err?.message || 'Bilinmeyen hata'), 'error');
+        }
     }
 
 }

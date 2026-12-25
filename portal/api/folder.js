@@ -82,7 +82,7 @@ export default async function handler(req, res) {
 
     const reports = await dbSelect(
       'portal_reports',
-      `folder_id=eq.${folder.id}&upload_ready=eq.true&order=created_at.desc&select=id,share_slug,verify_code,report_no,equipment_name,template_code,inspection_date,next_inspection_date,inspector_name,result_status,source_type,mime_type,file_size_bytes,created_at,updated_at`
+      `folder_id=eq.${encodeURIComponent(folder.id)}&upload_ready=eq.true&order=created_at.desc&select=id,share_slug,verify_code,report_no,equipment_name,template_code,inspection_date,next_inspection_date,inspector_name,result_status,source_type,mime_type,file_size_bytes,created_at,updated_at`
     );
 
     return sendJson(res, 200, {

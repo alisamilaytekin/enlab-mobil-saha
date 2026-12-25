@@ -155,7 +155,9 @@ async function buildSyncPayload(user, tenant, origin = '') {
         const expectedOwnerSlug = sanitizeCompanySlug(
           tenantBranding.companyShortName || tenantBranding.companyFullName || tenant.name || tenant.slug || ''
         );
-        const encodedCodes = woCodes.map(c => `"${c.replace(/"/g, '')}"`).join(',');
+        const encodedCodes = encodeURIComponent(
+          woCodes.map(c => `"${String(c).replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`).join(',')
+        );
         const folders = await dbSelect(
           'portal_folders',
           `work_order_code=in.(${encodedCodes})&order=updated_at.desc`

@@ -3,6 +3,46 @@
 // Açıklama: Evrensel Form & Şema Tabanlı 5 Adımlı Saha Editörü, Fotoğraf ve Galeri
 // ============================================================================
 
+// ============================================================================
+
+// B) SPECIALIZED TEMPLATES EDITOR (Topraklama, Paratoner, Jeneratör, Yangın, Kapı, Raf, Klima...)
+
+// ============================================================================
+
+
+
+function normalizeSpecializedRowsArray(rows, cols) {
+
+    if (!Array.isArray(rows) || !rows.length) return [];
+
+    return rows.map((r, rIdx) => {
+
+        if (Array.isArray(r)) return r;
+
+        if (r && typeof r === 'object') {
+
+            return (cols || []).map((col, cIdx) => {
+
+                const k = col.key || col.id;
+
+                if (k && r[k] !== undefined) return r[k];
+
+                if (cIdx === 0) return String(rIdx + 1);
+
+                return col.default || '';
+
+            });
+
+        }
+
+        return [];
+
+    });
+
+}
+
+
+
 function renderSpecializedTemplateEditor() {
     const insp = AppState.currentInspection;
     const fd = AppState.currentFormData;
@@ -1041,79 +1081,82 @@ function compressImage(file, maxDimension = 1280, quality = 0.78) {
 
     return new Promise((resolve, reject) => {
 
-        const reader = new FileReader();
+        const canUseObjectUrl = typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function' && typeof URL.revokeObjectURL === 'function';
+        let objectUrl = null;
+        const img = new Image();
 
-        reader.onerror = () => reject(new Error('Dosya okunamadı'));
+        const cleanupSource = () => {
+            if (objectUrl) {
+                try { URL.revokeObjectURL(objectUrl); } catch (e) {}
+                objectUrl = null;
+            }
+        };
 
-        reader.onload = (e) => {
+        img.onerror = () => {
+            cleanupSource();
+            img.src = '';
+            reject(new Error('Resim yüklenemedi'));
+        };
 
-            const img = new Image();
-
-            img.onerror = () => reject(new Error('Resim yüklenemedi'));
-
-            img.onload = () => {
-
-                let width = img.width;
-
-                let height = img.height;
-
-                if (width > maxDimension || height > maxDimension) {
-
-                    if (width > height) {
-
-                        height = Math.round((height * maxDimension) / width);
-
-                        width = maxDimension;
-
-                    } else {
-
-                        width = Math.round((width * maxDimension) / height);
-
-                        height = maxDimension;
-
-                    }
-
+        img.onload = () => {
+            const canvas = document.createElement('canvas');
+            try {
+                let width = img.naturalWidth || img.width || 0;
+                let height = img.naturalHeight || img.height || 0;
+                if (width <= 0 || height <= 0) {
+                    throw new Error('Geçersiz görsel boyutu');
                 }
 
-                const canvas = document.createElement('canvas');
+                if (width > maxDimension || height > maxDimension) {
+                    if (width > height) {
+                        height = Math.round((height * maxDimension) / width);
+                        width = maxDimension;
+                    } else {
+                        width = Math.round((width * maxDimension) / height);
+                        height = maxDimension;
+                    }
+                }
 
-                canvas.width = width;
-
-                canvas.height = height;
+                canvas.width = Math.max(1, width);
+                canvas.height = Math.max(1, height);
 
                 const ctx = canvas.getContext('2d');
-
+                if (!ctx) {
+                    throw new Error('Görsel işleme belleği yetersiz (Canvas)');
+                }
                 ctx.imageSmoothingEnabled = true;
-
                 ctx.imageSmoothingQuality = 'medium';
-
-                ctx.drawImage(img, 0, 0, width, height);
-
-
+                ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
 
                 // Fotoğraf görseli saf ve temiz tutulur (filigran çizilmez)
                 const dataUrl = canvas.toDataURL('image/jpeg', quality);
-
-
-
-                // RAM Koruması: Canvas ve Image hafızasını GPU/RAM'den anında boşalt
-
-                canvas.width = 0;
-
-                canvas.height = 0;
-
-                img.src = '';
-
-
-
                 resolve(dataUrl);
-
-            };
-
-            img.src = e.target.result;
-
+            } catch (err) {
+                reject(err);
+            } finally {
+                // RAM Koruması: Canvas ve Image hafızasını GPU/RAM'den anında boşalt
+                canvas.width = 0;
+                canvas.height = 0;
+                img.src = '';
+                cleanupSource();
+            }
         };
 
+        if (canUseObjectUrl) {
+            try {
+                objectUrl = URL.createObjectURL(file);
+                img.src = objectUrl;
+                return;
+            } catch (e) {
+                cleanupSource();
+            }
+        }
+
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('Dosya okunamadı'));
+        reader.onload = (e) => {
+            img.src = e.target.result;
+        };
         reader.readAsDataURL(file);
 
     });

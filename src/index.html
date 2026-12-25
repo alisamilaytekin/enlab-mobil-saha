@@ -2699,41 +2699,238 @@
 
     <script>
 
-        // Global Error Boundary & Crash Shield (Early Protection)
+        // Silent Background Diagnostics & Auto-Recovery Engine (Zero User Interruption)
+        (function () {
+            var STORAGE_KEY = 'enlab_bg_diagnostics_v1';
+            var MAX_PERSIST = 60;
+            var MAX_MEM = 100;
+            var MAX_TRAIL = 5;
+            var memLogs = [];
+            var trail = [];
+            var lastKey = '';
+            var lastTs = 0;
 
-        window.__ENLAB_CRASH_LOGS = [];
+            try {
+                var raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    var parsed = JSON.parse(raw);
+                    if (Array.isArray(parsed)) {
+                        memLogs = parsed.slice(-MAX_MEM);
+                    }
+                }
+            } catch (e) {}
 
-        window.onerror = function(message, source, lineno, colno, error) {
-
-            console.error('[ENLAB Shield] window.onerror caught:', message, error);
-
-            window.__ENLAB_CRASH_LOGS.push({ time: new Date().toLocaleTimeString(), message: message, source: source, lineno: lineno, colno: colno, stack: error ? error.stack : '' });
-
-            if (typeof window.showGlobalCrashShield === 'function') {
-
-                window.showGlobalCrashShield(message, error);
-
+            function pad2(n) { return n < 10 ? '0' + n : String(n); }
+            function timeShort(ms) {
+                var d = new Date(ms);
+                return pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + ':' + pad2(d.getSeconds());
             }
 
-            return false;
-
-        };
-
-        window.addEventListener('unhandledrejection', function(event) {
-
-            console.error('[ENLAB Shield] unhandledrejection caught:', event.reason);
-
-            var reasonMsg = event.reason ? (event.reason.message || String(event.reason)) : 'Bilinmeyen asenkron hata';
-
-            window.__ENLAB_CRASH_LOGS.push({ time: new Date().toLocaleTimeString(), message: reasonMsg, stack: event.reason && event.reason.stack });
-
-            if (typeof window.showGlobalCrashShield === 'function') {
-
-                window.showGlobalCrashShield(reasonMsg, event.reason);
-
+            function resolveSource(src, line) {
+                var s = String(src || '');
+                var ln = Number(line) || 0;
+                if (s.indexOf('app.js') === -1 || ln <= 0 || !Array.isArray(window.__ENLAB_SOURCE_MAP__)) {
+                    return null;
+                }
+                var map = window.__ENLAB_SOURCE_MAP__;
+                for (var i = 0; i < map.length; i++) {
+                    var m = map[i];
+                    if (m && ln >= m.s && ln <= m.e) {
+                        return { mod: m.f, modLine: ln - m.s + 1 };
+                    }
+                }
+                return null;
             }
 
-        });
+            function translateStack(stackStr) {
+                if (!stackStr) return '';
+                var rawLines = String(stackStr).split(/\r?\n/);
+                var out = [];
+                for (var i = 0; i < rawLines.length && out.length < 8; i++) {
+                    var line = rawLines[i].trim();
+                    if (!line) continue;
+                    line = line.replace(/app\.js:(\d+)(?::(\d+))?/g, function (full, ln, col) {
+                        var res = resolveSource('app.js', Number(ln));
+                        if (!res) return full;
+                        return full + ' [src/js/' + res.mod + ':' + res.modLine + ']';
+                    });
+                    out.push(line.slice(0, 170));
+                }
+                return out.join('\n').slice(0, 1400);
+            }
+
+            function parseFirstFrame(stackStr) {
+                if (!stackStr) return null;
+                var m = String(stackStr).match(/(?:file:\/\/\/[^)\s]+|[^\s(]+\.js):(\d+):(\d+)/);
+                if (!m) return null;
+                var srcMatch = m[0].match(/^(.+):(\d+):(\d+)$/);
+                if (!srcMatch) return null;
+                return { src: srcMatch[1], line: Number(srcMatch[2]) || 0, col: Number(srcMatch[3]) || 0 };
+            }
+
+            function captureActiveTab(appSt, tplId) {
+                if (!appSt) return '';
+                if (String(tplId) === '2201') {
+                    return appSt.showAllAreas ? 'Tumu' : String(appSt.activeAreaIndex !== undefined ? appSt.activeAreaIndex : '');
+                }
+                if (String(tplId) === '2202') return appSt.activeGroundingTab !== undefined ? String(appSt.activeGroundingTab) : '';
+                if (String(tplId) === '2205') return appSt.activeGenTab !== undefined ? String(appSt.activeGenTab) : '';
+                return appSt.activeSpecTab !== undefined ? String(appSt.activeSpecTab) : '';
+            }
+
+            try {
+                if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+                    document.addEventListener('click', function (ev) {
+                        try {
+                            var el = ev && ev.target;
+                            if (!el || typeof el.closest !== 'function') return;
+                            var target = el.closest('button, a, input, select, label, [onclick]');
+                            if (!target) return;
+                            var lbl = target.getAttribute('aria-label')
+                                || target.getAttribute('title')
+                                || target.textContent
+                                || target.id
+                                || target.tagName;
+                            lbl = String(lbl || '').replace(/\s+/g, ' ').trim().slice(0, 36);
+                            if (!lbl) return;
+                            trail.push(timeShort(Date.now()) + ' ' + lbl);
+                            if (trail.length > MAX_TRAIL) {
+                                trail.splice(0, trail.length - MAX_TRAIL);
+                            }
+                        } catch (e) {}
+                    }, { capture: true, passive: true });
+                }
+            } catch (e) {}
+
+            function persist() {
+                try {
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(memLogs.slice(-MAX_PERSIST)));
+                } catch (e) {}
+            }
+
+            function record(cat, msg, extra) {
+                try {
+                    var now = Date.now();
+                    var safeCat = String(cat || 'runtime').slice(0, 32);
+                    var safeMsg = String(msg || 'Unknown error').slice(0, 260);
+                    var key = safeCat + '|' + safeMsg;
+                    if (key === lastKey && (now - lastTs) < 3000 && memLogs.length > 0) {
+                        var prev = memLogs[memLogs.length - 1];
+                        prev.count = (prev.count || 1) + 1;
+                        prev.ts = new Date(now).toISOString();
+                        lastTs = now;
+                        persist();
+                        return prev;
+                    }
+                    lastKey = key;
+                    lastTs = now;
+
+                    var appSt = window.AppState || {};
+                    var curInsp = appSt.currentInspection || {};
+                    var tplId = String(curInsp.template_id || '').slice(0, 24);
+                    var rawStack = extra && extra.stack ? String(extra.stack) : '';
+                    var srcVal = extra && extra.src ? String(extra.src) : '';
+                    var lineVal = extra && extra.line ? Number(extra.line) || 0 : 0;
+                    var colVal = extra && extra.col ? Number(extra.col) || 0 : 0;
+
+                    if ((!srcVal || !lineVal) && rawStack) {
+                        var frame = parseFirstFrame(rawStack);
+                        if (frame) {
+                            if (!srcVal) srcVal = frame.src;
+                            if (!lineVal) lineVal = frame.line;
+                            if (!colVal) colVal = frame.col;
+                        }
+                    }
+
+                    var resolved = resolveSource(srcVal, lineVal);
+                    var errType = extra && extra.errType ? String(extra.errType).slice(0, 48) : '';
+                    var entry = {
+                        ts: new Date(now).toISOString(),
+                        cat: safeCat,
+                        errType: errType,
+                        msg: safeMsg,
+                        route: String(appSt.currentRoute || '').slice(0, 40),
+                        tpl: tplId,
+                        tab: captureActiveTab(appSt, tplId),
+                        src: srcVal.slice(0, 120),
+                        line: lineVal,
+                        col: colVal,
+                        mod: resolved ? resolved.mod : '',
+                        modLine: resolved ? resolved.modLine : 0,
+                        trail: trail.slice(),
+                        stack: translateStack(rawStack),
+                        count: 1
+                    };
+                    if (extra && typeof extra === 'object') {
+                        if (extra.len !== undefined) entry.len = extra.len;
+                        if (extra.localStorageOk !== undefined) entry.lsOk = extra.localStorageOk;
+                        if (extra.nativeOk !== undefined) entry.natOk = extra.nativeOk;
+                    }
+                    memLogs.push(entry);
+                    if (memLogs.length > MAX_MEM) {
+                        memLogs.splice(0, memLogs.length - MAX_MEM);
+                    }
+                    persist();
+                    try {
+                        if (window.AndroidBridge && typeof window.AndroidBridge.logDiagnostic === 'function') {
+                            window.AndroidBridge.logDiagnostic(JSON.stringify(entry));
+                        }
+                    } catch (e) {}
+                    return entry;
+                } catch (e) {
+                    return null;
+                }
+            }
+
+            window.__ENLAB_CRASH_LOGS = memLogs;
+            window.EnlabDiagnostics = {
+                record: record,
+                resolveSource: resolveSource,
+                getAll: function () { return memLogs.slice(); },
+                clear: function () {
+                    memLogs.length = 0;
+                    lastKey = '';
+                    lastTs = 0;
+                    try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+                },
+                exportText: function () {
+                    try { return JSON.stringify(memLogs, null, 2); } catch (e) { return '[]'; }
+                }
+            };
+
+            window.onerror = function (message, source, lineno, colno, error) {
+                try {
+                    record('error', message, {
+                        src: source,
+                        line: lineno,
+                        col: colno,
+                        errType: error && error.name ? error.name : '',
+                        stack: error && error.stack ? error.stack : ''
+                    });
+                    if (typeof window.flushPendingAutoSave === 'function') {
+                        window.flushPendingAutoSave();
+                    }
+                } catch (e) {}
+                return true;
+            };
+
+            window.addEventListener('unhandledrejection', function (event) {
+                try {
+                    var reason = event && event.reason;
+                    var reasonMsg = reason ? (reason.message || String(reason)) : 'Async error';
+                    record('promise', reasonMsg, {
+                        errType: reason && reason.name ? reason.name : '',
+                        stack: reason && reason.stack ? reason.stack : ''
+                    });
+                    if (typeof window.flushPendingAutoSave === 'function') {
+                        window.flushPendingAutoSave();
+                    }
+                    if (event && typeof event.preventDefault === 'function') {
+                        event.preventDefault();
+                    }
+                } catch (e) {}
+            });
+        })();
 
     </script>
 

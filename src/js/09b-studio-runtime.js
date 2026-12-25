@@ -267,10 +267,25 @@
 
                 for (const urlBase of candidateUrls) {
                     try {
-                        const res = await getRealFetch()(`${urlBase}/api/studio?published=1`, {
-                            method: 'GET',
-                            headers: { 'Accept': 'application/json' }
-                        });
+                        const headers = { 'Accept': 'application/json' };
+                        const curUser = (typeof AuthManager !== 'undefined' && typeof AuthManager.getCurrentUser === 'function')
+                            ? AuthManager.getCurrentUser()
+                            : null;
+                        if (curUser && curUser.cloudToken) {
+                            headers['X-App-Token'] = curUser.cloudToken;
+                        }
+                        const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+                        const timer = controller ? setTimeout(() => controller.abort(), 12000) : null;
+                        let res;
+                        try {
+                            res = await getRealFetch()(`${urlBase}/api/studio?published=1`, {
+                                method: 'GET',
+                                headers,
+                                ...(controller ? { signal: controller.signal } : {})
+                            });
+                        } finally {
+                            if (timer) clearTimeout(timer);
+                        }
                         if (!res.ok) continue;
                         const data = await res.json();
                         const incoming = Array.isArray(data.studio_templates)

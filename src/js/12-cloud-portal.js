@@ -477,11 +477,23 @@
         return u;
     }
 
-    function realFetch(url, options = {}) {
+    async function realFetch(url, options = {}) {
         const fn = window.__ENLAB_REAL_FETCH__ || window.fetch.bind(window);
         const cleanOpts = Object.assign({}, options);
+        const timeoutMs = Number(cleanOpts.timeoutMs || ((cleanOpts.method || '').toUpperCase() === 'PUT' ? 60000 : 20000));
         delete cleanOpts.bypassOfflineDb;
-        return fn(url, cleanOpts);
+        delete cleanOpts.timeoutMs;
+        if (cleanOpts.signal || typeof AbortController === 'undefined' || timeoutMs <= 0) {
+            return fn(url, cleanOpts);
+        }
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), timeoutMs);
+        cleanOpts.signal = controller.signal;
+        try {
+            return await fn(url, cleanOpts);
+        } finally {
+            clearTimeout(timer);
+        }
     }
 
     function toast(msg, type) {

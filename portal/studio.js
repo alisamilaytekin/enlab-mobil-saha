@@ -952,13 +952,15 @@
 
   window.toggleFileMenu = function (ev) {
     if (ev) ev.stopPropagation();
-    const pop = document.getElementById('fileMenuPopover');
-    if (pop) pop.classList.toggle('hidden');
+    if (typeof window.officeOpenBackstage === 'function') {
+      window.officeOpenBackstage('home');
+    }
   };
 
   window.closeFileMenu = function () {
-    const pop = document.getElementById('fileMenuPopover');
-    if (pop) pop.classList.add('hidden');
+    if (typeof window.officeCloseBackstage === 'function') {
+      window.officeCloseBackstage();
+    }
   };
 
   window.switchRibbonTab = function (tabName) {
@@ -4652,16 +4654,6 @@
         }
       });
     }
-
-    document.addEventListener('click', (ev) => {
-      const pop = document.getElementById('fileMenuPopover');
-      const btn = document.getElementById('fileTabBtn');
-      if (pop && !pop.classList.contains('hidden')) {
-        if (!pop.contains(ev.target) && (!btn || !btn.contains(ev.target))) {
-          closeFileMenu();
-        }
-      }
-    });
 
     document.addEventListener('keydown', (ev) => {
       const tag = (ev.target && ev.target.tagName) ? ev.target.tagName.toUpperCase() : '';

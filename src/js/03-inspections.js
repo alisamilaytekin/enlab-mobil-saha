@@ -996,7 +996,7 @@ async function renderDocumentsPage(docType = 'internal', tab = 'active') {
 
             <td class="py-3 px-4 text-right">
 
-                <button onclick="openDocumentPreviewModal('${d.code}', '${(d.name || '').replace(/'/g, '')}')" class="px-2.5 py-1 bg-sky-50 hover:bg-sky-100 text-sky-700 rounded font-semibold">
+                <button onclick="openDocumentPreviewModal('${escapeForJs(d.code || '')}', '${escapeForJs(d.name || '')}')" class="px-2.5 py-1 bg-sky-50 hover:bg-sky-100 text-sky-700 rounded font-semibold">
 
                     <i class="fa-solid fa-eye mr-1"></i>Görüntüle
 

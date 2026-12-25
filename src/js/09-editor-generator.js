@@ -1848,7 +1848,7 @@ function triggerAutoSave() {
 
         saveCurrentInspection(false);
 
-    }, 250);
+    }, 500);
 
 }
 
@@ -1866,6 +1866,8 @@ function flushPendingAutoSave() {
 
     if (!insp || !fd) return;
 
+    if (fd) fd._savedAt = Date.now();
+
     try {
 
         localStorage.setItem(`enlab_insp_${insp.id}`, JSON.stringify(fd));
@@ -1873,6 +1875,7 @@ function flushPendingAutoSave() {
     } catch (e) {
 
         console.warn('LocalStorage kotası uyarısı:', e);
+        try { localStorage.removeItem(`enlab_insp_${insp.id}`); } catch (_) {}
 
     }
 
@@ -1930,6 +1933,8 @@ async function saveCurrentInspection(manualToast = false) {
 
 
 
+    if (fd) fd._savedAt = Date.now();
+
     try {
 
         localStorage.setItem(`enlab_insp_${insp.id}`, JSON.stringify(fd));
@@ -1937,6 +1942,7 @@ async function saveCurrentInspection(manualToast = false) {
     } catch (e) {
 
         console.warn('LocalStorage kotası uyarısı:', e);
+        try { localStorage.removeItem(`enlab_insp_${insp.id}`); } catch (_) {}
 
     }
 
@@ -1944,7 +1950,7 @@ async function saveCurrentInspection(manualToast = false) {
 
     try {
 
-        await fetch(`/api/inspections/${insp.id}`, {
+        const res = await fetch(`/api/inspections/${insp.id}`, {
 
             method: 'POST',
 
@@ -1971,6 +1977,19 @@ async function saveCurrentInspection(manualToast = false) {
             })
 
         });
+
+        const saveRes = await res.json().catch(() => ({}));
+        if (saveRes && saveRes.success === false) {
+            try {
+                if (window.EnlabDiagnostics && typeof window.EnlabDiagnostics.record === 'function') {
+                    window.EnlabDiagnostics.record('autosave', 'save_failed', { templateId: insp.template_id });
+                }
+            } catch (_) {}
+            if (manualToast && typeof showToast === 'function') {
+                showToast('Kayıt başarısız! Cihaz depolamasını kontrol edin ve acil yedek alın.', 'error');
+            }
+            return;
+        }
 
         const badge = document.getElementById('lastSavedBadge');
 
@@ -2007,6 +2026,14 @@ async function saveCurrentInspection(manualToast = false) {
         }
 
     } catch (e) {
+
+        try {
+            if (window.EnlabDiagnostics && typeof window.EnlabDiagnostics.record === 'function') {
+                window.EnlabDiagnostics.record('autosave', e && e.message ? e.message : 'saveCurrentInspection error', {
+                    stack: e && e.stack ? e.stack : ''
+                });
+            }
+        } catch (_) {}
 
         setSyncStatus(false, 'Çevrimdışı Kaydedildi (Cihaz Hafızasında)');
 

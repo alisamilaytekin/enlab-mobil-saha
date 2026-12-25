@@ -26,6 +26,7 @@ import android.view.Window;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
+import android.webkit.RenderProcessGoneDetail;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
@@ -34,6 +35,8 @@ import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 import android.widget.Toast;
 
+import org.json.JSONObject;
+
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
@@ -41,14 +44,33 @@ import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.Locale;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
 
 public class MainActivity extends Activity {
     private static final String DB_FILENAME = "enlab_offline_db_v3_clean.json";
+    private static final String DB_BACKUP_FILENAME = "enlab_offline_db_v3_clean.json.bak";
+    private static final String DIAG_LOG_FILENAME = "enlab_error_log.jsonl";
+    private static final String DIAG_TXT_FILENAME = "hata_kayitlari.txt";
+    private static final String PREF_DIAG_TXT_URI = "diag_txt_uri";
+    private static final long MAX_DIAG_LOG_BYTES = 256 * 1024;
+    private static final long MAX_DIAG_TXT_BYTES = 512 * 1024;
+    private static final String DIAG_TXT_HEADER = "=== Hizli Rapor - Hata Kayitlari ===\n";
     private static final int FILE_CHOOSER_RESULT_CODE = 1001;
     private static final String PREFS_UI = "enlab_ui_prefs";
     private static final String PREF_UI_THEME = "ui_theme";
     private static final int COLOR_LIGHT_BAR = Color.parseColor("#ffffff");
     private static final int COLOR_DARK_BAR = Color.parseColor("#0f172a");
+
+    private final ExecutorService dbWriteExecutor = Executors.newSingleThreadExecutor();
+    private final AtomicReference<String> pendingDbWrite = new AtomicReference<>(null);
+    private volatile boolean lastDbWriteOk = true;
 
     private ValueCallback<Uri[]> filePathCallback;
     private Uri pendingCameraUri;
@@ -93,7 +115,93 @@ public class MainActivity extends Activity {
         setContentView(rootLayout);
 
         applySystemBarsTheme(currentTheme);
+        installCrashHandler();
+        ensureDiagnosticTxtFilesAsync();
         webView.loadUrl("file:///android_asset/index.html");
+    }
+
+    private void installCrashHandler() {
+        try {
+            final Thread.UncaughtExceptionHandler previousHandler = Thread.getDefaultUncaughtExceptionHandler();
+            Thread.setDefaultUncaughtExceptionHandler(new Thread.UncaughtExceptionHandler() {
+                @Override
+                public void uncaughtException(Thread thread, Throwable throwable) {
+                    try {
+                        flushPendingDbWriteSync();
+                        JSONObject obj = new JSONObject();
+                        obj.put("cat", "native_crash");
+                        obj.put("msg", String.valueOf(throwable != null ? throwable.toString() : "Uncaught exception"));
+                        if (thread != null) {
+                            obj.put("route", thread.getName());
+                        }
+                        if (throwable != null) {
+                            StackTraceElement[] st = throwable.getStackTrace();
+                            if (st != null && st.length > 0) {
+                                StringBuilder sb = new StringBuilder();
+                                int maxFrames = Math.min(st.length, 3);
+                                for (int i = 0; i < maxFrames; i++) {
+                                    if (i > 0) sb.append('\n');
+                                    sb.append(st[i].toString());
+                                }
+                                obj.put("stack", sb.toString());
+                            }
+                        }
+                        appendDiagnosticLineSync(obj.toString());
+                    } catch (Exception ignored) {
+                    }
+                    if (previousHandler != null) {
+                        previousHandler.uncaughtException(thread, throwable);
+                    }
+                }
+            });
+        } catch (Exception ignored) {
+        }
+    }
+
+    @Override
+    protected void onPause() {
+        try {
+            if (webView != null) {
+                webView.evaluateJavascript("if(typeof flushPendingAutoSave==='function') flushPendingAutoSave();", null);
+            }
+        } catch (Exception ignored) {
+        }
+        flushPendingDbWriteSync();
+        super.onPause();
+    }
+
+    @Override
+    protected void onDestroy() {
+        flushPendingDbWriteSync();
+        try {
+            dbWriteExecutor.shutdown();
+        } catch (Exception ignored) {
+        }
+        super.onDestroy();
+    }
+
+    private void flushPendingDbWriteSync() {
+        try {
+            Future<?> fut = dbWriteExecutor.submit(new Runnable() {
+                @Override
+                public void run() {
+                    String latest = pendingDbWrite.getAndSet(null);
+                    if (latest != null) {
+                        boolean ok = writeDatabaseSync(latest);
+                        lastDbWriteOk = ok;
+                        if (!ok) {
+                            appendDiagnosticLineSync("{\"cat\":\"storage\",\"msg\":\"writeDatabaseSync_failed_flush\"}");
+                        }
+                    }
+                }
+            });
+            fut.get(2, TimeUnit.SECONDS);
+        } catch (Exception ignored) {
+            String leftover = pendingDbWrite.getAndSet(null);
+            if (leftover != null) {
+                lastDbWriteOk = writeDatabaseSync(leftover);
+            }
+        }
     }
 
     @Override
@@ -209,6 +317,43 @@ public class MainActivity extends Activity {
                 if (url != null && (url.startsWith("file://") || url.startsWith("http://localhost"))) {
                     return false;
                 }
+                return true;
+            }
+
+            @Override
+            public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
+                runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        try {
+                            if (rootLayout != null && view != null) {
+                                rootLayout.removeView(view);
+                            }
+                            if (view != null) {
+                                view.destroy();
+                            }
+                            int barColor = "dark".equals(currentTheme) ? COLOR_DARK_BAR : COLOR_LIGHT_BAR;
+                            WebView newWv = new WebView(MainActivity.this);
+                            newWv.setLayoutParams(new FrameLayout.LayoutParams(
+                                    ViewGroup.LayoutParams.MATCH_PARENT,
+                                    ViewGroup.LayoutParams.MATCH_PARENT
+                            ));
+                            newWv.setBackgroundColor(barColor);
+                            newWv.setOverScrollMode(View.OVER_SCROLL_NEVER);
+                            newWv.setVerticalScrollBarEnabled(false);
+                            newWv.setHorizontalScrollBarEnabled(false);
+                            configureWebView(newWv);
+                            webView = newWv;
+                            if (rootLayout != null) {
+                                rootLayout.addView(newWv);
+                            }
+                            applySystemBarsTheme(currentTheme);
+                            newWv.loadUrl("file:///android_asset/index.html");
+                            appendDiagnosticLine("{\"cat\":\"webview\",\"msg\":\"render_process_gone\"}");
+                        } catch (Exception ignored) {
+                        }
+                    }
+                });
                 return true;
             }
         });
@@ -437,6 +582,411 @@ public class MainActivity extends Activity {
         }
     }
 
+    private boolean copyFileSafe(File src, File dst) {
+        FileInputStream in = null;
+        FileOutputStream out = null;
+        try {
+            in = new FileInputStream(src);
+            out = new FileOutputStream(dst, false);
+            byte[] buffer = new byte[8192];
+            int len;
+            while ((len = in.read(buffer)) != -1) {
+                out.write(buffer, 0, len);
+            }
+            out.flush();
+            try {
+                out.getFD().sync();
+            } catch (Exception ignored) {
+            }
+            return true;
+        } catch (Exception e) {
+            return false;
+        } finally {
+            if (in != null) {
+                try {
+                    in.close();
+                } catch (Exception ignored) {
+                }
+            }
+            if (out != null) {
+                try {
+                    out.close();
+                } catch (Exception ignored) {
+                }
+            }
+        }
+    }
+
+    private String readFileToString(File file) {
+        if (file == null || !file.exists() || file.length() == 0) {
+            return "";
+        }
+        FileInputStream fis = null;
+        try {
+            fis = new FileInputStream(file);
+            ByteArrayOutputStream baos = new ByteArrayOutputStream();
+            byte[] buffer = new byte[8192];
+            int len;
+            while ((len = fis.read(buffer)) != -1) {
+                baos.write(buffer, 0, len);
+            }
+            return new String(baos.toByteArray(), StandardCharsets.UTF_8);
+        } catch (Exception e) {
+            return "";
+        } finally {
+            if (fis != null) {
+                try {
+                    fis.close();
+                } catch (Exception ignored) {
+                }
+            }
+        }
+    }
+
+    private boolean writeDatabaseSync(String jsonContent) {
+        if (jsonContent == null) {
+            return false;
+        }
+        File filesDir = getFilesDir();
+        File dbFile = new File(filesDir, DB_FILENAME);
+        File bakFile = new File(filesDir, DB_BACKUP_FILENAME);
+        File tmpFile = new File(filesDir, DB_FILENAME + ".tmp");
+        FileOutputStream fos = null;
+        try {
+            fos = new FileOutputStream(tmpFile, false);
+            fos.write(jsonContent.getBytes(StandardCharsets.UTF_8));
+            fos.flush();
+            try {
+                fos.getFD().sync();
+            } catch (Exception ignored) {
+            }
+            fos.close();
+            fos = null;
+
+            if (dbFile.exists() && dbFile.length() > 10) {
+                copyFileSafe(dbFile, bakFile);
+            }
+
+            if (!tmpFile.renameTo(dbFile)) {
+                if (dbFile.exists()) {
+                    dbFile.delete();
+                }
+                if (!tmpFile.renameTo(dbFile)) {
+                    tmpFile.delete();
+                    return false;
+                }
+            }
+            return true;
+        } catch (Exception e) {
+            try {
+                tmpFile.delete();
+            } catch (Exception ignored) {
+            }
+            return false;
+        } finally {
+            if (fos != null) {
+                try {
+                    fos.close();
+                } catch (Exception ignored) {
+                }
+            }
+        }
+    }
+
+    private String getDeviceSummary() {
+        try {
+            String mfg = Build.MANUFACTURER != null ? Build.MANUFACTURER : "";
+            String mdl = Build.MODEL != null ? Build.MODEL : "";
+            String rel = Build.VERSION.RELEASE != null ? Build.VERSION.RELEASE : "";
+            return (mfg + " " + mdl).trim() + " (Android " + rel + ", SDK " + Build.VERSION.SDK_INT + ")";
+        } catch (Exception ignored) {
+            return "Android";
+        }
+    }
+
+    private String formatDiagnosticTxtLine(String jsonLine) {
+        String ts = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(new Date());
+        try {
+            JSONObject obj = new JSONObject(jsonLine);
+            String cat = obj.optString("cat", "runtime");
+            String errType = obj.optString("errType", "");
+            String route = obj.optString("route", "");
+            String tpl = obj.optString("tpl", "");
+            String tab = obj.optString("tab", "");
+            String msg = obj.optString("msg", "").replace('\n', ' ').replace('\r', ' ');
+            String src = obj.optString("src", "");
+            int line = obj.optInt("line", 0);
+            int col = obj.optInt("col", 0);
+            String mod = obj.optString("mod", "");
+            int modLine = obj.optInt("modLine", 0);
+            String stack = obj.optString("stack", "");
+            org.json.JSONArray trailArr = obj.optJSONArray("trail");
+
+            StringBuilder sb = new StringBuilder();
+            sb.append("------------------------------------------------------------\n");
+            sb.append("Zaman    : ").append(ts).append('\n');
+            sb.append("Cihaz    : ").append(getDeviceSummary()).append('\n');
+            sb.append("Kategori : ").append(cat);
+            if (!errType.isEmpty()) {
+                sb.append(" | Tur: ").append(errType);
+            }
+            sb.append('\n');
+
+            if (!mod.isEmpty() && modLine > 0) {
+                sb.append("Konum    : src/js/").append(mod).append(" : satir ").append(modLine);
+                if (col > 0) {
+                    sb.append(", sutun ").append(col);
+                }
+                if (line > 0) {
+                    sb.append(" (app.js:").append(line).append(')');
+                }
+                sb.append('\n');
+            } else if (!src.isEmpty() || line > 0) {
+                sb.append("Konum    : ").append(src.isEmpty() ? "?" : src);
+                if (line > 0) {
+                    sb.append(" : satir ").append(line);
+                    if (col > 0) {
+                        sb.append(", sutun ").append(col);
+                    }
+                }
+                sb.append('\n');
+            }
+
+            if (!route.isEmpty() || !tpl.isEmpty() || !tab.isEmpty()) {
+                sb.append("Ekran    : ");
+                boolean needSep = false;
+                if (!route.isEmpty()) {
+                    sb.append(route);
+                    needSep = true;
+                }
+                if (!tpl.isEmpty()) {
+                    if (needSep) sb.append(" | ");
+                    sb.append("Sablon: ").append(tpl);
+                    needSep = true;
+                }
+                if (!tab.isEmpty()) {
+                    if (needSep) sb.append(" | ");
+                    sb.append("Sekme: ").append(tab);
+                }
+                sb.append('\n');
+            }
+
+            sb.append("Mesaj    : ").append(msg).append('\n');
+
+            if (trailArr != null && trailArr.length() > 0) {
+                sb.append("Son Islem: ");
+                for (int i = 0; i < trailArr.length(); i++) {
+                    if (i > 0) sb.append(" -> ");
+                    sb.append(trailArr.optString(i, ""));
+                }
+                sb.append('\n');
+            }
+
+            if (!stack.isEmpty()) {
+                sb.append("Yigin    :\n");
+                String[] lines = stack.split("\\r?\\n");
+                int added = 0;
+                for (int i = 0; i < lines.length && added < 8; i++) {
+                    String s = lines[i].trim();
+                    if (!s.isEmpty()) {
+                        sb.append("  ").append(s).append('\n');
+                        added++;
+                    }
+                }
+            }
+            return sb.toString();
+        } catch (Exception ignored) {
+            return "------------------------------------------------------------\n"
+                    + "Zaman    : " + ts + "\n"
+                    + "Cihaz    : " + getDeviceSummary() + "\n"
+                    + "Mesaj    : " + jsonLine.replace('\n', ' ').replace('\r', ' ') + "\n";
+        }
+    }
+
+    private void appendToTextFile(File file, String text, boolean ensureHeader) {
+        if (file == null) {
+            return;
+        }
+        FileOutputStream fos = null;
+        try {
+            File parent = file.getParentFile();
+            if (parent != null && !parent.exists()) {
+                parent.mkdirs();
+            }
+            if (file.exists() && file.length() > MAX_DIAG_TXT_BYTES) {
+                File prev = new File(parent, file.getName().replace(".txt", "") + ".onceki.txt");
+                if (prev.exists()) {
+                    prev.delete();
+                }
+                file.renameTo(prev);
+            }
+            boolean needsHeader = ensureHeader && (!file.exists() || file.length() == 0);
+            if (!needsHeader && (text == null || text.isEmpty())) {
+                return;
+            }
+            fos = new FileOutputStream(file, true);
+            if (needsHeader) {
+                fos.write(DIAG_TXT_HEADER.getBytes(StandardCharsets.UTF_8));
+            }
+            if (text != null && !text.isEmpty()) {
+                fos.write(text.getBytes(StandardCharsets.UTF_8));
+            }
+            fos.flush();
+        } catch (Exception ignored) {
+        } finally {
+            if (fos != null) {
+                try {
+                    fos.close();
+                } catch (Exception ignored) {
+                }
+            }
+        }
+    }
+
+    @SuppressWarnings("deprecation")
+    private void appendToPublicDownloadsTxt(String text, boolean ensureHeader) {
+        try {
+            if (Build.VERSION.SDK_INT >= 29) {
+                ContentResolver resolver = getContentResolver();
+                SharedPreferences prefs = getSharedPreferences(PREFS_UI, MODE_PRIVATE);
+                String savedUriStr = prefs.getString(PREF_DIAG_TXT_URI, "");
+                if (savedUriStr != null && !savedUriStr.isEmpty()) {
+                    OutputStream os = null;
+                    try {
+                        Uri existingUri = Uri.parse(savedUriStr);
+                        os = resolver.openOutputStream(existingUri, "wa");
+                        if (os != null) {
+                            if (text != null && !text.isEmpty()) {
+                                os.write(text.getBytes(StandardCharsets.UTF_8));
+                                os.flush();
+                            }
+                            return;
+                        }
+                    } catch (Exception ignored) {
+                    } finally {
+                        if (os != null) {
+                            try {
+                                os.close();
+                            } catch (Exception ignored) {
+                            }
+                        }
+                    }
+                }
+
+                ContentValues values = new ContentValues();
+                values.put(MediaStore.MediaColumns.DISPLAY_NAME, DIAG_TXT_FILENAME);
+                values.put(MediaStore.MediaColumns.MIME_TYPE, "text/plain");
+                values.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/HizliRapor");
+                Uri uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
+                if (uri == null) {
+                    return;
+                }
+                prefs.edit().putString(PREF_DIAG_TXT_URI, uri.toString()).apply();
+                OutputStream os = null;
+                try {
+                    os = resolver.openOutputStream(uri, "wa");
+                    if (os != null) {
+                        if (ensureHeader) {
+                            os.write(DIAG_TXT_HEADER.getBytes(StandardCharsets.UTF_8));
+                        }
+                        if (text != null && !text.isEmpty()) {
+                            os.write(text.getBytes(StandardCharsets.UTF_8));
+                        }
+                        os.flush();
+                    }
+                } finally {
+                    if (os != null) {
+                        try {
+                            os.close();
+                        } catch (Exception ignored) {
+                        }
+                    }
+                }
+            } else {
+                File dlDir = new File(
+                        Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
+                        "HizliRapor"
+                );
+                appendToTextFile(new File(dlDir, DIAG_TXT_FILENAME), text, ensureHeader);
+            }
+        } catch (Exception ignored) {
+        }
+    }
+
+    private void ensureDiagnosticTxtFilesAsync() {
+        try {
+            dbWriteExecutor.execute(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        File extDir = getExternalFilesDir(null);
+                        if (extDir != null) {
+                            appendToTextFile(new File(extDir, DIAG_TXT_FILENAME), "", true);
+                        }
+                        appendToPublicDownloadsTxt("", true);
+                    } catch (Exception ignored) {
+                    }
+                }
+            });
+        } catch (Exception ignored) {
+        }
+    }
+
+    private void appendDiagnosticLineSync(String jsonLine) {
+        if (jsonLine == null || jsonLine.trim().isEmpty()) {
+            return;
+        }
+        FileOutputStream fos = null;
+        try {
+            File filesDir = getFilesDir();
+            File logFile = new File(filesDir, DIAG_LOG_FILENAME);
+            if (logFile.exists() && logFile.length() > MAX_DIAG_LOG_BYTES) {
+                File prevFile = new File(filesDir, DIAG_LOG_FILENAME + ".prev");
+                if (prevFile.exists()) {
+                    prevFile.delete();
+                }
+                logFile.renameTo(prevFile);
+            }
+            fos = new FileOutputStream(logFile, true);
+            String line = jsonLine.replace('\n', ' ').replace('\r', ' ') + "\n";
+            fos.write(line.getBytes(StandardCharsets.UTF_8));
+            fos.flush();
+        } catch (Exception ignored) {
+        } finally {
+            if (fos != null) {
+                try {
+                    fos.close();
+                } catch (Exception ignored) {
+                }
+            }
+        }
+
+        try {
+            String txtEntry = formatDiagnosticTxtLine(jsonLine);
+            File extDir = getExternalFilesDir(null);
+            if (extDir != null) {
+                appendToTextFile(new File(extDir, DIAG_TXT_FILENAME), txtEntry, true);
+            }
+            appendToPublicDownloadsTxt(txtEntry, true);
+        } catch (Exception ignored) {
+        }
+    }
+
+    private void appendDiagnosticLine(final String jsonLine) {
+        if (jsonLine == null || jsonLine.trim().isEmpty()) {
+            return;
+        }
+        try {
+            dbWriteExecutor.execute(new Runnable() {
+                @Override
+                public void run() {
+                    appendDiagnosticLineSync(jsonLine);
+                }
+            });
+        } catch (Exception ignored) {
+        }
+    }
+
     public class AndroidBridge {
         private final Context context;
 
@@ -477,6 +1027,7 @@ public class MainActivity extends Activity {
                                 .build();
                         printManager.print(resolvedName, adapter, attributes);
                     } catch (Exception e) {
+                        appendDiagnosticLine("{\"cat\":\"print\",\"msg\":\"" + String.valueOf(e.getMessage()).replace("\"", "'") + "\"}");
                         Toast.makeText(context, "PDF oluşturma hatası: " + e.getMessage(), Toast.LENGTH_LONG).show();
                     }
                 }
@@ -490,6 +1041,7 @@ public class MainActivity extends Activity {
                 return false;
             }
             try {
+                boolean isPng = base64Data.toLowerCase().startsWith("data:image/png");
                 int commaIdx = base64Data.indexOf(',');
                 if (commaIdx >= 0) {
                     base64Data = base64Data.substring(commaIdx + 1);
@@ -503,15 +1055,18 @@ public class MainActivity extends Activity {
                 if (fileName != null && !fileName.trim().isEmpty()) {
                     safeName = fileName.trim().replaceAll("[^a-zA-Z0-9ğüşıöçĞÜŞİÖÇ._-]", "_");
                 } else {
-                    safeName = "TKM_Rapor_Foto_" + System.currentTimeMillis() + ".jpg";
+                    safeName = "TKM_Rapor_Foto_" + System.currentTimeMillis() + (isPng ? ".png" : ".jpg");
                 }
 
                 String lower = safeName.toLowerCase();
                 if (!lower.endsWith(".jpg") && !lower.endsWith(".jpeg") && !lower.endsWith(".png")) {
-                    safeName = safeName + ".jpg";
+                    safeName = safeName + (isPng ? ".png" : ".jpg");
+                }
+                if (safeName.toLowerCase().endsWith(".png")) {
+                    isPng = true;
                 }
 
-                String mimeType = "image/jpeg";
+                String mimeType = isPng ? "image/png" : "image/jpeg";
                 if (Build.VERSION.SDK_INT >= 29) {
                     ContentResolver resolver = context.getContentResolver();
                     ContentValues values = new ContentValues();
@@ -522,13 +1077,32 @@ public class MainActivity extends Activity {
                     if (uri == null) {
                         return false;
                     }
-                    OutputStream os = resolver.openOutputStream(uri);
-                    if (os == null) {
+                    OutputStream os = null;
+                    try {
+                        os = resolver.openOutputStream(uri);
+                        if (os == null) {
+                            try {
+                                resolver.delete(uri, null, null);
+                            } catch (Exception ignored) {
+                            }
+                            return false;
+                        }
+                        os.write(bytes);
+                        os.flush();
+                    } catch (Exception e) {
+                        try {
+                            resolver.delete(uri, null, null);
+                        } catch (Exception ignored) {
+                        }
                         return false;
+                    } finally {
+                        if (os != null) {
+                            try {
+                                os.close();
+                            } catch (Exception ignored) {
+                            }
+                        }
                     }
-                    os.write(bytes);
-                    os.flush();
-                    os.close();
                 } else {
                     File picturesDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES);
                     File targetDir = new File(picturesDir, "TKM_Rapor_Fotograflari");
@@ -536,10 +1110,19 @@ public class MainActivity extends Activity {
                         targetDir.mkdirs();
                     }
                     File outFile = new File(targetDir, safeName);
-                    FileOutputStream fos = new FileOutputStream(outFile);
-                    fos.write(bytes);
-                    fos.flush();
-                    fos.close();
+                    FileOutputStream fos = null;
+                    try {
+                        fos = new FileOutputStream(outFile);
+                        fos.write(bytes);
+                        fos.flush();
+                    } finally {
+                        if (fos != null) {
+                            try {
+                                fos.close();
+                            } catch (Exception ignored) {
+                            }
+                        }
+                    }
                     MediaScannerConnection.scanFile(
                             context,
                             new String[]{outFile.getAbsolutePath()},
@@ -553,42 +1136,187 @@ public class MainActivity extends Activity {
             }
         }
 
-        @JavascriptInterface
-        public boolean saveDatabase(String jsonContent) {
+        @SuppressWarnings("deprecation")
+        private Uri saveBackupToDownloads(String jsonContent, String fileName) {
             if (jsonContent == null) {
-                return false;
+                return null;
             }
+            byte[] bytes = jsonContent.getBytes(StandardCharsets.UTF_8);
+            String safeName;
+            if (fileName != null && !fileName.trim().isEmpty()) {
+                safeName = fileName.trim().replaceAll("[^a-zA-Z0-9ğüşıöçĞÜŞİÖÇ._-]", "_");
+            } else {
+                safeName = "Hizli_Rapor_Yedek_" + System.currentTimeMillis() + ".json";
+            }
+            if (!safeName.toLowerCase().endsWith(".json")) {
+                safeName = safeName + ".json";
+            }
+
+            if (Build.VERSION.SDK_INT >= 29) {
+                ContentResolver resolver = context.getContentResolver();
+                ContentValues values = new ContentValues();
+                values.put(MediaStore.MediaColumns.DISPLAY_NAME, safeName);
+                values.put(MediaStore.MediaColumns.MIME_TYPE, "application/json");
+                values.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/HizliRapor_Yedekler");
+                Uri uri = null;
+                OutputStream os = null;
+                try {
+                    uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
+                    if (uri == null) {
+                        return null;
+                    }
+                    os = resolver.openOutputStream(uri);
+                    if (os == null) {
+                        resolver.delete(uri, null, null);
+                        return null;
+                    }
+                    os.write(bytes);
+                    os.flush();
+                    return uri;
+                } catch (Exception e) {
+                    if (uri != null) {
+                        try {
+                            resolver.delete(uri, null, null);
+                        } catch (Exception ignored) {
+                        }
+                    }
+                    return null;
+                } finally {
+                    if (os != null) {
+                        try {
+                            os.close();
+                        } catch (Exception ignored) {
+                        }
+                    }
+                }
+            } else {
+                File baseDir = new File(
+                        Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
+                        "HizliRapor_Yedekler"
+                );
+                if (!baseDir.exists() && !baseDir.mkdirs()) {
+                    File extDocs = context.getExternalFilesDir(Environment.DIRECTORY_DOCUMENTS);
+                    if (extDocs != null) {
+                        baseDir = new File(extDocs, "HizliRapor_Yedekler");
+                        baseDir.mkdirs();
+                    }
+                }
+                File outFile = new File(baseDir, safeName);
+                FileOutputStream fos = null;
+                try {
+                    fos = new FileOutputStream(outFile, false);
+                    fos.write(bytes);
+                    fos.flush();
+                    MediaScannerConnection.scanFile(
+                            context,
+                            new String[]{outFile.getAbsolutePath()},
+                            new String[]{"application/json"},
+                            null
+                    );
+                    return Uri.fromFile(outFile);
+                } catch (Exception e) {
+                    File extDocs = context.getExternalFilesDir(Environment.DIRECTORY_DOCUMENTS);
+                    if (extDocs != null) {
+                        File fallbackDir = new File(extDocs, "HizliRapor_Yedekler");
+                        fallbackDir.mkdirs();
+                        File fallbackFile = new File(fallbackDir, safeName);
+                        FileOutputStream ffos = null;
+                        try {
+                            ffos = new FileOutputStream(fallbackFile, false);
+                            ffos.write(bytes);
+                            ffos.flush();
+                            return Uri.fromFile(fallbackFile);
+                        } catch (Exception ignored) {
+                            return null;
+                        } finally {
+                            if (ffos != null) {
+                                try {
+                                    ffos.close();
+                                } catch (Exception ignored) {
+                                }
+                            }
+                        }
+                    }
+                    return null;
+                } finally {
+                    if (fos != null) {
+                        try {
+                            fos.close();
+                        } catch (Exception ignored) {
+                        }
+                    }
+                }
+            }
+        }
+
+        @JavascriptInterface
+        public boolean exportBackupFile(final String jsonContent, final String fileName) {
             try {
-                File dbFile = new File(context.getFilesDir(), DB_FILENAME);
-                FileOutputStream fos = new FileOutputStream(dbFile, false);
-                fos.write(jsonContent.getBytes(StandardCharsets.UTF_8));
-                fos.flush();
-                fos.close();
-                return true;
+                Uri uri = saveBackupToDownloads(jsonContent, fileName);
+                return uri != null;
             } catch (Exception e) {
                 return false;
             }
         }
 
         @JavascriptInterface
-        public String loadDatabase() {
-            try {
-                File dbFile = new File(context.getFilesDir(), DB_FILENAME);
-                if (!dbFile.exists()) {
-                    return "";
-                }
-                FileInputStream fis = new FileInputStream(dbFile);
-                ByteArrayOutputStream baos = new ByteArrayOutputStream();
-                byte[] buffer = new byte[8192];
-                int len;
-                while ((len = fis.read(buffer)) != -1) {
-                    baos.write(buffer, 0, len);
-                }
-                fis.close();
-                return new String(baos.toByteArray(), StandardCharsets.UTF_8);
-            } catch (Exception e) {
-                return "";
+        public boolean saveDatabase(String jsonContent) {
+            if (jsonContent == null) {
+                return false;
             }
+            pendingDbWrite.set(jsonContent);
+            try {
+                dbWriteExecutor.execute(new Runnable() {
+                    @Override
+                    public void run() {
+                        String latest = pendingDbWrite.getAndSet(null);
+                        if (latest != null) {
+                            boolean ok = writeDatabaseSync(latest);
+                            lastDbWriteOk = ok;
+                            if (!ok) {
+                                appendDiagnosticLineSync("{\"cat\":\"storage\",\"msg\":\"writeDatabaseSync_failed\"}");
+                            }
+                        }
+                    }
+                });
+            } catch (Exception e) {
+                String latest = pendingDbWrite.getAndSet(null);
+                if (latest != null) {
+                    lastDbWriteOk = writeDatabaseSync(latest);
+                }
+            }
+            return lastDbWriteOk;
+        }
+
+        @JavascriptInterface
+        public String loadDatabase() {
+            String pending = pendingDbWrite.get();
+            if (pending != null && pending.trim().startsWith("{")) {
+                return pending;
+            }
+            File filesDir = context.getFilesDir();
+            File dbFile = new File(filesDir, DB_FILENAME);
+            String primary = readFileToString(dbFile);
+            if (primary != null && primary.trim().startsWith("{")) {
+                return primary;
+            }
+            File bakFile = new File(filesDir, DB_BACKUP_FILENAME);
+            String backup = readFileToString(bakFile);
+            if (backup != null && backup.trim().startsWith("{")) {
+                return backup;
+            }
+            return "";
+        }
+
+        @JavascriptInterface
+        public void logDiagnostic(final String jsonLine) {
+            appendDiagnosticLine(jsonLine);
+        }
+
+        @JavascriptInterface
+        public String getDiagnostics() {
+            File logFile = new File(context.getFilesDir(), DIAG_LOG_FILENAME);
+            return readFileToString(logFile);
         }
 
         @JavascriptInterface
@@ -597,11 +1325,30 @@ public class MainActivity extends Activity {
                 @Override
                 public void run() {
                     try {
-                        saveDatabase(jsonContent);
+                        String safeText = jsonContent != null ? jsonContent : "";
+                        byte[] contentBytes = safeText.getBytes(StandardCharsets.UTF_8);
+                        if (contentBytes.length > 200 * 1024) {
+                            Uri savedUri = saveBackupToDownloads(safeText, fileName);
+                            if (savedUri != null && "content".equals(savedUri.getScheme())) {
+                                Intent intent = new Intent(Intent.ACTION_SEND);
+                                intent.setType("application/json");
+                                intent.putExtra(Intent.EXTRA_SUBJECT, fileName != null ? fileName : "ENLAB_Saha_Yedek.json");
+                                intent.putExtra(Intent.EXTRA_STREAM, savedUri);
+                                intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                                intent.setClipData(ClipData.newRawUri("", savedUri));
+                                Toast.makeText(context, "Yedek İndirilenler/HizliRapor_Yedekler klasörüne kaydedildi", Toast.LENGTH_SHORT).show();
+                                startActivity(Intent.createChooser(intent, "Saha Yedeğini Paylaş / Kaydet"));
+                            } else if (savedUri != null) {
+                                Toast.makeText(context, "Yedek İndirilenler/HizliRapor_Yedekler klasörüne kaydedildi", Toast.LENGTH_LONG).show();
+                            } else {
+                                Toast.makeText(context, "Büyük yedek dosyası kaydedilemedi", Toast.LENGTH_SHORT).show();
+                            }
+                            return;
+                        }
                         Intent intent = new Intent(Intent.ACTION_SEND);
                         intent.setType("text/plain");
                         intent.putExtra(Intent.EXTRA_SUBJECT, fileName != null ? fileName : "ENLAB_Saha_Yedek.json");
-                        intent.putExtra(Intent.EXTRA_TEXT, jsonContent);
+                        intent.putExtra(Intent.EXTRA_TEXT, safeText);
                         startActivity(Intent.createChooser(intent, "Saha Yedeğini Paylaş / Kaydet"));
                     } catch (Exception e) {
                         Toast.makeText(context, "Paylaşım başlatılamadı", Toast.LENGTH_SHORT).show();

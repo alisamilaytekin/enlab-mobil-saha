@@ -242,7 +242,7 @@ export default async function handler(req, res) {
         patch.pin_hash = null;
         patch.has_pin = false;
       }
-      const updated = await dbUpdate('portal_folders', `id=eq.${folderRow.id}`, patch);
+      const updated = await dbUpdate('portal_folders', `id=eq.${encodeURIComponent(folderRow.id)}`, patch);
       folderRow = updated[0] || Object.assign({}, folderRow, patch);
     } else {
       const folderId = crypto.randomUUID();

@@ -88,7 +88,18 @@ async function renderInspectionEditor(inspectionId, overrideTemplateId = null) {
 
 
 
-    const formData = Object.assign({}, insp.form_data || {}, localData || {});
+    const dbData = (insp.form_data && typeof insp.form_data === 'object') ? insp.form_data : {};
+    const dbSavedAt = Number(dbData._savedAt || 0);
+    const localSavedAt = Number((localData && localData._savedAt) || 0);
+
+    let formData;
+    if (localData && localSavedAt > dbSavedAt) {
+        formData = Object.assign({}, dbData, localData);
+    } else if (localData && dbSavedAt === 0 && localSavedAt === 0 && Object.keys(dbData).length === 0) {
+        formData = Object.assign({}, dbData, localData);
+    } else {
+        formData = Object.assign({}, localData || {}, dbData);
+    }
 
     if (!formData.answers) formData.answers = {};
 
@@ -206,6 +217,7 @@ function paintInspectionEditorUI() {
     const insp = AppState.currentInspection;
     if (!container || !insp) return;
 
+    try {
     // Scroll ve odak koruma (kullanıcının en üste atılmasını ve odak kaybını önler)
     const prevScrollY = window.scrollY || document.documentElement.scrollTop || 0;
     const activeEl = document.activeElement;
@@ -299,7 +311,7 @@ function paintInspectionEditorUI() {
                     <textarea id="editorJobNotesArea" rows="3"
                         oninput="saveWorkOrderNotesRealtime('${insp.work_order_id || 43129}', this.value)"
                         placeholder=""
-                        class="w-full border border-amber-300 bg-white rounded-lg p-2 text-xs text-slate-900 focus:outline-none">${jobNotes}</textarea>
+                        class="w-full border border-amber-300 bg-white rounded-lg p-2 text-xs text-slate-900 focus:outline-none">${escapeHtml(jobNotes)}</textarea>
                 </div>
             ` : ''}
 
@@ -337,6 +349,15 @@ function paintInspectionEditorUI() {
                 }
             } catch (e) {}
         }
+    }
+    } catch (err) {
+        try {
+            if (window.EnlabDiagnostics && typeof window.EnlabDiagnostics.record === 'function') {
+                window.EnlabDiagnostics.record('render', err && err.message ? err.message : 'paintInspectionEditorUI error', {
+                    stack: err && err.stack ? err.stack : ''
+                });
+            }
+        } catch (e) {}
     }
 }
 

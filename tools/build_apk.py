@@ -137,14 +137,24 @@ def build(target_version=None):
         print(f"[!] HATA: uber-apk-signer bulunamadı: {UBER_JAR}")
         return False
 
+    ks_path = os.environ.get("ENLAB_KEYSTORE_PATH", "").strip() or KEYSTORE_FILE
+    ks_alias = os.environ.get("ENLAB_KEYSTORE_ALIAS", "").strip() or "enlab"
+    ks_pass = os.environ.get("ENLAB_KEYSTORE_PASS", "").strip() or "enlab2026"
+    ks_key_pass = os.environ.get("ENLAB_KEY_PASS", "").strip() or ks_pass
+
+    if not os.environ.get("ENLAB_KEYSTORE_PASS"):
+        print("  [UYARI] Varsayilan keystore sifresi kullaniliyor. Guvenlik icin")
+        print("          ENLAB_KEYSTORE_PATH / ENLAB_KEYSTORE_ALIAS / ENLAB_KEYSTORE_PASS")
+        print("          ortam degiskenlerini tanimlayin veya GitHub reposunu private yapin.")
+
     cmd = [
         "java", "-jar", UBER_JAR,
         "-a", temp_apk,
         "--out", DIST_DIR,
-        "--ks", KEYSTORE_FILE,
-        "--ksAlias", "enlab",
-        "--ksPass", "enlab2026",
-        "--ksKeyPass", "enlab2026",
+        "--ks", ks_path,
+        "--ksAlias", ks_alias,
+        "--ksPass", ks_pass,
+        "--ksKeyPass", ks_key_pass,
         "--allowResign",
         "--verbose"
     ]

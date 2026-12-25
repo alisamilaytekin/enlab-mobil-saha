@@ -98,24 +98,118 @@
                 this.state = buildInitialDatabase();
                 this.save();
             }
+            this.pruneOrphanInspectionCache();
             return this.state;
         },
 
-        save() {
-            if (!this.state) return;
-            const jsonStr = JSON.stringify(this.state);
+        lastSaveStatus: { ok: true, localStorageOk: true, nativeOk: true, at: 0 },
+        _lastSavedJson: null,
+
+        pruneOrphanInspectionCache() {
+            if (!this.state || !Array.isArray(this.state.inspections)) return 0;
+            let removed = 0;
             try {
-                localStorage.setItem(DB_STORAGE_KEY, jsonStr);
-            } catch (e) {
-                console.warn('localStorage save warning:', e);
-            }
-            try {
-                if (window.AndroidBridge && typeof window.AndroidBridge.saveDatabase === 'function') {
-                    window.AndroidBridge.saveDatabase(jsonStr);
+                const validIds = new Set(this.state.inspections.map(i => String(i.id)));
+                const keysToRemove = [];
+                for (let i = 0; i < localStorage.length; i++) {
+                    const k = localStorage.key(i);
+                    if (k && k.startsWith('enlab_insp_')) {
+                        const idPart = k.slice('enlab_insp_'.length);
+                        if (!validIds.has(idPart)) {
+                            keysToRemove.push(k);
+                        }
+                    }
                 }
-            } catch (e) {
-                console.warn('AndroidBridge save warning:', e);
+                keysToRemove.forEach(k => {
+                    try {
+                        localStorage.removeItem(k);
+                        removed++;
+                    } catch (e) {}
+                });
+            } catch (e) {}
+            return removed;
+        },
+
+        pruneAllInspectionCaches() {
+            let removed = 0;
+            try {
+                const keysToRemove = [];
+                for (let i = 0; i < localStorage.length; i++) {
+                    const k = localStorage.key(i);
+                    if (k && k.startsWith('enlab_insp_')) {
+                        keysToRemove.push(k);
+                    }
+                }
+                keysToRemove.forEach(k => {
+                    try {
+                        localStorage.removeItem(k);
+                        removed++;
+                    } catch (e) {}
+                });
+            } catch (e) {}
+            return removed;
+        },
+
+        save() {
+            if (!this.state) {
+                return { ok: false, localStorageOk: false, nativeOk: false, at: Date.now() };
             }
+            const jsonStr = JSON.stringify(this.state);
+            if (jsonStr === this._lastSavedJson && this.lastSaveStatus && this.lastSaveStatus.ok) {
+                return this.lastSaveStatus;
+            }
+
+            const hasNativeBridge = Boolean(window.AndroidBridge && typeof window.AndroidBridge.saveDatabase === 'function');
+            let localStorageOk = false;
+            if (!(hasNativeBridge && jsonStr.length > 3500000)) {
+                try {
+                    localStorage.setItem(DB_STORAGE_KEY, jsonStr);
+                    localStorageOk = true;
+                } catch (e) {
+                    try {
+                        // QuotaExceededError durumunda ikincil enlab_insp_* onbellegini temizleyip yeniden dene
+                        this.pruneAllInspectionCaches();
+                        localStorage.setItem(DB_STORAGE_KEY, jsonStr);
+                        localStorageOk = true;
+                    } catch (retryErr) {
+                        if (window.EnlabDiagnostics && typeof window.EnlabDiagnostics.record === 'function') {
+                            window.EnlabDiagnostics.record('storage', 'localStorage save failed', {
+                                len: jsonStr.length,
+                                stack: retryErr && retryErr.message
+                            });
+                        }
+                    }
+                }
+            }
+
+            let nativeOk = !hasNativeBridge;
+            if (hasNativeBridge) {
+                try {
+                    const res = window.AndroidBridge.saveDatabase(jsonStr);
+                    nativeOk = (res !== false);
+                } catch (e) {
+                    nativeOk = false;
+                    if (window.EnlabDiagnostics && typeof window.EnlabDiagnostics.record === 'function') {
+                        window.EnlabDiagnostics.record('storage', 'AndroidBridge.saveDatabase threw', {
+                            len: jsonStr.length,
+                            stack: e && e.message
+                        });
+                    }
+                }
+            }
+
+            const ok = hasNativeBridge ? nativeOk : localStorageOk;
+            this.lastSaveStatus = { ok, localStorageOk, nativeOk, at: Date.now() };
+            if (ok) {
+                this._lastSavedJson = jsonStr;
+            } else if (window.EnlabDiagnostics && typeof window.EnlabDiagnostics.record === 'function') {
+                window.EnlabDiagnostics.record('storage', 'OfflineDB.save failed', {
+                    len: jsonStr.length,
+                    localStorageOk,
+                    nativeOk
+                });
+            }
+            return this.lastSaveStatus;
         },
 
         exportFullBackupObject() {
@@ -157,7 +251,10 @@
                 defectLibrary,
                 userAccounts,
                 userDevices,
-                currentUserId
+                currentUserId,
+                diagnostics: (window.EnlabDiagnostics && typeof window.EnlabDiagnostics.getAll === 'function')
+                    ? window.EnlabDiagnostics.getAll()
+                    : []
             };
         },
 
@@ -400,6 +497,10 @@
             // DELETE /api/work-orders/:id
             if (woMatch && method === 'DELETE') {
                 const woId = woMatch[1];
+                const removedInsps = db.inspections.filter(i => String(i.work_order_id) === String(woId));
+                removedInsps.forEach(i => {
+                    try { localStorage.removeItem(`enlab_insp_${i.id}`); } catch (e) {}
+                });
                 db.workOrders = db.workOrders.filter(w => String(w.id) !== String(woId));
                 db.inspections = db.inspections.filter(i => String(i.work_order_id) !== String(woId));
                 this.save();
@@ -411,7 +512,13 @@
             if (woFileMatch && method === 'POST') {
                 const woId = woFileMatch[1];
                 const wo = db.workOrders.find(w => String(w.id) === String(woId));
-                const files = JSON.parse(wo?.files_json || '[]');
+                let files = [];
+                try {
+                    const parsedFiles = JSON.parse(wo?.files_json || '[]');
+                    if (Array.isArray(parsedFiles)) files = parsedFiles;
+                } catch (e) {
+                    files = [];
+                }
                 files.unshift({
                     id: Date.now(),
                     name: body.name || 'Saha_Dosyasi.pdf',
@@ -437,12 +544,21 @@
                 let initialData = body.data_json || {};
                 if (body.copy_from_id) {
                     const source = db.inspections.find(i => String(i.id) === String(body.copy_from_id));
+                    let sourceData = null;
                     if (source && source.data_json) {
-                        try { initialData = JSON.parse(source.data_json); } catch (e) {}
+                        try { sourceData = JSON.parse(source.data_json); } catch (e) {}
                     }
-                    const localRaw = localStorage.getItem(`enlab_insp_${body.copy_from_id}`);
-                    if (localRaw) {
-                        try { initialData = JSON.parse(localRaw); } catch (e) {}
+                    let localData = null;
+                    try {
+                        const localRaw = localStorage.getItem(`enlab_insp_${body.copy_from_id}`);
+                        if (localRaw) localData = JSON.parse(localRaw);
+                    } catch (e) {}
+                    const srcTs = Number((sourceData && sourceData._savedAt) || 0);
+                    const locTs = Number((localData && localData._savedAt) || 0);
+                    if (localData && (locTs > srcTs || (!sourceData && locTs === 0))) {
+                        initialData = localData;
+                    } else if (sourceData) {
+                        initialData = sourceData;
                     }
                 }
                 const newId = Date.now();
@@ -517,6 +633,7 @@
                     return insp || { error: 'Muayene bulunamadı' };
                 }
                 if (method === 'POST') {
+                    let saveRes = { ok: true };
                     if (insp) {
                         if (body.report_no !== undefined) insp.report_no = body.report_no;
                         if (body.template_id !== undefined) insp.template_id = String(body.template_id);
@@ -540,7 +657,24 @@
                         if (body.portal_folder_slug !== undefined) insp.portal_folder_slug = body.portal_folder_slug;
                         if (body.portal_folder_url !== undefined) insp.portal_folder_url = body.portal_folder_url;
                         if (body.form_data !== undefined) {
-                            insp.data_json = typeof body.form_data === 'string' ? body.form_data : JSON.stringify(body.form_data);
+                            if (typeof body.form_data === 'string') {
+                                try {
+                                    const parsedFd = JSON.parse(body.form_data);
+                                    if (parsedFd && typeof parsedFd === 'object' && !parsedFd._savedAt) {
+                                        parsedFd._savedAt = Date.now();
+                                        insp.data_json = JSON.stringify(parsedFd);
+                                    } else {
+                                        insp.data_json = body.form_data;
+                                    }
+                                } catch (e) {
+                                    insp.data_json = body.form_data;
+                                }
+                            } else if (body.form_data && typeof body.form_data === 'object') {
+                                if (!body.form_data._savedAt) body.form_data._savedAt = Date.now();
+                                insp.data_json = JSON.stringify(body.form_data);
+                            } else {
+                                insp.data_json = JSON.stringify(body.form_data);
+                            }
                         }
                         const parentWo = db.workOrders.find(w => String(w.id) === String(insp.work_order_id));
                         if (parentWo && parentWo.cloud_wo_id && !insp.cloud_wo_id) {
@@ -553,13 +687,13 @@
                             insp.local_updated_at = new Date().toISOString();
                             if (insp.cloud_wo_id) insp.cloud_dirty = true;
                         }
-                        this.save();
+                        saveRes = this.save();
                         if (!body._fromCloudSync && insp.cloud_wo_id && body.form_data === undefined &&
                             window.CloudAppSync && typeof window.CloudAppSync.queueInspectionPush === 'function') {
                             window.CloudAppSync.queueInspectionPush(insp, null);
                         }
                     }
-                    return { success: true, saved_at: new Date().toLocaleTimeString('tr-TR') };
+                    return { success: saveRes.ok, save_ok: saveRes.ok, saved_at: new Date().toLocaleTimeString('tr-TR') };
                 }
                 if (method === 'DELETE') {
                     if (insp && insp.cloud_wo_id && insp.cloud_report_key) {
@@ -569,7 +703,14 @@
                             client_report_key: String(insp.cloud_report_key)
                         });
                     }
+                    try { localStorage.removeItem(`enlab_insp_${inspId}`); } catch (e) {}
                     db.inspections = db.inspections.filter(i => String(i.id) !== String(inspId));
+                    if (insp) {
+                        const parentWo = db.workOrders.find(w => String(w.id) === String(insp.work_order_id));
+                        if (parentWo) {
+                            parentWo.inspection_count = db.inspections.filter(i => String(i.work_order_id) === String(insp.work_order_id)).length;
+                        }
+                    }
                     this.save();
                     if (insp && insp.cloud_wo_id && window.CloudAppSync && typeof window.CloudAppSync.flushPendingCloudChanges === 'function') {
                         window.CloudAppSync.flushPendingCloudChanges().catch(() => {});

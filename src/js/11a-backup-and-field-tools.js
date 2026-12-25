@@ -39,11 +39,23 @@ function exportEmergencyBackup() {
 
         if (window.AndroidBridge && typeof window.AndroidBridge.exportBackupFile === 'function') {
 
-            window.AndroidBridge.exportBackupFile(jsonStr, fileName);
+            const savedOk = window.AndroidBridge.exportBackupFile(jsonStr, fileName);
 
-            showToast('Yedek Android cihazınıza kaydedildi: ' + fileName);
+            if (savedOk !== false) {
 
-            return;
+                showToast('Yedek İndirilenler/HizliRapor_Yedekler klasörüne kaydedildi: ' + fileName);
+
+                return;
+
+            }
+
+            if (typeof window.AndroidBridge.shareJsonBackup === 'function') {
+
+                window.AndroidBridge.shareJsonBackup(fileName, jsonStr);
+
+                return;
+
+            }
 
         }
 
@@ -289,7 +301,17 @@ function importBackupFromFile(fileInput) {
 
 
 
-function showGlobalCrashShield(message, error) {
+function showGlobalCrashShield(message, error, forceVisible = false) {
+
+    try {
+        if (window.EnlabDiagnostics && typeof window.EnlabDiagnostics.record === 'function') {
+            window.EnlabDiagnostics.record('shield', message || 'Unknown error', {
+                stack: error && error.stack ? error.stack : ''
+            });
+        }
+    } catch (e) {}
+
+    if (!forceVisible) return;
 
     const shieldEl = document.getElementById('globalCrashShield');
 
@@ -833,6 +855,27 @@ function triggerQuickCameraCapture() {
 
 
 
+function setInspectionActiveTab(tabId) {
+    const insp = AppState.currentInspection;
+    if (!insp) return;
+    const tplId = String(insp.template_id || '');
+    if (tplId === '2201') {
+        AppState.showAllAreas = (tabId === -1);
+        AppState.activeAreaIndex = (tabId === -1 ? 0 : tabId);
+    } else if (tplId === '2202') {
+        AppState.activeGroundingTab = tabId;
+    } else if (tplId === '2205') {
+        AppState.activeGenTab = tabId;
+    } else {
+        AppState.activeSpecTab = tabId;
+    }
+    if (typeof paintInspectionEditorUI === 'function') {
+        paintInspectionEditorUI();
+    }
+    document.getElementById('pageContent')?.scrollTo({ top: 0, behavior: 'smooth' });
+}
+window.setInspectionActiveTab = setInspectionActiveTab;
+
 function openTabNavSheet() {
 
     const insp = AppState.currentInspection;
@@ -842,18 +885,20 @@ function openTabNavSheet() {
 
 
     let tabs = [];
+    const tplId = String(insp.template_id || '');
 
-    if (String(insp.template_id) === '2201') {
+    if (tplId === '2201') {
         tabs = [
             { label: '1. Genel & Cihaz', id: 0 },
             { label: '2. Gözle Kontrol', id: 2 },
             { label: '3. Ölçüm & Test', id: 3 },
-            { label: `4. Fotoğraf (${(AppState.currentFormData.photos || []).length})`, id: 4 },
-            { label: '5. Kusur & Sonuç', id: 5 },
+            { label: '4. Linye / Pano Tablosu (6.1)', id: 31 },
+            { label: `5. Fotoğraf (${(AppState.currentFormData.photos || []).length})`, id: 4 },
+            { label: '6. Kusur & Sonuç', id: 5 },
             { label: 'Tüm Bölümler (1-11)', id: -1 }
         ];
 
-    } else if (String(insp.template_id) === '2202') {
+    } else if (tplId === '2202') {
 
         tabs = [
 
@@ -873,7 +918,7 @@ function openTabNavSheet() {
 
         ];
 
-    } else if (String(insp.template_id) === '2205') {
+    } else if (tplId === '2205') {
 
         tabs = [
 
@@ -915,6 +960,14 @@ function openTabNavSheet() {
 
     }
 
+    const currentTab = tplId === '2201'
+        ? (AppState.showAllAreas ? -1 : (AppState.activeAreaIndex ?? 0))
+        : tplId === '2202'
+            ? (AppState.activeGroundingTab ?? 0)
+            : tplId === '2205'
+                ? (AppState.activeGenTab ?? 0)
+                : (AppState.activeSpecTab ?? 0);
+
 
 
     const titleEl = document.getElementById('modalTitle');
@@ -945,7 +998,7 @@ function openTabNavSheet() {
 
                         class="w-full p-3 rounded-xl border text-left font-bold text-xs flex items-center justify-between transition active:scale-98 ${
 
-                            AppState.currentActiveTab === t.id 
+                            currentTab === t.id 
 
                                 ? 'bg-sky-500 text-white border-sky-600 shadow-sm' 
 

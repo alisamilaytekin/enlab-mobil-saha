@@ -52,12 +52,19 @@ export default async function handler(req, res) {
     const urlObj = new URL(req.url, 'http://localhost');
     const publishedOnly = urlObj.searchParams.get('published') === '1';
 
-    // Yayınlanmış şablonlar uygulama tarafından oturumsuz salt-okunur okunabilir (?published=1)
+    // Yayınlanmış şablonlar yalnızca oturum açmış firma (yönetici veya saha uygulaması) için kendi tenant'ına göre okunabilir
     if (req.method === 'GET' && publishedOnly) {
-      const authOpt = await resolveAuthenticatedSaasUser(req, urlObj, 'manager').catch(() => null);
-      const filter = authOpt && authOpt.tenant
-        ? `tenant_id=eq.${encodeURIComponent(authOpt.tenant.id)}&is_published=eq.true&is_archived=eq.false&order=template_key.asc,version_number.desc`
-        : `is_published=eq.true&is_archived=eq.false&order=template_key.asc,version_number.desc`;
+      let authOpt = await resolveAuthenticatedSaasUser(req, urlObj, 'manager').catch(() => null);
+      if (!authOpt) {
+        authOpt = await resolveAuthenticatedSaasUser(req, urlObj, 'app').catch(() => null);
+      }
+      if (!authOpt || !authOpt.tenant) {
+        return sendJson(res, 401, {
+          ok: false,
+          error: 'Yayınlanmış firma şablonları için oturum gereklidir.'
+        });
+      }
+      const filter = `tenant_id=eq.${encodeURIComponent(authOpt.tenant.id)}&is_published=eq.true&is_archived=eq.false&order=template_key.asc,version_number.desc`;
       const rows = await dbSelect('saas_template_versions', filter);
       const seenKeys = new Set();
       const templates = [];

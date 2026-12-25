@@ -1,3 +1,5 @@
+window.__ENLAB_SOURCE_MAP__ = [{"f":"00-constants.js","s":3,"e":52},{"f":"00b-devices-manager.js","s":55,"e":1973},{"f":"01a-core-state-and-branding.js","s":1976,"e":2899},{"f":"01b-core-ui-router-home.js","s":2902,"e":4417},{"f":"02-work-orders.js","s":4420,"e":6246},{"f":"03-inspections.js","s":6249,"e":8254},{"f":"04-editor-common.js","s":8257,"e":9440},{"f":"05a-editor-electrical-rules.js","s":9443,"e":10564},{"f":"05b-editor-electrical-ui.js","s":10567,"e":11792},{"f":"05c-editor-electrical-tables.js","s":11795,"e":13791},{"f":"05d-editor-electrical-group-builder.js","s":13794,"e":15723},{"f":"06-editor-specialized.js","s":15726,"e":17511},{"f":"06b-universal-schema-registry.js","s":17514,"e":20140},{"f":"07-defects-library.js","s":20143,"e":21967},{"f":"08-editor-grounding.js","s":21970,"e":23423},{"f":"09-editor-generator.js","s":23426,"e":25511},{"f":"09b-studio-runtime.js","s":25514,"e":28413},{"f":"10a-pdf-core.js","s":28416,"e":30438},{"f":"10b1-pdf-2201-ibm-carbon.js","s":30441,"e":31630},{"f":"10b2-pdf-2201-electrical.js","s":31633,"e":32979},{"f":"10c-pdf-2202-grounding.js","s":32982,"e":33636},{"f":"10d-pdf-2205-generator.js","s":33639,"e":34638},{"f":"10e-pdf-universal.js","s":34641,"e":35885},{"f":"11a-backup-and-field-tools.js","s":35888,"e":38116},{"f":"11b1-auth-manager.js","s":38119,"e":39323},{"f":"11b2-company-and-settings.js","s":39326,"e":40556},{"f":"12-cloud-portal.js","s":40559,"e":43392}];
+
 // ============================================================================
 // HIZLI RAPOR - MODÜL 00: SİSTEM SABİTLERİ (CONSTANTS)
 // ============================================================================
@@ -1972,10 +1974,10 @@ window.HIZLI_RAPOR_CONSTANTS = {
 
 
 // ============================================================================
-// HIZLI RAPOR - 01-CORE.JS
-// Açıklama: Çekirdek Sistem, AppState, Auth, Navigasyon, Modal ve Toastlar
-// Satır Aralığı: 1 - 1685 (1685 satır)
+// HIZLI RAPOR - 01A-CORE-STATE-AND-BRANDING.JS
+// Açıklama: Çekirdek Sistem, AppState, Normalizasyon ve Şirket/Marka Motoru
 // ============================================================================
+
 
 
 
@@ -2895,6 +2897,13 @@ function setSyncStatus(online, text) {
 
 
 
+
+
+// ============================================================================
+// HIZLI RAPOR - 01B-CORE-UI-ROUTER-HOME.JS
+// Açıklama: UI Yardımcıları, Tema/Sesle Yazma, Yönlendirici, Ana Sayfa ve Hızlı İş Oluşturucu
+// ============================================================================
+
 // ============================================================================
 
 // UI HELPERS (Sidebar, Dropdowns, Modals, Toast, Android Hardware Back)
@@ -3504,7 +3513,7 @@ function openUserSettingsModal() {
 
         `<button onclick="closeModal()" class="px-4 py-2 rounded-lg bg-slate-200 text-slate-700 font-semibold text-xs">İptal</button>
 
-         <button onclick="localStorage.setItem('enlab_eng_title', document.getElementById('prefEngineerTitle').value); closeModal(); showToast('Ayarlar kaydedildi');" class="px-4 py-2 rounded-lg bg-sky-600 text-white font-semibold text-xs">Kaydet</button>`
+         <button onclick="try{localStorage.setItem('enlab_eng_title', document.getElementById('prefEngineerTitle')?.value || '');}catch(e){} closeModal(); showToast('Ayarlar kaydedildi');" class="px-4 py-2 rounded-lg bg-sky-600 text-white font-semibold text-xs">Kaydet</button>`
 
     );
 
@@ -3621,10 +3630,21 @@ function handleBackupFileImport(input) {
 
             showToast('Dosya okunamadı', 'warning');
 
+        } finally {
+
+            input.value = '';
+
         }
 
     };
 
+    reader.onerror = () => {
+
+        input.value = '';
+
+        showToast('Dosya okunamadı', 'warning');
+
+    };
 
     reader.readAsText(file);
 
@@ -3641,6 +3661,12 @@ function handleBackupFileImport(input) {
 
 
 async function navigateTo(route, params = {}) {
+
+    if (AppState.currentRoute === 'inspection-complete' && route !== 'inspection-complete' && typeof flushPendingAutoSave === 'function') {
+
+        flushPendingAutoSave();
+
+    }
 
     // Oturum yoksa üyelik istemeden varsayılan yerel profille devam et
 
@@ -3698,48 +3724,58 @@ async function navigateTo(route, params = {}) {
 
 
 
+    try {
     switch (route) {
 
-        case 'home': return renderHome();
+        case 'home': return await renderHome();
 
-        case 'settings': return renderSettingsPage();
+        case 'settings': return await renderSettingsPage();
 
-        case 'field-notebook': return renderFieldNotebookPage();
+        case 'field-notebook': return await renderFieldNotebookPage();
 
-        case 'all-work-orders': return renderWorkOrdersPage('all', params.tab || 'open');
+        case 'all-work-orders': return await renderWorkOrdersPage('all', params.tab || 'open');
 
-        case 'my-work-orders': return renderWorkOrdersPage('my', params.tab || 'open');
+        case 'my-work-orders': return await renderWorkOrdersPage('my', params.tab || 'open');
 
-        case 'work-order-details': return renderWorkOrderDetails(params.id || '43129', params.tab || 'inspections');
+        case 'work-order-details': return await renderWorkOrderDetails(params.id || '43129', params.tab || 'inspections');
 
-        case 'all-inspections': return renderInspectionsPage('all', params.tab || 'current');
+        case 'all-inspections': return await renderInspectionsPage('all', params.tab || 'current');
 
-        case 'my-inspections': return renderInspectionsPage('my', params.tab || 'current');
+        case 'my-inspections': return await renderInspectionsPage('my', params.tab || 'current');
 
-        case 'inspections-to-approve': return renderInspectionsPage('approve', params.tab || 'pending_approval');
+        case 'inspections-to-approve': return await renderInspectionsPage('approve', params.tab || 'pending_approval');
 
-        case 'inspection-complete': return renderInspectionEditor(params.id, params.templateId);
+        case 'inspection-complete': return await renderInspectionEditor(params.id, params.templateId);
 
-        case 'documents': return renderDocumentsPage('internal', params.tab || 'active');
+        case 'documents': return await renderDocumentsPage('internal', params.tab || 'active');
 
-        case 'outsource-documents': return renderDocumentsPage('external', params.tab || 'active');
+        case 'outsource-documents': return await renderDocumentsPage('external', params.tab || 'active');
 
-        case 'quality-record-create': return renderQualityRecordsPage(params.tab || 'create');
+        case 'quality-record-create': return await renderQualityRecordsPage(params.tab || 'create');
 
-        case 'staff-my-details': return renderStaffPage(params.tab || 'profile');
+        case 'staff-my-details': return await renderStaffPage(params.tab || 'profile');
 
-        case 'reference-products': return renderInstrumentsPage(params.tab || 'active');
+        case 'reference-products': return await renderInstrumentsPage(params.tab || 'active');
 
-        case 'instrument-users': return renderInstrumentUsersPage();
+        case 'instrument-users': return await renderInstrumentUsersPage();
 
-        case 'calibrations': return renderCalibrationsPage(params.tab || 'current');
+        case 'calibrations': return await renderCalibrationsPage(params.tab || 'current');
 
-        case 'calendar': return renderCalendarPage(params.tab || 'calendar');
+        case 'calendar': return await renderCalendarPage(params.tab || 'calendar');
 
-        case 'calendar-create': return renderCalendarPage('create');
+        case 'calendar-create': return await renderCalendarPage('create');
 
-        default: return renderHome();
+        default: return await renderHome();
 
+    }
+    } catch (err) {
+        try {
+            if (window.EnlabDiagnostics && typeof window.EnlabDiagnostics.record === 'function') {
+                window.EnlabDiagnostics.record('router', err && err.message ? err.message : 'navigateTo error', {
+                    stack: err && err.stack ? err.stack : ''
+                });
+            }
+        } catch (e) {}
     }
 
 }
@@ -7208,7 +7244,7 @@ async function renderDocumentsPage(docType = 'internal', tab = 'active') {
 
             <td class="py-3 px-4 text-right">
 
-                <button onclick="openDocumentPreviewModal('${d.code}', '${(d.name || '').replace(/'/g, '')}')" class="px-2.5 py-1 bg-sky-50 hover:bg-sky-100 text-sky-700 rounded font-semibold">
+                <button onclick="openDocumentPreviewModal('${escapeForJs(d.code || '')}', '${escapeForJs(d.name || '')}')" class="px-2.5 py-1 bg-sky-50 hover:bg-sky-100 text-sky-700 rounded font-semibold">
 
                     <i class="fa-solid fa-eye mr-1"></i>Görüntüle
 
@@ -8308,7 +8344,18 @@ async function renderInspectionEditor(inspectionId, overrideTemplateId = null) {
 
 
 
-    const formData = Object.assign({}, insp.form_data || {}, localData || {});
+    const dbData = (insp.form_data && typeof insp.form_data === 'object') ? insp.form_data : {};
+    const dbSavedAt = Number(dbData._savedAt || 0);
+    const localSavedAt = Number((localData && localData._savedAt) || 0);
+
+    let formData;
+    if (localData && localSavedAt > dbSavedAt) {
+        formData = Object.assign({}, dbData, localData);
+    } else if (localData && dbSavedAt === 0 && localSavedAt === 0 && Object.keys(dbData).length === 0) {
+        formData = Object.assign({}, dbData, localData);
+    } else {
+        formData = Object.assign({}, localData || {}, dbData);
+    }
 
     if (!formData.answers) formData.answers = {};
 
@@ -8426,6 +8473,7 @@ function paintInspectionEditorUI() {
     const insp = AppState.currentInspection;
     if (!container || !insp) return;
 
+    try {
     // Scroll ve odak koruma (kullanıcının en üste atılmasını ve odak kaybını önler)
     const prevScrollY = window.scrollY || document.documentElement.scrollTop || 0;
     const activeEl = document.activeElement;
@@ -8519,7 +8567,7 @@ function paintInspectionEditorUI() {
                     <textarea id="editorJobNotesArea" rows="3"
                         oninput="saveWorkOrderNotesRealtime('${insp.work_order_id || 43129}', this.value)"
                         placeholder=""
-                        class="w-full border border-amber-300 bg-white rounded-lg p-2 text-xs text-slate-900 focus:outline-none">${jobNotes}</textarea>
+                        class="w-full border border-amber-300 bg-white rounded-lg p-2 text-xs text-slate-900 focus:outline-none">${escapeHtml(jobNotes)}</textarea>
                 </div>
             ` : ''}
 
@@ -8557,6 +8605,15 @@ function paintInspectionEditorUI() {
                 }
             } catch (e) {}
         }
+    }
+    } catch (err) {
+        try {
+            if (window.EnlabDiagnostics && typeof window.EnlabDiagnostics.record === 'function') {
+                window.EnlabDiagnostics.record('render', err && err.message ? err.message : 'paintInspectionEditorUI error', {
+                    stack: err && err.stack ? err.stack : ''
+                });
+            }
+        } catch (e) {}
     }
 }
 
@@ -9384,10 +9441,10 @@ function switchEditorTemplate(newTemplateId) {
 
 
 // ============================================================================
-// HIZLI RAPOR - 05-EDITOR-ELECTRICAL.JS
-// Açıklama: Elektrik İç Tesisat (TKM-FR.318) Muayene Editörü ve Tabloları
-// Satır Aralığı: 5947 - 6872 (926 satır)
+// HIZLI RAPOR - 05A-EDITOR-ELECTRICAL-RULES.JS
+// Açıklama: Elektrik İç Tesisat (TKM-FR.318) Bağlantı Kuralları, 2.2/6.1 Hesapları ve Varsayılanlar
 // ============================================================================
+
 
 const ELECTRICAL_22_LINK_RULES = [
     {
@@ -10504,6 +10561,13 @@ function toggleThermalManualDetail() {
     paintInspectionEditorUI();
 }
 window.toggleThermalManualDetail = toggleThermalManualDetail;
+
+
+
+// ============================================================================
+// HIZLI RAPOR - 05B-EDITOR-ELECTRICAL-UI.JS
+// Açıklama: Elektrik İç Tesisat (TKM-FR.318) Editör Arayüzü, Bölüm Kartları ve Soru Girişleri
+// ============================================================================
 
 function renderElectrical2201Editor() {
 
@@ -11725,6 +11789,13 @@ function getShortTopicQuestionLabel(areaIdx, topicIdx, questionText) {
     return q;
 
 }
+
+
+
+// ============================================================================
+// HIZLI RAPOR - 05C-EDITOR-ELECTRICAL-TABLES.JS
+// Açıklama: Elektrik İç Tesisat Kablo Akım Tablosu, Hazır Setler ve Dinamik Tablo Editörü
+// ============================================================================
 
 const DEFAULT_CABLE_AMPACITY_ROWS = [
     { sec: '0,75', pe: '0,75', g1: { amp: '-',   fuse: '-'   }, g2: { amp: '13',  fuse: '10'  }, g3: { amp: '16',  fuse: '16'  } },
@@ -13718,6 +13789,13 @@ function autofillThermalCamera(tKey) {
 
 
 
+
+
+// ============================================================================
+// HIZLI RAPOR - 05D-EDITOR-ELECTRICAL-GROUP-BUILDER.JS
+// Açıklama: Pano Grup Kurucu (6.1 Linye Set / Blok Oluşturucu — SVG & Manuel Çip)
+// ============================================================================
+
 // ============================================================================
 // PANO GRUP KURUCU (6.1 LİNYE SET / BLOK OLUŞTURUCU — GERÇEKÇİ SVG & MANUEL ÇİP)
 // ============================================================================
@@ -15643,6 +15721,13 @@ function applyLinyeGroupBuilder(keepOpen = false) {
 }
 window.applyLinyeGroupBuilder = applyLinyeGroupBuilder;
 
+
+
+// ============================================================================
+// HIZLI RAPOR - 06-EDITOR-SPECIALIZED.JS
+// Açıklama: Evrensel Form & Şema Tabanlı 5 Adımlı Saha Editörü, Fotoğraf ve Galeri
+// ============================================================================
+
 // ============================================================================
 
 // B) SPECIALIZED TEMPLATES EDITOR (Topraklama, Paratoner, Jeneratör, Yangın, Kapı, Raf, Klima...)
@@ -15682,13 +15767,6 @@ function normalizeSpecializedRowsArray(rows, cols) {
 }
 
 
-
-
-
-// ============================================================================
-// HIZLI RAPOR - 06-EDITOR-SPECIALIZED.JS
-// Açıklama: Evrensel Form & Şema Tabanlı 5 Adımlı Saha Editörü, Fotoğraf ve Galeri
-// ============================================================================
 
 function renderSpecializedTemplateEditor() {
     const insp = AppState.currentInspection;
@@ -16728,79 +16806,82 @@ function compressImage(file, maxDimension = 1280, quality = 0.78) {
 
     return new Promise((resolve, reject) => {
 
-        const reader = new FileReader();
+        const canUseObjectUrl = typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function' && typeof URL.revokeObjectURL === 'function';
+        let objectUrl = null;
+        const img = new Image();
 
-        reader.onerror = () => reject(new Error('Dosya okunamadı'));
+        const cleanupSource = () => {
+            if (objectUrl) {
+                try { URL.revokeObjectURL(objectUrl); } catch (e) {}
+                objectUrl = null;
+            }
+        };
 
-        reader.onload = (e) => {
+        img.onerror = () => {
+            cleanupSource();
+            img.src = '';
+            reject(new Error('Resim yüklenemedi'));
+        };
 
-            const img = new Image();
-
-            img.onerror = () => reject(new Error('Resim yüklenemedi'));
-
-            img.onload = () => {
-
-                let width = img.width;
-
-                let height = img.height;
-
-                if (width > maxDimension || height > maxDimension) {
-
-                    if (width > height) {
-
-                        height = Math.round((height * maxDimension) / width);
-
-                        width = maxDimension;
-
-                    } else {
-
-                        width = Math.round((width * maxDimension) / height);
-
-                        height = maxDimension;
-
-                    }
-
+        img.onload = () => {
+            const canvas = document.createElement('canvas');
+            try {
+                let width = img.naturalWidth || img.width || 0;
+                let height = img.naturalHeight || img.height || 0;
+                if (width <= 0 || height <= 0) {
+                    throw new Error('Geçersiz görsel boyutu');
                 }
 
-                const canvas = document.createElement('canvas');
+                if (width > maxDimension || height > maxDimension) {
+                    if (width > height) {
+                        height = Math.round((height * maxDimension) / width);
+                        width = maxDimension;
+                    } else {
+                        width = Math.round((width * maxDimension) / height);
+                        height = maxDimension;
+                    }
+                }
 
-                canvas.width = width;
-
-                canvas.height = height;
+                canvas.width = Math.max(1, width);
+                canvas.height = Math.max(1, height);
 
                 const ctx = canvas.getContext('2d');
-
+                if (!ctx) {
+                    throw new Error('Görsel işleme belleği yetersiz (Canvas)');
+                }
                 ctx.imageSmoothingEnabled = true;
-
                 ctx.imageSmoothingQuality = 'medium';
-
-                ctx.drawImage(img, 0, 0, width, height);
-
-
+                ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
 
                 // Fotoğraf görseli saf ve temiz tutulur (filigran çizilmez)
                 const dataUrl = canvas.toDataURL('image/jpeg', quality);
-
-
-
-                // RAM Koruması: Canvas ve Image hafızasını GPU/RAM'den anında boşalt
-
-                canvas.width = 0;
-
-                canvas.height = 0;
-
-                img.src = '';
-
-
-
                 resolve(dataUrl);
-
-            };
-
-            img.src = e.target.result;
-
+            } catch (err) {
+                reject(err);
+            } finally {
+                // RAM Koruması: Canvas ve Image hafızasını GPU/RAM'den anında boşalt
+                canvas.width = 0;
+                canvas.height = 0;
+                img.src = '';
+                cleanupSource();
+            }
         };
 
+        if (canUseObjectUrl) {
+            try {
+                objectUrl = URL.createObjectURL(file);
+                img.src = objectUrl;
+                return;
+            } catch (e) {
+                cleanupSource();
+            }
+        }
+
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('Dosya okunamadı'));
+        reader.onload = (e) => {
+            img.src = e.target.result;
+        };
         reader.readAsDataURL(file);
 
     });
@@ -25192,7 +25273,7 @@ function triggerAutoSave() {
 
         saveCurrentInspection(false);
 
-    }, 250);
+    }, 500);
 
 }
 
@@ -25210,6 +25291,8 @@ function flushPendingAutoSave() {
 
     if (!insp || !fd) return;
 
+    if (fd) fd._savedAt = Date.now();
+
     try {
 
         localStorage.setItem(`enlab_insp_${insp.id}`, JSON.stringify(fd));
@@ -25217,6 +25300,7 @@ function flushPendingAutoSave() {
     } catch (e) {
 
         console.warn('LocalStorage kotası uyarısı:', e);
+        try { localStorage.removeItem(`enlab_insp_${insp.id}`); } catch (_) {}
 
     }
 
@@ -25274,6 +25358,8 @@ async function saveCurrentInspection(manualToast = false) {
 
 
 
+    if (fd) fd._savedAt = Date.now();
+
     try {
 
         localStorage.setItem(`enlab_insp_${insp.id}`, JSON.stringify(fd));
@@ -25281,6 +25367,7 @@ async function saveCurrentInspection(manualToast = false) {
     } catch (e) {
 
         console.warn('LocalStorage kotası uyarısı:', e);
+        try { localStorage.removeItem(`enlab_insp_${insp.id}`); } catch (_) {}
 
     }
 
@@ -25288,7 +25375,7 @@ async function saveCurrentInspection(manualToast = false) {
 
     try {
 
-        await fetch(`/api/inspections/${insp.id}`, {
+        const res = await fetch(`/api/inspections/${insp.id}`, {
 
             method: 'POST',
 
@@ -25315,6 +25402,19 @@ async function saveCurrentInspection(manualToast = false) {
             })
 
         });
+
+        const saveRes = await res.json().catch(() => ({}));
+        if (saveRes && saveRes.success === false) {
+            try {
+                if (window.EnlabDiagnostics && typeof window.EnlabDiagnostics.record === 'function') {
+                    window.EnlabDiagnostics.record('autosave', 'save_failed', { templateId: insp.template_id });
+                }
+            } catch (_) {}
+            if (manualToast && typeof showToast === 'function') {
+                showToast('Kayıt başarısız! Cihaz depolamasını kontrol edin ve acil yedek alın.', 'error');
+            }
+            return;
+        }
 
         const badge = document.getElementById('lastSavedBadge');
 
@@ -25351,6 +25451,14 @@ async function saveCurrentInspection(manualToast = false) {
         }
 
     } catch (e) {
+
+        try {
+            if (window.EnlabDiagnostics && typeof window.EnlabDiagnostics.record === 'function') {
+                window.EnlabDiagnostics.record('autosave', e && e.message ? e.message : 'saveCurrentInspection error', {
+                    stack: e && e.stack ? e.stack : ''
+                });
+            }
+        } catch (_) {}
 
         setSyncStatus(false, 'Çevrimdışı Kaydedildi (Cihaz Hafızasında)');
 
@@ -25672,10 +25780,25 @@ window.updateRelativeSavedBadge = updateRelativeSavedBadge;
 
                 for (const urlBase of candidateUrls) {
                     try {
-                        const res = await getRealFetch()(`${urlBase}/api/studio?published=1`, {
-                            method: 'GET',
-                            headers: { 'Accept': 'application/json' }
-                        });
+                        const headers = { 'Accept': 'application/json' };
+                        const curUser = (typeof AuthManager !== 'undefined' && typeof AuthManager.getCurrentUser === 'function')
+                            ? AuthManager.getCurrentUser()
+                            : null;
+                        if (curUser && curUser.cloudToken) {
+                            headers['X-App-Token'] = curUser.cloudToken;
+                        }
+                        const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+                        const timer = controller ? setTimeout(() => controller.abort(), 12000) : null;
+                        let res;
+                        try {
+                            res = await getRealFetch()(`${urlBase}/api/studio?published=1`, {
+                                method: 'GET',
+                                headers,
+                                ...(controller ? { signal: controller.signal } : {})
+                            });
+                        } finally {
+                            if (timer) clearTimeout(timer);
+                        }
                         if (!res.ok) continue;
                         const data = await res.json();
                         const incoming = Array.isArray(data.studio_templates)
@@ -30079,6 +30202,10 @@ window.jumpToPrePdfIssue = jumpToPrePdfIssue;
 
 function printOfficialReport(directPrint = false, customTarget = null, silentRender = false) {
 
+    if (typeof flushPendingAutoSave === 'function') {
+        flushPendingAutoSave();
+    }
+
     const insp = AppState.currentInspection;
 
     const fd = AppState.currentFormData;
@@ -30129,6 +30256,7 @@ function printOfficialReport(directPrint = false, customTarget = null, silentRen
         window.MeasuringDevicesManager.applyDefaultsToFormData(fd, insp.template_id, false);
     }
 
+    try {
     const activePdfTheme = getPdfTheme();
 
 
@@ -30296,14 +30424,25 @@ function printOfficialReport(directPrint = false, customTarget = null, silentRen
         triggerBrowserPrint();
 
     }
+    } catch (err) {
+        try {
+            if (window.EnlabDiagnostics && typeof window.EnlabDiagnostics.record === 'function') {
+                window.EnlabDiagnostics.record('pdf', err?.message || 'PDF error', { stack: err?.stack || '' });
+            }
+        } catch (_) {}
+        if (typeof showToast === 'function') {
+            showToast('PDF oluşturulurken hata oluştu: ' + (err?.message || 'Bilinmeyen hata'), 'error');
+        }
+    }
 
 }
 
 
 // ============================================================================
-// HIZLI RAPOR - 10B-PDF-2201-ELECTRICAL.JS
-// Açıklama: 2201 Elektrik İç Tesisatı (TKM-FR.318 / ZPKR02) Resmi A4 PDF Şablonu
+// HIZLI RAPOR - 10B1-PDF-2201-IBM-CARBON.JS
+// Açıklama: 2201 Elektrik İç Tesisatı Resmi A4 PDF Şablonu (IBM Carbon Varyantı)
 // ============================================================================
+
 
 function sanitizeIbmTechnicalText(raw) {
     if (raw === null || raw === undefined) return '';
@@ -31488,6 +31627,13 @@ function buildPdfPages2201IbmCarbon(insp, fd, ci, reportNo, formCode, area0, are
 
     return paginateBlocksIntoA4Pages(blocks, cleanTitle, formCode, reportNo, ibmMeta);
 }
+
+
+
+// ============================================================================
+// HIZLI RAPOR - 10B2-PDF-2201-ELECTRICAL.JS
+// Açıklama: 2201 Elektrik İç Tesisatı (TKM-FR.318 / ZPKR02) Resmi A4 PDF Şablonu
+// ============================================================================
 
 function buildPdfPages2201(insp, fd, ci, reportNo, formCode, activePdfTheme) {
 
@@ -35780,11 +35926,23 @@ function exportEmergencyBackup() {
 
         if (window.AndroidBridge && typeof window.AndroidBridge.exportBackupFile === 'function') {
 
-            window.AndroidBridge.exportBackupFile(jsonStr, fileName);
+            const savedOk = window.AndroidBridge.exportBackupFile(jsonStr, fileName);
 
-            showToast('Yedek Android cihazınıza kaydedildi: ' + fileName);
+            if (savedOk !== false) {
 
-            return;
+                showToast('Yedek İndirilenler/HizliRapor_Yedekler klasörüne kaydedildi: ' + fileName);
+
+                return;
+
+            }
+
+            if (typeof window.AndroidBridge.shareJsonBackup === 'function') {
+
+                window.AndroidBridge.shareJsonBackup(fileName, jsonStr);
+
+                return;
+
+            }
 
         }
 
@@ -36030,7 +36188,17 @@ function importBackupFromFile(fileInput) {
 
 
 
-function showGlobalCrashShield(message, error) {
+function showGlobalCrashShield(message, error, forceVisible = false) {
+
+    try {
+        if (window.EnlabDiagnostics && typeof window.EnlabDiagnostics.record === 'function') {
+            window.EnlabDiagnostics.record('shield', message || 'Unknown error', {
+                stack: error && error.stack ? error.stack : ''
+            });
+        }
+    } catch (e) {}
+
+    if (!forceVisible) return;
 
     const shieldEl = document.getElementById('globalCrashShield');
 
@@ -36574,6 +36742,27 @@ function triggerQuickCameraCapture() {
 
 
 
+function setInspectionActiveTab(tabId) {
+    const insp = AppState.currentInspection;
+    if (!insp) return;
+    const tplId = String(insp.template_id || '');
+    if (tplId === '2201') {
+        AppState.showAllAreas = (tabId === -1);
+        AppState.activeAreaIndex = (tabId === -1 ? 0 : tabId);
+    } else if (tplId === '2202') {
+        AppState.activeGroundingTab = tabId;
+    } else if (tplId === '2205') {
+        AppState.activeGenTab = tabId;
+    } else {
+        AppState.activeSpecTab = tabId;
+    }
+    if (typeof paintInspectionEditorUI === 'function') {
+        paintInspectionEditorUI();
+    }
+    document.getElementById('pageContent')?.scrollTo({ top: 0, behavior: 'smooth' });
+}
+window.setInspectionActiveTab = setInspectionActiveTab;
+
 function openTabNavSheet() {
 
     const insp = AppState.currentInspection;
@@ -36583,18 +36772,20 @@ function openTabNavSheet() {
 
 
     let tabs = [];
+    const tplId = String(insp.template_id || '');
 
-    if (String(insp.template_id) === '2201') {
+    if (tplId === '2201') {
         tabs = [
             { label: '1. Genel & Cihaz', id: 0 },
             { label: '2. Gözle Kontrol', id: 2 },
             { label: '3. Ölçüm & Test', id: 3 },
-            { label: `4. Fotoğraf (${(AppState.currentFormData.photos || []).length})`, id: 4 },
-            { label: '5. Kusur & Sonuç', id: 5 },
+            { label: '4. Linye / Pano Tablosu (6.1)', id: 31 },
+            { label: `5. Fotoğraf (${(AppState.currentFormData.photos || []).length})`, id: 4 },
+            { label: '6. Kusur & Sonuç', id: 5 },
             { label: 'Tüm Bölümler (1-11)', id: -1 }
         ];
 
-    } else if (String(insp.template_id) === '2202') {
+    } else if (tplId === '2202') {
 
         tabs = [
 
@@ -36614,7 +36805,7 @@ function openTabNavSheet() {
 
         ];
 
-    } else if (String(insp.template_id) === '2205') {
+    } else if (tplId === '2205') {
 
         tabs = [
 
@@ -36656,6 +36847,14 @@ function openTabNavSheet() {
 
     }
 
+    const currentTab = tplId === '2201'
+        ? (AppState.showAllAreas ? -1 : (AppState.activeAreaIndex ?? 0))
+        : tplId === '2202'
+            ? (AppState.activeGroundingTab ?? 0)
+            : tplId === '2205'
+                ? (AppState.activeGenTab ?? 0)
+                : (AppState.activeSpecTab ?? 0);
+
 
 
     const titleEl = document.getElementById('modalTitle');
@@ -36686,7 +36885,7 @@ function openTabNavSheet() {
 
                         class="w-full p-3 rounded-xl border text-left font-bold text-xs flex items-center justify-between transition active:scale-98 ${
 
-                            AppState.currentActiveTab === t.id 
+                            currentTab === t.id 
 
                                 ? 'bg-sky-500 text-white border-sky-600 shadow-sm' 
 
@@ -37918,9 +38117,10 @@ window.filterVisualCheckQuestionsLive = filterVisualCheckQuestionsLive;
 
 
 // ============================================================================
-// HIZLI RAPOR - 11B-AUTH-AND-SETTINGS.JS
-// Açıklama: Kullanıcı Hesapları, Kimlik Yönetimi, Şirket/Marka ve Uygulama Ayarları
+// HIZLI RAPOR - 11B1-AUTH-MANAGER.JS
+// Açıklama: Kullanıcı Hesapları, Kimlik Yönetimi ve Oturum Arayüzü (Offline-First)
 // ============================================================================
+
 
 // ============================================================================
 
@@ -38054,6 +38254,16 @@ const AuthManager = {
 
     },
 
+    setSessionUserId(userId) {
+
+        try {
+
+            localStorage.setItem(this.STORAGE_SESSION_KEY, userId);
+
+        } catch (e) {}
+
+    },
+
 
 
     getCurrentUser() {
@@ -38086,7 +38296,7 @@ const AuthManager = {
 
         if (users.length > 0) {
 
-            localStorage.setItem(this.STORAGE_SESSION_KEY, users[0].id);
+            this.setSessionUserId(users[0].id);
 
             if (typeof updateHeaderUserWidget === 'function') updateHeaderUserWidget();
 
@@ -38120,7 +38330,7 @@ const AuthManager = {
 
         this.saveUsers(users);
 
-        localStorage.setItem(this.STORAGE_SESSION_KEY, defaultUser.id);
+        this.setSessionUserId(defaultUser.id);
 
         if (typeof updateHeaderUserWidget === 'function') updateHeaderUserWidget();
 
@@ -38198,7 +38408,7 @@ const AuthManager = {
 
         this.saveUsers(users);
 
-        localStorage.setItem(this.STORAGE_SESSION_KEY, record.id);
+        this.setSessionUserId(record.id);
 
         if (typeof updateHeaderUserWidget === 'function') updateHeaderUserWidget();
 
@@ -38237,7 +38447,7 @@ const AuthManager = {
                 this.saveUsers(users);
             }
 
-            localStorage.setItem(this.STORAGE_SESSION_KEY, user.id);
+            this.setSessionUserId(user.id);
 
             updateHeaderUserWidget();
 
@@ -38305,7 +38515,7 @@ const AuthManager = {
 
         this.saveUsers(users);
 
-        localStorage.setItem(this.STORAGE_SESSION_KEY, newUser.id);
+        this.setSessionUserId(newUser.id);
 
         updateHeaderUserWidget();
 
@@ -39111,6 +39321,13 @@ window.updateHeaderUserWidget = updateHeaderUserWidget;
 
 
 
+
+
+// ============================================================================
+// HIZLI RAPOR - 11B2-COMPANY-AND-SETTINGS.JS
+// Açıklama: Şirket/Marka Ayar Modalları ve Merkezi Uygulama Ayarları Sayfası
+// ============================================================================
+
 // ============================================================================
 
 // COMPANY & REPORT BRANDING UI MODAL HANDLERS
@@ -39466,6 +39683,8 @@ function handleBrandLogoSelected(fileInput, type) {
         }
 
     });
+
+    fileInput.value = '';
 
 }
 
@@ -40816,11 +41035,23 @@ window.executeSecurityPasswordCheck = executeSecurityPasswordCheck;
         return u;
     }
 
-    function realFetch(url, options = {}) {
+    async function realFetch(url, options = {}) {
         const fn = window.__ENLAB_REAL_FETCH__ || window.fetch.bind(window);
         const cleanOpts = Object.assign({}, options);
+        const timeoutMs = Number(cleanOpts.timeoutMs || ((cleanOpts.method || '').toUpperCase() === 'PUT' ? 60000 : 20000));
         delete cleanOpts.bypassOfflineDb;
-        return fn(url, cleanOpts);
+        delete cleanOpts.timeoutMs;
+        if (cleanOpts.signal || typeof AbortController === 'undefined' || timeoutMs <= 0) {
+            return fn(url, cleanOpts);
+        }
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), timeoutMs);
+        cleanOpts.signal = controller.signal;
+        try {
+            return await fn(url, cleanOpts);
+        } finally {
+            clearTimeout(timer);
+        }
     }
 
     function toast(msg, type) {
