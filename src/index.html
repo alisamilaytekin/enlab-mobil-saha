@@ -2761,11 +2761,22 @@
 
             function parseFirstFrame(stackStr) {
                 if (!stackStr) return null;
-                var m = String(stackStr).match(/(?:file:\/\/\/[^)\s]+|[^\s(]+\.js):(\d+):(\d+)/);
-                if (!m) return null;
-                var srcMatch = m[0].match(/^(.+):(\d+):(\d+)$/);
-                if (!srcMatch) return null;
-                return { src: srcMatch[1], line: Number(srcMatch[2]) || 0, col: Number(srcMatch[3]) || 0 };
+                var lines = String(stackStr).split(/\r?\n/);
+                var firstAny = null;
+                var skipRe = /(EnlabDiagnostics|showToast|console\.error|\brecord\b|\brealFetch\b)/;
+                for (var i = 0; i < lines.length; i++) {
+                    var ln = lines[i];
+                    var m = ln.match(/(?:file:\/\/\/[^)\s]+|[^\s(]+\.js):(\d+):(\d+)/);
+                    if (!m) continue;
+                    var srcMatch = m[0].match(/^(.+):(\d+):(\d+)$/);
+                    if (!srcMatch) continue;
+                    var parsed = { src: srcMatch[1], line: Number(srcMatch[2]) || 0, col: Number(srcMatch[3]) || 0 };
+                    if (!firstAny) firstAny = parsed;
+                    if (!skipRe.test(ln)) {
+                        return parsed;
+                    }
+                }
+                return firstAny;
             }
 
             function captureActiveTab(appSt, tplId) {
@@ -2930,6 +2941,43 @@
                     }
                 } catch (e) {}
             });
+
+            if (typeof console !== 'undefined' && typeof console.error === 'function') {
+                var origConsoleError = console.error.bind(console);
+                var inConsoleHook = false;
+                console.error = function () {
+                    try {
+                        origConsoleError.apply(console, arguments);
+                    } catch (_) {}
+                    if (inConsoleHook) return;
+                    inConsoleHook = true;
+                    try {
+                        var parts = [];
+                        var errObj = null;
+                        for (var i = 0; i < arguments.length; i++) {
+                            var a = arguments[i];
+                            if (!errObj && a && typeof a === 'object' && (a instanceof Error || (typeof a.stack === 'string' && typeof a.message === 'string'))) {
+                                errObj = a;
+                            }
+                            if (typeof a === 'string') {
+                                parts.push(a);
+                            } else if (a && a.message) {
+                                parts.push(String(a.message));
+                            } else {
+                                try { parts.push(String(a)); } catch (_) {}
+                            }
+                        }
+                        var msg = parts.join(' ').trim() || 'console.error';
+                        record('console', msg, {
+                            errType: errObj && errObj.name ? errObj.name : '',
+                            stack: (errObj && errObj.stack) ? errObj.stack : ((new Error()).stack || '')
+                        });
+                    } catch (_) {
+                    } finally {
+                        inConsoleHook = false;
+                    }
+                };
+            }
         })();
 
     </script>

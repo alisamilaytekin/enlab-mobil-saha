@@ -1,4 +1,4 @@
-window.__ENLAB_SOURCE_MAP__ = [{"f":"00-constants.js","s":3,"e":52},{"f":"00b-devices-manager.js","s":55,"e":1973},{"f":"01a-core-state-and-branding.js","s":1976,"e":2899},{"f":"01b-core-ui-router-home.js","s":2902,"e":4417},{"f":"02-work-orders.js","s":4420,"e":6246},{"f":"03-inspections.js","s":6249,"e":8254},{"f":"04-editor-common.js","s":8257,"e":9440},{"f":"05a-editor-electrical-rules.js","s":9443,"e":10564},{"f":"05b-editor-electrical-ui.js","s":10567,"e":11792},{"f":"05c-editor-electrical-tables.js","s":11795,"e":13791},{"f":"05d-editor-electrical-group-builder.js","s":13794,"e":15723},{"f":"06-editor-specialized.js","s":15726,"e":17511},{"f":"06b-universal-schema-registry.js","s":17514,"e":20140},{"f":"07-defects-library.js","s":20143,"e":21967},{"f":"08-editor-grounding.js","s":21970,"e":23423},{"f":"09-editor-generator.js","s":23426,"e":25511},{"f":"09b-studio-runtime.js","s":25514,"e":28413},{"f":"10a-pdf-core.js","s":28416,"e":30438},{"f":"10b1-pdf-2201-ibm-carbon.js","s":30441,"e":31630},{"f":"10b2-pdf-2201-electrical.js","s":31633,"e":32979},{"f":"10c-pdf-2202-grounding.js","s":32982,"e":33636},{"f":"10d-pdf-2205-generator.js","s":33639,"e":34638},{"f":"10e-pdf-universal.js","s":34641,"e":35885},{"f":"11a-backup-and-field-tools.js","s":35888,"e":38116},{"f":"11b1-auth-manager.js","s":38119,"e":39323},{"f":"11b2-company-and-settings.js","s":39326,"e":40556},{"f":"12-cloud-portal.js","s":40559,"e":43392}];
+window.__ENLAB_SOURCE_MAP__ = [{"f":"00-constants.js","s":3,"e":52},{"f":"00b-devices-manager.js","s":55,"e":1973},{"f":"01a-core-state-and-branding.js","s":1976,"e":2899},{"f":"01b-core-ui-router-home.js","s":2902,"e":4425},{"f":"02-work-orders.js","s":4428,"e":6254},{"f":"03-inspections.js","s":6257,"e":8262},{"f":"04-editor-common.js","s":8265,"e":9448},{"f":"05a-editor-electrical-rules.js","s":9451,"e":10572},{"f":"05b-editor-electrical-ui.js","s":10575,"e":11800},{"f":"05c-editor-electrical-tables.js","s":11803,"e":13799},{"f":"05d-editor-electrical-group-builder.js","s":13802,"e":15731},{"f":"06-editor-specialized.js","s":15734,"e":17519},{"f":"06b-universal-schema-registry.js","s":17522,"e":20148},{"f":"07-defects-library.js","s":20151,"e":21975},{"f":"08-editor-grounding.js","s":21978,"e":23431},{"f":"09-editor-generator.js","s":23434,"e":25519},{"f":"09b-studio-runtime.js","s":25522,"e":28421},{"f":"10a-pdf-core.js","s":28424,"e":30446},{"f":"10b1-pdf-2201-ibm-carbon.js","s":30449,"e":31638},{"f":"10b2-pdf-2201-electrical.js","s":31641,"e":32987},{"f":"10c-pdf-2202-grounding.js","s":32990,"e":33644},{"f":"10d-pdf-2205-generator.js","s":33647,"e":34646},{"f":"10e-pdf-universal.js","s":34649,"e":35893},{"f":"11a-backup-and-field-tools.js","s":35896,"e":38124},{"f":"11b1-auth-manager.js","s":38127,"e":39331},{"f":"11b2-company-and-settings.js","s":39334,"e":40564},{"f":"12-cloud-portal.js","s":40567,"e":43430}];
 
 // ============================================================================
 // HIZLI RAPOR - MODÜL 00: SİSTEM SABİTLERİ (CONSTANTS)
@@ -3106,6 +3106,14 @@ let toastTimeoutId = null;
 let toastActionHandler = null;
 
 function showToast(msg, type = 'success', options = null) {
+
+    try {
+        var _msgStr = String(msg || '');
+        if ((type === 'error' || (type === 'warning' && /(hata|başarısız|basarisiz|failed|exception|error)/i.test(_msgStr))) &&
+            window.EnlabDiagnostics && typeof window.EnlabDiagnostics.record === 'function') {
+            window.EnlabDiagnostics.record('ui_error', _msgStr, { stack: (new Error()).stack || '' });
+        }
+    } catch (_) {}
 
     const toast = document.getElementById('toast');
 
@@ -41038,19 +41046,49 @@ window.executeSecurityPasswordCheck = executeSecurityPasswordCheck;
     async function realFetch(url, options = {}) {
         const fn = window.__ENLAB_REAL_FETCH__ || window.fetch.bind(window);
         const cleanOpts = Object.assign({}, options);
-        const timeoutMs = Number(cleanOpts.timeoutMs || ((cleanOpts.method || '').toUpperCase() === 'PUT' ? 60000 : 20000));
+        const reqMethod = String(cleanOpts.method || 'GET').toUpperCase();
+        const safeUrl = String(url || '').replace(/([?&](?:token|key|at|mt)=)[^&]+/gi, '$1***');
+        const timeoutMs = Number(cleanOpts.timeoutMs || (reqMethod === 'PUT' ? 60000 : 20000));
         delete cleanOpts.bypassOfflineDb;
         delete cleanOpts.timeoutMs;
-        if (cleanOpts.signal || typeof AbortController === 'undefined' || timeoutMs <= 0) {
-            return fn(url, cleanOpts);
-        }
-        const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), timeoutMs);
-        cleanOpts.signal = controller.signal;
+        const useTimer = !cleanOpts.signal && typeof AbortController !== 'undefined' && timeoutMs > 0;
+        const controller = useTimer ? new AbortController() : null;
+        const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+        if (controller) cleanOpts.signal = controller.signal;
         try {
-            return await fn(url, cleanOpts);
+            const res = await fn(url, cleanOpts);
+            if (res && !res.ok) {
+                try {
+                    const snippet = typeof res.clone === 'function'
+                        ? (await res.clone().text().catch(() => '')).replace(/\s+/g, ' ').trim().slice(0, 180)
+                        : '';
+                    if (window.EnlabDiagnostics && typeof window.EnlabDiagnostics.record === 'function') {
+                        window.EnlabDiagnostics.record(
+                            'http_' + res.status,
+                            `${reqMethod} ${safeUrl} (HTTP ${res.status})${snippet ? ': ' + snippet : ''}`,
+                            { stack: (new Error()).stack || '' }
+                        );
+                    }
+                } catch (_) {}
+            }
+            return res;
+        } catch (err) {
+            try {
+                if (window.EnlabDiagnostics && typeof window.EnlabDiagnostics.record === 'function') {
+                    const online = (typeof navigator !== 'undefined' && navigator.onLine !== undefined) ? navigator.onLine : 'unknown';
+                    window.EnlabDiagnostics.record(
+                        'network',
+                        `${reqMethod} ${safeUrl} (online=${online}) -> ${err && err.message ? err.message : err}`,
+                        {
+                            errType: err && err.name ? err.name : 'NetworkError',
+                            stack: (err && err.stack) ? err.stack : ((new Error()).stack || '')
+                        }
+                    );
+                }
+            } catch (_) {}
+            throw err;
         } finally {
-            clearTimeout(timer);
+            if (timer) clearTimeout(timer);
         }
     }
 

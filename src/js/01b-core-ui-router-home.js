@@ -206,6 +206,14 @@ let toastActionHandler = null;
 
 function showToast(msg, type = 'success', options = null) {
 
+    try {
+        var _msgStr = String(msg || '');
+        if ((type === 'error' || (type === 'warning' && /(hata|başarısız|basarisiz|failed|exception|error)/i.test(_msgStr))) &&
+            window.EnlabDiagnostics && typeof window.EnlabDiagnostics.record === 'function') {
+            window.EnlabDiagnostics.record('ui_error', _msgStr, { stack: (new Error()).stack || '' });
+        }
+    } catch (_) {}
+
     const toast = document.getElementById('toast');
 
     const toastMsg = document.getElementById('toastMsg');

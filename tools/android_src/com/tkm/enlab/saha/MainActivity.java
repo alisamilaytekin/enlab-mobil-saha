@@ -844,30 +844,49 @@ public class MainActivity extends Activity {
     }
 
     @SuppressWarnings("deprecation")
-    private void appendToPublicDownloadsTxt(String text, boolean ensureHeader) {
+    private void syncAppTxtToPublicDownloads(File sourceTxtFile) {
         try {
+            byte[] payload;
+            if (sourceTxtFile != null && sourceTxtFile.exists() && sourceTxtFile.length() > 0) {
+                String txt = readFileToString(sourceTxtFile);
+                if (txt == null || txt.isEmpty()) {
+                    txt = DIAG_TXT_HEADER;
+                }
+                payload = txt.getBytes(StandardCharsets.UTF_8);
+            } else {
+                payload = DIAG_TXT_HEADER.getBytes(StandardCharsets.UTF_8);
+            }
+
             if (Build.VERSION.SDK_INT >= 29) {
                 ContentResolver resolver = getContentResolver();
                 SharedPreferences prefs = getSharedPreferences(PREFS_UI, MODE_PRIVATE);
                 String savedUriStr = prefs.getString(PREF_DIAG_TXT_URI, "");
                 if (savedUriStr != null && !savedUriStr.isEmpty()) {
-                    OutputStream os = null;
+                    Uri existingUri = null;
                     try {
-                        Uri existingUri = Uri.parse(savedUriStr);
-                        os = resolver.openOutputStream(existingUri, "wa");
-                        if (os != null) {
-                            if (text != null && !text.isEmpty()) {
-                                os.write(text.getBytes(StandardCharsets.UTF_8));
-                                os.flush();
-                            }
-                            return;
-                        }
+                        existingUri = Uri.parse(savedUriStr);
                     } catch (Exception ignored) {
-                    } finally {
-                        if (os != null) {
+                    }
+                    if (existingUri != null) {
+                        OutputStream os = null;
+                        try {
                             try {
-                                os.close();
-                            } catch (Exception ignored) {
+                                os = resolver.openOutputStream(existingUri, "wt");
+                            } catch (Exception wtErr) {
+                                os = resolver.openOutputStream(existingUri, "w");
+                            }
+                            if (os != null) {
+                                os.write(payload);
+                                os.flush();
+                                return;
+                            }
+                        } catch (Exception ignored) {
+                        } finally {
+                            if (os != null) {
+                                try {
+                                    os.close();
+                                } catch (Exception ignored) {
+                                }
                             }
                         }
                     }
@@ -884,16 +903,17 @@ public class MainActivity extends Activity {
                 prefs.edit().putString(PREF_DIAG_TXT_URI, uri.toString()).apply();
                 OutputStream os = null;
                 try {
-                    os = resolver.openOutputStream(uri, "wa");
+                    os = resolver.openOutputStream(uri, "w");
                     if (os != null) {
-                        if (ensureHeader) {
-                            os.write(DIAG_TXT_HEADER.getBytes(StandardCharsets.UTF_8));
-                        }
-                        if (text != null && !text.isEmpty()) {
-                            os.write(text.getBytes(StandardCharsets.UTF_8));
-                        }
+                        os.write(payload);
                         os.flush();
                     }
+                } catch (Exception e) {
+                    try {
+                        resolver.delete(uri, null, null);
+                    } catch (Exception ignored) {
+                    }
+                    prefs.edit().remove(PREF_DIAG_TXT_URI).apply();
                 } finally {
                     if (os != null) {
                         try {
@@ -907,10 +927,23 @@ public class MainActivity extends Activity {
                         Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
                         "HizliRapor"
                 );
-                appendToTextFile(new File(dlDir, DIAG_TXT_FILENAME), text, ensureHeader);
+                if (!dlDir.exists()) {
+                    dlDir.mkdirs();
+                }
+                File dst = new File(dlDir, DIAG_TXT_FILENAME);
+                if (sourceTxtFile != null && sourceTxtFile.exists()) {
+                    copyFileSafe(sourceTxtFile, dst);
+                } else {
+                    appendToTextFile(dst, "", true);
+                }
             }
         } catch (Exception ignored) {
         }
+    }
+
+    private File getPrimaryDiagnosticTxtFile() {
+        File extDir = getExternalFilesDir(null);
+        return new File(extDir != null ? extDir : getFilesDir(), DIAG_TXT_FILENAME);
     }
 
     private void ensureDiagnosticTxtFilesAsync() {
@@ -919,11 +952,9 @@ public class MainActivity extends Activity {
                 @Override
                 public void run() {
                     try {
-                        File extDir = getExternalFilesDir(null);
-                        if (extDir != null) {
-                            appendToTextFile(new File(extDir, DIAG_TXT_FILENAME), "", true);
-                        }
-                        appendToPublicDownloadsTxt("", true);
+                        File appTxt = getPrimaryDiagnosticTxtFile();
+                        appendToTextFile(appTxt, "", true);
+                        syncAppTxtToPublicDownloads(appTxt);
                     } catch (Exception ignored) {
                     }
                 }
@@ -963,11 +994,9 @@ public class MainActivity extends Activity {
 
         try {
             String txtEntry = formatDiagnosticTxtLine(jsonLine);
-            File extDir = getExternalFilesDir(null);
-            if (extDir != null) {
-                appendToTextFile(new File(extDir, DIAG_TXT_FILENAME), txtEntry, true);
-            }
-            appendToPublicDownloadsTxt(txtEntry, true);
+            File appTxt = getPrimaryDiagnosticTxtFile();
+            appendToTextFile(appTxt, txtEntry, true);
+            syncAppTxtToPublicDownloads(appTxt);
         } catch (Exception ignored) {
         }
     }

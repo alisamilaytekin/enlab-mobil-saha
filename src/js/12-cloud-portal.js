@@ -480,19 +480,49 @@
     async function realFetch(url, options = {}) {
         const fn = window.__ENLAB_REAL_FETCH__ || window.fetch.bind(window);
         const cleanOpts = Object.assign({}, options);
-        const timeoutMs = Number(cleanOpts.timeoutMs || ((cleanOpts.method || '').toUpperCase() === 'PUT' ? 60000 : 20000));
+        const reqMethod = String(cleanOpts.method || 'GET').toUpperCase();
+        const safeUrl = String(url || '').replace(/([?&](?:token|key|at|mt)=)[^&]+/gi, '$1***');
+        const timeoutMs = Number(cleanOpts.timeoutMs || (reqMethod === 'PUT' ? 60000 : 20000));
         delete cleanOpts.bypassOfflineDb;
         delete cleanOpts.timeoutMs;
-        if (cleanOpts.signal || typeof AbortController === 'undefined' || timeoutMs <= 0) {
-            return fn(url, cleanOpts);
-        }
-        const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), timeoutMs);
-        cleanOpts.signal = controller.signal;
+        const useTimer = !cleanOpts.signal && typeof AbortController !== 'undefined' && timeoutMs > 0;
+        const controller = useTimer ? new AbortController() : null;
+        const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+        if (controller) cleanOpts.signal = controller.signal;
         try {
-            return await fn(url, cleanOpts);
+            const res = await fn(url, cleanOpts);
+            if (res && !res.ok) {
+                try {
+                    const snippet = typeof res.clone === 'function'
+                        ? (await res.clone().text().catch(() => '')).replace(/\s+/g, ' ').trim().slice(0, 180)
+                        : '';
+                    if (window.EnlabDiagnostics && typeof window.EnlabDiagnostics.record === 'function') {
+                        window.EnlabDiagnostics.record(
+                            'http_' + res.status,
+                            `${reqMethod} ${safeUrl} (HTTP ${res.status})${snippet ? ': ' + snippet : ''}`,
+                            { stack: (new Error()).stack || '' }
+                        );
+                    }
+                } catch (_) {}
+            }
+            return res;
+        } catch (err) {
+            try {
+                if (window.EnlabDiagnostics && typeof window.EnlabDiagnostics.record === 'function') {
+                    const online = (typeof navigator !== 'undefined' && navigator.onLine !== undefined) ? navigator.onLine : 'unknown';
+                    window.EnlabDiagnostics.record(
+                        'network',
+                        `${reqMethod} ${safeUrl} (online=${online}) -> ${err && err.message ? err.message : err}`,
+                        {
+                            errType: err && err.name ? err.name : 'NetworkError',
+                            stack: (err && err.stack) ? err.stack : ((new Error()).stack || '')
+                        }
+                    );
+                }
+            } catch (_) {}
+            throw err;
         } finally {
-            clearTimeout(timer);
+            if (timer) clearTimeout(timer);
         }
     }
 
